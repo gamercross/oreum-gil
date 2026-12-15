@@ -1,0 +1,14 @@
+{
+  "name": "oreum-gil",
+  "version": "0.1.0",
+  "private": true,
+  "description": "캐릭터 이름만 넣으면 챌린저스 시즌이 산길 한 장이 되는 웹사이트",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/local.mjs",
+    "test": "node --test"
+  }
+}

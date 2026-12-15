@@ -1,0 +1,88 @@
+// 넥슨 Open API를 부르는 곳은 이 파일 하나뿐이다. 읽기(GET)만 한다.
+//   키는 env.NEXON_API_KEY에서만 읽고, 어디에도 찍지 않는다.
+//   식별자(ocid)는 이 서버 안에서만 쓴다. 끝 32자가 키 끝과 같아서 화면 · 기록 · 주소 · 저장 이름에 내보내면 안 된다.
+//   넥슨이 준 오류 글은 밖으로 내보내지 않고 종류(kind)로만 바꿔 올린다.
+//   공식 안내: https://openapi.nexon.com/ko/guide/ai-agent/
+const API = 'https://open.api.nexon.com';
+
+export class NexonError extends Error {
+  constructor(kind, code = null) { super(kind); this.kind = kind; this.code = code; }
+}
+
+// 공식 오류 코드 → 우리가 쓰는 종류
+const 종류 = {
+  OPENAPI00001: '고장', // 넥슨 안쪽 오류(500). 한 번만 다시
+  OPENAPI00002: '설정', // 권한 없음
+  OPENAPI00003: '식별자', // 맞지 않는 식별자. 다시 불러도 같다
+  OPENAPI00004: '요청', // 빠졌거나 틀린 값, 또는 없는 대상. 다시 불러도 같다
+  OPENAPI00005: '설정', // 틀린 키
+  OPENAPI00006: '설정', // 이 키에 없는 게임이거나 틀린 길
+  OPENAPI00007: '붐빔', // 한도 넘음(429). 쉬었다가 다시
+  OPENAPI00009: '준비중', // 자료 준비 중
+  OPENAPI00010: '점검', // 게임 점검
+  OPENAPI00011: '점검', // API 점검
+};
+const 다시_붐빔 = 2, 다시_고장 = 1;
+// 쉬는 시간은 두 배씩 늘리고 흩뜨린다(같은 간격이면 한꺼번에 다시 몰린다)
+const 쉴시간 = (몇번째, random) => 600 * 2 ** 몇번째 * (0.5 + random());
+
+export function createNexon(env, { fetchImpl, gate, sleep, random, log, timeoutMs }) {
+  const key = env.NEXON_API_KEY;
+
+  async function call(path, params) {
+    if (typeof key !== 'string' || !key) throw new NexonError('설정');
+    const url = new URL(API + path);
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null) url.searchParams.set(k, v);
+    const 무엇 = path.split('/').pop();
+    for (let 몇번째 = 0; ; 몇번째++) {
+      await gate.take(); // 초 · 하루 한도. 다시 부르는 것도 한 건으로 센다
+      let res;
+      try {
+        res = await fetchImpl(url.href, { headers: { 'x-nxopen-api-key': key, accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
+      } catch (e) {
+        const kind = e?.name === 'TimeoutError' || e?.name === 'AbortError' ? '느림' : '고장';
+        log(`넥슨 ${무엇} ${kind}`);
+        throw new NexonError(kind);
+      }
+      let body = null;
+      try { body = await res.json(); } catch { /* 본문이 JSON이 아닐 수 있다 */ }
+      if (res.ok) return body;
+      const 온코드 = body?.error?.name, code = typeof 온코드 === 'string' && /^OPENAPI\d{5}$/.test(온코드) ? 온코드 : null;
+      const kind = 종류[code] ?? (res.status === 429 ? '붐빔' : '고장');
+      const 다시 = (kind === '붐빔' && 몇번째 < 다시_붐빔) || (kind === '고장' && res.status >= 500 && 몇번째 < 다시_고장);
+      if (!다시) {
+        log(`넥슨 ${무엇} ${code ?? res.status}`);
+        throw new NexonError(kind, code);
+      }
+      await sleep(쉴시간(몇번째, random));
+    }
+  }
+
+  const 수 = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+
+  return {
+    // 이름 → 식별자. 없는 이름이면 '없는이름'
+    async id(name) {
+      let body;
+      try { body = await call('/maplestory/v1/id', { character_name: name }); } catch (e) {
+        if (e instanceof NexonError && (e.kind === '식별자' || e.kind === '요청')) throw new NexonError('없는이름', e.code);
+        throw e;
+      }
+      if (typeof body?.ocid !== 'string' || !body.ocid) throw new NexonError('없는이름');
+      return body.ocid;
+    },
+    // 기본 정보. date를 빼면 지금 값(평균 15분 늦음), 넣으면 그날 값. 200인데 값이 비었으면 null
+    async basic(ocid, date) {
+      const b = await call('/maplestory/v1/character/basic', { ocid, date });
+      const 레벨 = 수(b?.character_level);
+      if (레벨 === null) return null;
+      return { 이름: typeof b.character_name === 'string' ? b.character_name : null, 월드: b.world_name ?? null, 직업: b.character_class ?? null, 레벨, 경험치: 수(b.character_exp_rate) };
+    },
+    // 종합 능력치에서 전투력만
+    async stat(ocid) {
+      const s = await call('/maplestory/v1/character/stat', { ocid });
+      const 줄 = Array.isArray(s?.final_stat) ? s.final_stat.find((x) => x?.stat_name === '전투력') : null;
+      return { 전투력: 줄 ? 수(줄.stat_value) : null };
+    },
+  };
+}

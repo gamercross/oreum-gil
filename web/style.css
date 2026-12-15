@@ -1,0 +1,29 @@
+/* 뼈대용 차림. 얼굴(디자인)은 다음 걸음에서 한다. 눈이 편하게: 한 톤 낮춘 바탕에 남색 글씨. */
+:root { --bg: #f3f0e8; --panel: #faf8f3; --ink: #27324a; --soft: #5a6580; --line: #d9d3c4; --go: #cfe0d4; --warn: #f1dfc8; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+main, footer { max-width: 44rem; margin: 0 auto; padding: 1.25rem; }
+h1 { margin: .5rem 0 0; font-size: 1.75rem; }
+h2 { margin: 0 0 .25rem; font-size: 1.25rem; }
+form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: 1rem; }
+input, button { font: inherit; color: inherit; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--panel); min-height: 2.75rem; }
+button { background: var(--go); cursor: pointer; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.hint, footer, figcaption, .small { color: var(--soft); font-size: .875rem; }
+#fake, .note { background: var(--warn); padding: .5rem .75rem; border-radius: .5rem; }
+article { background: var(--panel); border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; margin-top: 1rem; }
+article header { display: flex; justify-content: space-between; align-items: start; gap: .5rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .125rem .75rem; margin: .5rem 0; }
+dt { color: var(--soft); }
+dd { margin: 0; }
+figure { margin: .75rem 0; }
+svg.trail { width: 100%; height: auto; display: block; border: 1px dashed var(--line); border-radius: .5rem; }
+svg.trail polyline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg.trail circle { fill: var(--ink); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: .25rem .5rem; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+details { margin-top: .5rem; }
+summary { cursor: pointer; padding: .25rem 0; }
+.boss { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .125rem .75rem; margin-top: .5rem; }
+.boss label { display: flex; gap: .5rem; align-items: center; min-height: 2rem; }

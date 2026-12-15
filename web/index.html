@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>오름길 — 챌린저스 시즌 산길</title>
+  <meta name="description" content="캐릭터 이름을 넣으면 이번 챌린저스 시즌에 어디까지 올랐는지, 이 속도면 다음 티어가 언제인지 보여 줍니다.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>오름길</h1>
+    <p>캐릭터 이름을 넣으면 이번 챌린저스 시즌에 어디까지 올랐는지 보여 줘요.</p>
+    <p id="fake" hidden>지금은 지어낸 자료로 보는 중이에요. 진짜 캐릭터가 아니에요.</p>
+
+    <form id="ask">
+      <label for="name">캐릭터 이름</label>
+      <input id="name" name="name" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button type="submit">산길 보기</button>
+    </form>
+    <p id="say" role="status" aria-live="polite"></p>
+    <p class="hint">여섯 명까지 같이 볼 수 있어요. 이름은 주소의 # 뒤에 담겨서, 주소를 보내면 친구도 같은 산을 봐요.</p>
+
+    <section id="climbers" aria-label="같이 오르는 사람들"></section>
+  </main>
+
+  <footer>
+    <p>Data based on NEXON Open API</p>
+    <p>보스 체크는 이 브라우저에만 남고 서버로 가지 않아요. 넥슨이 만들거나 보증하는 사이트가 아니에요.</p>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 //   node server/local.mjs            가짜 자료로 켠다(키가 필요 없다). 기본.
 //   node server/local.mjs --진짜     키 파일을 읽어 진짜 넥슨을 부른다.
 //   --port=8787  --오늘=2026-12-27(가짜 자료일 때의 「오늘」)
+//   한도를 바꿔 켜려면 환경 변수로: NEXON_PER_SEC · DAILY_BUDGET · CLIENT_PER_MIN · CLIENT_DAILY_CALLS · NEXON_TIMEOUT_MS
 // 127.0.0.1에만 열어서 같은 와이파이의 다른 기기에서는 들어오지 못한다.
 // 하는 일은 둘뿐이다: 화면 파일(web/ · lib/)을 내주기, 나머지는 server/worker.js에 그대로 넘기기.
 import http from 'node:http';
@@ -15,6 +16,7 @@ import { kstDate } from './time.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const 가짜오늘_기본 = '2026-12-27'; // 시즌 11일차. 가짜 자료에 길이 보이는 날
+const 한도이름 = ['NEXON_PER_SEC', 'DAILY_BUDGET', 'CLIENT_PER_MIN', 'CLIENT_DAILY_CALLS', 'NEXON_TIMEOUT_MS'];
 const 꼴 = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
 const 화면머리 = {
   'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -62,18 +64,20 @@ const ASSETS = {
   },
 };
 
-export async function startLocal({ port = 8787, 진짜 = false, 오늘 = null, home = os.homedir(), env = process.env, log = console.log } = {}) {
+// now = 서버가 볼 시계(밀리초). 넣지 않으면 벽시계. 시험은 분 · 날이 바뀌는 때를 골라 넣는다
+export async function startLocal({ port = 8787, 진짜 = false, 오늘 = null, home = os.homedir(), env = process.env, log = console.log, now: 시계 = Date.now } = {}) {
   let app, workerEnv;
+  const 한도 = Object.fromEntries(한도이름.filter((k) => env[k] != null && env[k] !== '').map((k) => [k, env[k]]));
   if (진짜) {
-    app = createApp();
-    workerEnv = { NEXON_API_KEY: 키읽기(home, env), ASSETS };
+    app = createApp({ now: 시계 });
+    workerEnv = { ...한도, NEXON_API_KEY: 키읽기(home, env), ASSETS };
   } else {
     // 가짜 자료: 넥슨 대신 test/fake의 지어낸 캐릭터가 답하고, 「오늘」도 시즌 안의 하루로 옮긴다. 인터넷에 나가지 않는다
     const { makeFakeNexon, FAKE_KEY } = await import('../test/fake/nexon.mjs');
-    const 옮김 = Date.parse((오늘 || 가짜오늘_기본) + 'T00:00:00+09:00') - Date.parse(kstDate(Date.now()) + 'T00:00:00+09:00');
-    const now = () => Date.now() + 옮김;
+    const 옮김 = Date.parse((오늘 || 가짜오늘_기본) + 'T00:00:00+09:00') - Date.parse(kstDate(시계()) + 'T00:00:00+09:00');
+    const now = () => 시계() + 옮김; // 날만 옮기고 시 · 분 · 초는 그대로
     app = createApp({ fetchImpl: makeFakeNexon({ today: () => kstDate(now()) }).fetch, now });
-    workerEnv = { NEXON_API_KEY: FAKE_KEY, FAKE: '1', ASSETS };
+    workerEnv = { ...한도, NEXON_API_KEY: FAKE_KEY, FAKE: '1', ASSETS };
   }
 
   const server = http.createServer(async (req, res) => {

@@ -388,3 +388,15 @@ test('한 손님이 하루 몫을 혼자 다 쓰지 못한다: 손님마다 넥�
   clock.t = Date.parse('2026-12-28T09:00:00+09:00');
   assert.equal((await 부르기('시험용토끼')).status, 200); // 날이 바뀌면 다시
 });
+
+// 시험이 도는 사이에 달력의 분 · 날이 바뀌어도 손님 한도는 그대로여야 한다(처음 보기가 줄에서 2초쯤 기다리며 경계를 넘는다)
+for (const 지금 of ['2026-12-27T10:00:58.500+09:00', '2026-12-27T23:59:58.500+09:00', '2026-12-28T08:59:58.500+09:00']) {
+  test(`손님 한도는 분 · 날이 바뀌는 순간을 걸쳐도 풀리지 않는다 (${지금.slice(11, 23)}에 시작)`, async () => {
+    const { 부르기, clock } = 차림({ 지금 }), 시작 = clock.t;
+    for (let i = 0; i < 20; i++) assert.equal((await 부르기('가짜눈사람')).status, 200);
+    assert.ok(Math.floor(clock.t / 60000) > Math.floor(시작 / 60000), '이 시험은 분이 바뀐 뒤여야 뜻이 있다');
+    const res = await 부르기('가짜눈사람');
+    assert.equal(res.status, 429);
+    assert.ok(Number(res.headers.get('retry-after')) >= 57);
+  });
+}

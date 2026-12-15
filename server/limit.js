@@ -34,32 +34,45 @@ export function createGate({ perSec, perDay, now, sleep }) {
   };
 }
 
+// 손님 1분 몫. 달력의 분으로 끊어 세지 않고 「지난 60초」를 본다.
+//   달력의 분으로 세면 59초에 스무 번, 00초에 또 스무 번을 받게 된다(경계에서 두 배).
+const 일분 = 60000;
 export function createClientLimit({ perMin, now, max = 10000 }) {
-  let 분 = null;
-  const 센 = new Map(); // 손님 → 이 1분에 누른 수
+  const 받은때 = new Map(); // 손님 → 지난 60초 안에 받아 준 때들(오래된 것부터). 막은 것은 적지 않는다
+  const 자리내기 = (t) => { // 표가 끝없이 커지지 않게. 다 지난 손님을 먼저 지우고, 그래도 차 있으면 가장 먼저 온 손님부터
+    for (const [k, a] of 받은때) if (!a.length || t - a[a.length - 1] >= 일분) 받은때.delete(k);
+    while (받은때.size >= max) 받은때.delete(받은때.keys().next().value);
+  };
   return {
-    size: () => 센.size,
+    size: () => 받은때.size,
     // 0이면 받는다. 아니면 몇 초 뒤에 다시 되는지
     hit(손님) {
-      const t = now(), m = Math.floor(t / 60000);
-      if (m !== 분) { 분 = m; 센.clear(); }
-      if (!센.has(손님) && 센.size >= max) 센.clear(); // 표가 끝없이 커지지 않게
-      const n = (센.get(손님) || 0) + 1;
-      센.set(손님, n);
-      return n <= perMin ? 0 : Math.max(1, Math.ceil(((m + 1) * 60000 - t) / 1000));
+      const t = now();
+      let a = 받은때.get(손님);
+      if (!a) {
+        if (받은때.size >= max) 자리내기(t);
+        a = [];
+        받은때.set(손님, a);
+      }
+      while (a.length && t - a[0] >= 일분) a.shift();
+      if (a.length >= perMin) return Math.max(1, Math.ceil((a[0] + 일분 - t) / 1000));
+      a.push(t);
+      return 0;
     },
   };
 }
 
 // 손님 하루 몫: 한 손님 때문에 넥슨을 부른 수를 하루 perDay건까지만. 한 사람이 모두의 하루 몫을 태우지 못하게 한다.
+//   하루는 한국 날짜로 끊는다(모두의 하루 몫과 같은 때에 다시 찬다).
 export function createClientBudget({ perDay, now, max = 10000 }) {
   let 날 = null;
   const 쓴 = new Map();
   return {
+    size: () => 쓴.size,
     take(손님) {
       const d = kstDate(now());
       if (d !== 날) { 날 = d; 쓴.clear(); }
-      if (!쓴.has(손님) && 쓴.size >= max) 쓴.clear();
+      if (!쓴.has(손님)) while (쓴.size >= max) 쓴.delete(쓴.keys().next().value); // 표가 차면 가장 먼저 온 손님부터 자리를 내준다(모두를 지우지 않는다)
       const n = 쓴.get(손님) || 0;
       if (n >= perDay) throw new LimitError('하루몫');
       쓴.set(손님, n + 1);

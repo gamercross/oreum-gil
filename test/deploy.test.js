@@ -104,7 +104,7 @@ test('올린 곳: 책상이 무너져도 Cloudflare 오류 쪽이 아니라 우�
 test('올릴 파일: web/ 바로 아래와 lib/*.js, 머리글 파일뿐이다', () => {
   const out = build(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oreum-')), 'dist'));
   const 파일 = fs.readdirSync(out, { recursive: true }).map(String).sort();
-  assert.deepEqual(파일, ['_headers', 'app.js', 'config.js', 'favicon.svg', 'icon.png', 'index.html', 'lib', 'lib/climb.js', 'lib/share.js', 'lib/table.js', 'og.png', 'style.css']);
+  assert.deepEqual(파일, ['_headers', 'app.js', 'config.js', 'favicon.svg', 'icon.png', 'index.html', 'lib', 'lib/climb.js', 'lib/share.js', 'lib/table.js', 'og.png', 'robots.txt', 'style.css']);
   assert.match(fs.readFileSync(path.join(out, '_headers'), 'utf8'), /content-security-policy: default-src 'none'/);
 });
 
@@ -128,6 +128,17 @@ test('올릴 파일: 첫 화면이 부르는 파일과 공유 그림이 모두 d
   assert.ok(부름.length >= 6);
   for (const p of 부름) assert.ok(fs.existsSync(path.join(out, p)), p + ' 없음');
   assert.ok(!fs.readdirSync(out).some((f) => f.startsWith('_시안')));
+});
+
+test('검색에 나온다: 첫 화면 · 머리글 · robots.txt 어디에도 막는 말이 없고, 대표 주소가 공유 주소와 같다', () => {
+  const out = build(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oreum-')), 'dist'));
+  const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /noindex|name="robots"/i);
+  assert.doesNotMatch(fs.readFileSync(path.join(out, '_headers'), 'utf8'), /x-robots-tag|noindex/i);
+  assert.equal(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8'), 'User-agent: *\nAllow: /\n');
+  const 대표 = html.match(/<link rel="canonical" href="([^"]*)">/)?.[1];
+  assert.equal(대표, 'https://oreum-gil.oreum-gil.workers.dev/');
+  assert.equal(대표, html.match(/<meta property="og:url" content="([^"]*)">/)?.[1]);
 });
 
 test('후원 칸은 주소가 비어 있는 동안 숨어 있고, 꼬리말에 자료 출처와 공식이 아니라는 말이 있다', async () => {

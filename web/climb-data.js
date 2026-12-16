@@ -4,11 +4,11 @@ import { 오름셈, 레벨점수, 날수, 날글 } from '/lib/climb.js';
 import { 시험 } from '/nav.js';
 import { 자리 } from '/mountain.js';
 import { 저장, 수, 월일 } from '/view.js';
-import { 보스키 } from '/lib/next.js';
 import { 루트번호 } from '/lib/routes.js';
 import { 만든보관 } from '/seen.js';
 
-export const 깬보스 = (이름) => { const a = 저장.보스(이름); return 표.점수표.보스.filter((b) => a.includes(보스키(b))); };
+// 이 브라우저의 「처음 깸」 목록(「난이도 이름」). 점수표에 없는 난이도도 넘긴다: 위 난이도를 깼으면 아래 점수가 인정된다
+export const 깬보스 = (이름) => 저장.보스(이름).map((k) => ({ 난이도: String(k).split(' ')[0], 이름: String(k).split(' ').slice(1).join(' ') }));
 
 function 언제글(r, 시즌) {
   if (시즌.때 !== '중') return 시즌.때 === '전' ? `${월일(시즌.시작)}에 열려요` : '시즌이 끝났어요';

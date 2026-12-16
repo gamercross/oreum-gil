@@ -9,6 +9,9 @@ import { 낀템비교, 다음강화, 새소식, 비용출처 } from '/lib/mine.j
 import { 헥사 } from '/lib/hexa-table.js';
 import { 루트주레벨 } from '/lib/stats.js';
 import { 영상셈, 결과말 } from '/lib/genesis.js';
+import { 메소말 } from '/lib/history.js';
+import { 장부, 뜻, 잡음, 체크, 결정석합, 다음보스, 주간한도, 컷출처, 초기화출처, 한도출처, 결정석출처, 흔적출처 } from '/lib/boss.js';
+import { 깼나 } from '/lib/climb.js';
 import { 강화기록칸 } from '/history.js';
 import { 해방카드, 해방칸 } from '/genesis.js';
 import { h, s as 그림, 수, 월일, 링크, 출처줄, 단추, 접기, 세줄, 저장, 알림 } from '/view.js';
@@ -46,6 +49,7 @@ export function 할일(ctx) {
     방금 && 단추(`되돌리기: ${방금.말}`, () => { const x = 방금; 표시(ctx, x, false); 방금 = null; ctx.다시(); 알림(`되돌렸어요: ${x.말}`); document.querySelector(`[data-f="done ${CSS.escape(x.id)}"]`)?.focus({ preventScroll: true }); }, { 'data-f': 'undo' }),
     더('todo more', `다음 ${뒤.length}개`, [h('ol', { class: 'todo', start: 4 }, ...뒤.map(줄)), 모두.length > 8 && h('p', { class: 'muted', text: `나머지 ${모두.length - 8}개는 차례가 오면 보여요.` })]),
     ...되풀이칸(ctx),
+    ...보스칸(ctx),
     ...강화칸(ctx),
     ...소식칸(ctx),
   ];
@@ -76,6 +80,48 @@ function 되풀이칸(ctx) {
     h('p', { class: 'muted', text: '목요일 0시(한국 시각)에 다시 비워요.' }),
     출처줄([주간출처]),
   ];
+}
+
+// 보스 장부: 이번 주(일 · 달)에 잡은 것을 누르면 결정석 합과 다음 보스가 나온다. 체크는 이 브라우저에만 두고 새로 부르는 것은 없다.
+//   넥슨 공개 API에는 보스 처치가 없어 사람이 누른다. 「처음 깸」 점수도 같이 들어간다
+const 주기말 = [['주', '주간 · 목요일 0시에 다시'], ['달', '월간 · 매월 1일 0시에 다시'], ['일', '일간 · 0시에 다시']];
+function 보스칸(ctx) {
+  if (ctx.읽기만 || ctx.때 === undefined) return [];
+  const 잡은 = 잡음(ctx.때, 저장.잡은(ctx.이름)), 켜짐 = new Set(잡은.map((x) => x.키)), 합 = 결정석합(잡은), 레벨 = ctx.s.레벨;
+  const 다음 = 다음보스(ctx.s, 저장.재화(ctx.이름).환산);
+  const 줄 = (x) => {
+    const id = 'boss ' + x.키, 칸 = h('input', { type: 'checkbox', id, 'data-f': id, checked: 켜짐.has(x.키) });
+    칸.addEventListener('change', () => {
+      const r = 체크({ 키: x.키, 켬: 칸.checked, 때: ctx.때, 적힌: 저장.잡은(ctx.이름), 깬: 저장.보스(ctx.이름) });
+      저장.잡은쓰기(ctx.이름, r.적힌);
+      저장.보스쓰기(ctx.이름, r.깬);
+      ctx.다시();
+      알림(`이번 주 결정석 ${메소말(결정석합(잡음(ctx.때, r.적힌)).주)} 메소`);
+    });
+    const 값 = x.결정석 ? `결정석 ${메소말(x.결정석)}` : x.시즌 ? '결정석 값 없음(시즌 보스)' : '결정석 값 확인 필요';
+    return h('li', { class: 켜짐.has(x.키) ? 'got' : '' }, 칸, h('p', {},
+      h('label', { for: id, text: `${x.키} · ${x.레벨 === null ? '입장 레벨 확인 필요' : `${x.레벨}레벨부터`} · ${값}` }),
+      h('span', { class: 'from', text: ` — ${뜻(x)}${x.점수 && 깼나(표, ctx.s.깬, x) ? ' · 점수 받음' : ''}${x.퀘스트 ? ` · 선행 ${x.퀘스트}` : ''} ` }),
+      링크(x.근거)));
+  };
+  const 차례 = (a) => [...a].sort((p, q) => (p.레벨 ?? 999) - (q.레벨 ?? 999) || (p.결정석 ?? 0) - (q.결정석 ?? 0));
+  const 들어감 = (x) => 켜짐.has(x.키) || 레벨 === null || x.레벨 === null || 레벨 >= x.레벨;
+  const 묶음 = ([주기, 제목]) => {
+    const 모두 = 차례(장부.filter((x) => x.주기 === 주기)), 됨 = 모두.filter(들어감), 안됨 = 모두.filter((x) => !들어감(x));
+    return [h('h3', { text: 제목 }), h('ul', { class: 'checks' }, ...됨.map(줄)),
+      안됨.length ? 접기('boss locked ' + 주기, [`아직 못 들어가는 것 ${안됨.length}`], [h('ul', { class: 'checks' }, ...안됨.map(줄))], false, 'fold') : null].filter(Boolean);
+  };
+  return [
+    h('h3', { text: '보스 장부' }),
+    h('p', { class: 'what', id: 'boss-sum', text: `이번 주 결정석 ${메소말(합.주)} 메소 · 주간 보스 ${합.주간} / ${주간한도}${합.달 ? ` · 이번 달 검은 마법사 ${메소말(합.달)} 메소` : ''}${합.넘침 ? ` · ${주간한도}마리를 넘긴 ${합.넘침}마리는 합에서 뺌` : ''}` }),
+    h('p', { id: 'boss-next', text: 다음.말 }),
+    다음.키 ? 출처줄([컷출처]) : null,
+    접기('boss ledger', [`잡은 보스 누르기 · ${장부.length}가지`], [
+      h('p', { class: 'muted', text: '넥슨 API에는 보스 처치가 없어 직접 눌러요. 이 브라우저에만 남아요. 결정석은 혼자 잡았을 때의 커뮤니티 값이고 파티면 나눠 가져요.' }),
+      ...주기말.flatMap(묶음),
+      출처줄([초기화출처, 한도출처, 결정석출처, 흔적출처], '근거를 확인한 날은 2026-12-17(결정석 값은 12-13)'),
+    ], false, 'fold'),
+  ].filter(Boolean);
 }
 
 // 다음 강화: 받아 온 HEXA · 심볼에서 하나씩, 드는 재료와 같이

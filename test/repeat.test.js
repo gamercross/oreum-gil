@@ -61,7 +61,7 @@ test('체크는 0시에 날마다 것만, 목요일 0시에 주간 것까지 다
 const 이름 = '시험';
 const 맥락 = (t, 덧 = {}) => ({ 이름, s: 셈.상태(null), 목표id: 'gm', 읽기만: false, 다시: () => {}, 때: 때(t), ...덧 });
 const 화면 = (ctx) => { const e = new 칸('div'); e.append(...묶음.할일(ctx).flat().filter(Boolean)); return e; };
-const 체크 = (뿌리) => 뿌리.모두((e) => e.tag === 'input' && e.attrs.type === 'checkbox');
+const 체크 = (뿌리) => 뿌리.모두((e) => e.tag === 'input' && e.attrs.type === 'checkbox' && e.attrs.id.startsWith('repeat '));
 
 test('화면: 남은 수와 체크 상자. 누르면 브라우저에 남고 서버에는 묻지 않는다', () => {
   창고.clear(); 서버부름 = 0;

@@ -38,7 +38,6 @@ const 때 = Date.parse('2026-12-21T03:00:00Z'); // 한국 12/21 낮
 const 쉼 = async () => {};
 const 답 = (몸, ok = true) => ({ ok, json: async () => 몸 });
 const 찾기 = (뿌리, f) => 뿌리.모두((e) => e.attrs['data-f'] === f)[0];
-const 끝까지 = () => new Promise((r) => setTimeout(r, 20));
 
 test('스타포스 값: 0~9★ · 10★부터 · 슈페리얼, 백 단위로 반올림', () => {
   assert.equal(스타포스값(200, 0), 223200); // 1000 + 8,000,000/36
@@ -147,7 +146,7 @@ test('화면: 키는 「기억하기」를 켠 때만 남고, 「키 지우기�
   const 부른 = [];
   const 틀 = 만들기('가', false, { fetchImpl: async (주소) => { 부른.push(주소); return 답({}); }, 기다림: 쉼 });
   assert.match(틀.textContent, /메소와 횟수를 세는 데만 써요/);
-  const 칸1 = 찾기(틀, 'nx-key'), 기억 = 찾기(틀, 'nx-keep'), 누름 = async (f) => { 찾기(틀, f).on.click(); await 끝까지(); };
+  const 칸1 = 찾기(틀, 'nx-key'), 기억 = 찾기(틀, 'nx-keep'), 누름 = async (f) => { await 찾기(틀, f).on.click(); }; // 누르면 받기가 끝날 때 풀리는 약속을 기다린다. 시간을 정해 두지 않는다
   assert.equal(칸1.attrs.type, 'password');
 
   await 누름('nx-7'); // 빈 칸
@@ -176,8 +175,7 @@ test('화면: 장비 레벨을 하나도 모르면 「0만」 대신 못 셌다�
   창고.clear(); 기록비우기();
   const 틀 = 만들기('가', false, { fetchImpl: async (주소) => 답(주소.includes('/starforce') ? { starforce_history: [{ id: 'z', target_item: '지어낸 목걸이', before_starforce_count: 1, date_create: `${new URL(주소).searchParams.get('date')}T01:00:00.000+09:00` }] } : {}), 기다림: 쉼 });
   찾기(틀, 'nx-key').value = 키;
-  찾기(틀, 'nx-7').on.click();
-  await 끝까지();
+  await 찾기(틀, 'nx-7').on.click();
   assert.match(틀.textContent, /메소는 못 셌어요/);
   assert.match(틀.textContent, /스타포스 1번 \(성공 0 · 파괴 0\) · 메소 모름/);
   assert.doesNotMatch(틀.textContent, /0만/);
@@ -189,13 +187,11 @@ test('화면: 지어낸 기록(?demo=1)은 키 없이 돌고 넥슨을 부르지
   globalThis.fetch = () => { throw new Error('바깥을 불렀다'); };
   try {
     const 틀 = 만들기('시험', true);
-    찾기(틀, 'nx-30').on.click();
-    await 끝까지();
+    await 찾기(틀, 'nx-30').on.click();
     assert.match(틀.textContent, /최근 30일 · 강화 8번/);
     assert.match(틀.textContent, /스타포스 4번 \(성공 2 · 파괴 1\)/);
     assert.match(틀.textContent, /지어낸 기록/);
-    찾기(틀, 'nx-7').on.click();
-    await 끝까지();
+    await 찾기(틀, 'nx-7').on.click();
     assert.match(틀.textContent, /최근 7일 · 강화 6번/);
   } finally { globalThis.fetch = 원래; }
   assert.equal((await 시험부름('가', 때)(넥슨 + '/maplestory/v1/history/cube?date=2000-01-01').then((r) => r.json())).cube_history.length, 0);

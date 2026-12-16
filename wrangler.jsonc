@@ -1,0 +1,14 @@
+// Cloudflare 무료 요금제용. 키는 여기에 없다: `wrangler secret put NEXON_API_KEY`에 표준 입력으로 넣는다.
+{
+  "name": "oreum-gil",
+  "main": "server/cloudflare.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "build": { "command": "node server/build.mjs" },
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "OreumDesk" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OreumDesk"] }],
+  // 주소에 캐릭터 이름이 실리므로 부름 기록을 남기지 않는다
+  "observability": { "enabled": false }
+}

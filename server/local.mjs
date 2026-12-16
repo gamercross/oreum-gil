@@ -13,18 +13,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from './worker.js';
 import { kstDate } from './time.js';
+import { 화면머리 } from './headers.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const 가짜오늘_기본 = '2026-12-27'; // 시즌 11일차. 가짜 자료에 길이 보이는 날
 const 한도이름 = ['NEXON_PER_SEC', 'DAILY_BUDGET', 'CLIENT_PER_MIN', 'CLIENT_DAILY_CALLS', 'NEXON_TIMEOUT_MS'];
 const 꼴 = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
-const 화면머리 = {
-  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
-  'x-content-type-options': 'nosniff',
-  'referrer-policy': 'same-origin',
-  'cache-control': 'no-cache',
-};
-
 export class KeyFileError extends Error {
   constructor(message) { super(message); this.name = 'KeyFileError'; }
 }

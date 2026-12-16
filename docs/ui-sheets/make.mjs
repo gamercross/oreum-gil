@@ -111,8 +111,8 @@ function 그림칸(shot, 번호, 최대w, 최대h) {
 
 const 목록줄 = (n, 이름, 속, 빈) => `<li><b class="num${빈 ? ' hollow' : ''}">${n}</b><p><strong>${안전(이름)}</strong>${속 ? ` <span>${안전(속)}</span>` : ''}</p></li>`;
 const 체크 = (ns) => `<div class="check"><strong>꼭 넣을 번호 체크</strong><div>${ns.map((n) => `<span>□${n}</span>`).join('')}</div></div>`;
-const 장 = (이름, 주소, 목적, 왼, 가운데, 번호들, 꼬리표, 클래스 = '') => `
-<section class="sheet ${클래스}">
+const 장 = (이름, 주소, 목적, 왼, 가운데, 번호들, 꼬리표) => `
+<section class="sheet${번호들.length > 30 ? ' many' : ''}">
   <header><h1>${안전(이름)}</h1><code>${안전(주소)}</code><span class="no">오름길 UI 초안 종이 · ${꼬리표}</span><p>${안전(목적)}</p></header>
   <div class="cols">
     <div class="left">${왼}</div>
@@ -135,6 +135,8 @@ code { font: 12px Menlo, monospace; }
 .cols { flex: 1; min-height: 0; display: flex; gap: 12px; }
 .left { width: ${왼폭}px; flex: none; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px 8px; }
 .mid { width: 286px; flex: none; min-height: 0; }
+.many .left { width: ${왼폭 - 20}px; }
+.many .mid { width: 320px; }
 .right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 h2 { font-size: 11px; color: #14214a; margin-bottom: 4px; }
 figure figcaption { font-size: 8.5px; color: #14214a; margin-bottom: 3px; }
@@ -192,7 +194,7 @@ async function main() {
       쪽.목록.forEach(([, 이름, , 덧 = {}], n) => { if (!큰.자리[n] && !덧.때) 빠진.push(`${쪽.파일} ${n + 1} ${이름}`); });
       // 짧은 쪽은 컴퓨터 그림을 칸 폭에 다 채우고 폰을 아래에, 긴 쪽은 나란히
       const 큰높이 = 왼폭 * 큰.h / 큰.w, 아래로 = 큰높이 <= 380;
-      const 왼 = `<figure><figcaption>지금 화면 · 1440 폭 · 전체${쪽.그림말 ? ' · ' + 안전(쪽.그림말) : ''}</figcaption>${그림칸(큰, 번호, 아래로 ? 왼폭 : 262, 640)}</figure>`
+      const 왼 = `<figure><figcaption>지금 화면 · 1440 폭 · 전체${쪽.그림말 ? ' · ' + 안전(쪽.그림말) : ''}</figcaption>${그림칸(큰, 번호, 아래로 ? 왼폭 : 번호.length > 30 ? 242 : 262, 640)}</figure>`
         + `<figure><figcaption>폰 390 · 첫 화면</figcaption>${아래로 ? 그림칸(폰, 번호, 왼폭, Math.min(390, 620 - 큰높이)) : 그림칸(폰, 번호, 90, 640)}</figure>`;
       const 가운데 = `<ul>${쪽.목록.map(([, 이름, 속, 덧 = {}], n) => 목록줄(n + 1, 이름, 속, !큰.자리[n] || 큰.자리[n].빈)).join('')}</ul>${범례}`;
       장들.push({ 파일: 쪽.파일, html: 장(쪽.이름, 쪽.주소, 쪽.목적, 왼, 가운데, 번호, `${i + 1} / ${전부}`) });

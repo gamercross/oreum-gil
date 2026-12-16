@@ -41,17 +41,28 @@ const 가짜 = {
   거의만렙: 만렙이름.map((n, i) => 코어(n, i ? 30 : 29)),
 };
 
-async function 받기(코어들) {
+const 스탯 = (stat_grade) => [{ slot_id: '0', main_stat_name: '보스 데미지 증가', sub_stat_name_1: '데미지 증가', sub_stat_name_2: '방어율 무시 증가', main_stat_level: 0, sub_stat_level_1: 0, sub_stat_level_2: 0, stat_grade }];
+const 스탯답 = (...레벨) => ({ date: null, character_class: '히어로', ...Object.fromEntries(['', '_2', '_3'].map((k, i) => ['character_hexa_stat_core' + k, 레벨[i] === undefined ? [] : 스탯(레벨[i])])) });
+
+// 스탯답 = hexamatrix-stat 응답(없으면 안 연 것), 'x'면 그 부름만 실패. 부른 = 넥슨에 간 길의 끝 말
+async function 받기(코어들, 스탯응답 = 스탯답(), 부른 = [], 레벨 = null) {
   const now = () => 시험때;
-  const fetchImpl = async (주소, 속) => (String(주소).includes('/character/hexamatrix')
-    ? new Response(JSON.stringify({ date: null, character_hexa_core_equipment: 코어들 }), { status: 200 })
-    : 시험넥슨(주소, 속));
+  const 답하기 = (b, status = 200) => new Response(JSON.stringify(b), { status });
+  const fetchImpl = async (주소, 속) => {
+    const 길 = new URL(String(주소)).pathname.split('/').at(-1);
+    부른.push(길);
+    if (길 === 'hexamatrix') return 답하기({ date: null, character_hexa_core_equipment: 코어들 });
+    if (길 === 'hexamatrix-stat') return 스탯응답 === 'x' ? 답하기({ error: { name: 'OPENAPI00004' } }, 400) : 답하기(스탯응답);
+    const res = await 시험넥슨(주소, 속);
+    if (레벨 === null || 길 !== 'basic') return res;
+    return 답하기({ ...(await res.json()), character_level: 레벨 });
+  };
   const app = createApp({ fetchImpl, now, sleep: async () => {}, store: createMemoryStore({ now }), log: () => {} });
   const res = await app.fetch(new Request('https://x.test/api/climb?more=1&name=' + encodeURIComponent(시험이름), { headers: { 'sec-fetch-site': 'same-origin' } }), { NEXON_API_KEY: 'test', NEXON_PER_SEC: '500' });
   assert.equal(res.status, 200);
   return res.json();
 }
-const 맥락 = (답, 덧 = {}) => ({ 이름: 답.이름, s: 셈.상태(답), 목표id: 'gm', 다시: () => {}, 직업: 답.직업, 헥사: 답.헥사, ...덧 });
+const 맥락 = (답, 덧 = {}) => ({ 이름: 답.이름, s: 셈.상태(답), 목표id: 'gm', 다시: () => {}, 직업: 답.직업, 헥사: 답.헥사, 헥사스탯: 답.헥사스탯, ...덧 });
 const 화면 = (것) => { const e = new 칸('div'); e.append(...것.flat().filter(Boolean)); return e; };
 const 헥사칸 = (ctx) => 화면(묶음.재화칸(ctx)).모두((e) => e.tag === 'details' && e.kids[0].attrs['data-f'] === 'goods hexa')[0].textContent.replace(/\s+/g, ' ');
 
@@ -84,7 +95,7 @@ test('중간: 지금 레벨 다음 걸음부터 세고, 코어마다 다음 레�
   const 글 = 헥사칸(맥락(답));
   assert.match(글, /HEXA 다음 · 레이징 블로우 VI 4 → 5 솔 에르다 1 · 조각 23 모자라요 지금 레벨부터 0걸음까지 됨/);
   assert.ok(글.includes(셈.차례한줄));
-  assert.match(글, /모두 만렙까지 · 솔 에르다 1,569 · 조각 44,982 남음/);
+  assert.match(글, /모두 만렙까지 · 솔 에르다 1,619 · 조각 46,092 남음/); // 안 연 HEXA 스탯 넷(50 · 1,110)까지
   assert.match(글, /레이징 블로우 VI · 4 → 5 \(솔 에르다 1 · 조각 23\) · 30까지 솔 에르다 77 · 조각 2,149/);
   assert.match(글, /2026-12-09 확인/);
   assert.doesNotMatch(글, /아무것도 안 올렸다고/);
@@ -92,14 +103,15 @@ test('중간: 지금 레벨 다음 걸음부터 세고, 코어마다 다음 레�
 
 test('거의 만렙: 남은 것은 마지막 한 칸뿐. 다 올리면 차례표를 다 올렸다고 말한다', async () => {
   창고.clear();
-  const 답 = await 받기(가짜.거의만렙);
-  const 현 = 셈.헥사현황(답.헥사);
+  const 다연 = { ...스탯답(20, 20, 20), character_hexa_stat_core_4: 스탯(20) };
+  const 답 = await 받기(가짜.거의만렙, 다연);
+  const 현 = 셈.헥사현황(답.헥사, 답.헥사스탯);
   assert.deepEqual([현.남음, 현.채움], [{ 에르다: 10, 조각: 250 }, 99]);
   assert.match(헥사칸(맥락(답)), /HEXA 다음 · 레이징 블로우 VI 29 → 30 솔 에르다 10 · 조각 250 모자라요/);
-  assert.equal(다음헥사(답.직업, 답.헥사).말, 'HEXA · 레이징 블로우 VI 29 → 30');
+  assert.equal(다음헥사(답.직업, 답.헥사, 답.헥사스탯).말, 'HEXA · 레이징 블로우 VI 29 → 30');
 
-  const 다 = await 받기(만렙이름.map((n) => 코어(n, 30)));
-  assert.equal(셈.헥사현황(다.헥사).채움, 100);
+  const 다 = await 받기(만렙이름.map((n) => 코어(n, 30)), 다연);
+  assert.equal(셈.헥사현황(다.헥사, 다.헥사스탯).채움, 100);
   assert.match(헥사칸(맥락(다)), /HEXA 차례표는 다 올렸어요 .*레이징 블로우 VI · 30 · 다 올렸어요/);
 });
 
@@ -116,4 +128,74 @@ test('히어로가 아니면 차례 근거가 없다고 하고, 지금 값을 �
   const 글 = 헥사칸(맥락(답, { 헥사: undefined, 직업: undefined }));
   assert.match(글, /차례 앞에서 0걸음까지 됨/);
   assert.match(글, /아직 아무것도 안 올렸다고 치고/);
+});
+
+const 열기 = (걸음) => 걸음.filter((x) => x.이름.startsWith('HEXA 스탯')).map((x) => x.이름);
+
+test('스탯 코어: 연 것은 걸음에서 빠지고, 안 연 것만 여는 재료를 센다', async () => {
+  창고.clear();
+  const 안엶 = await 받기(가짜.중간), 하나 = await 받기(가짜.중간, 스탯답(12));
+  assert.deepEqual([안엶.헥사스탯, 하나.헥사스탯], [[false, false, false, false], [12, false, false, false]]);
+  assert.deepEqual(열기(셈.헥사걸음(안엶.헥사, 안엶.헥사스탯)), ['HEXA 스탯 Ⅰ 열기', 'HEXA 스탯 Ⅱ 열기', 'HEXA 스탯 Ⅲ 열기', 'HEXA 스탯 Ⅳ 열기']);
+  assert.deepEqual(열기(셈.헥사걸음(하나.헥사, 하나.헥사스탯)), ['HEXA 스탯 Ⅱ 열기', 'HEXA 스탯 Ⅲ 열기', 'HEXA 스탯 Ⅳ 열기']);
+
+  // 합계: 코어 1569 · 44982에 안 연 스탯의 여는 값(5 · 10, 10 · 200, 15 · 350, 20 · 550)을 더한다
+  const 현0 = 셈.헥사현황(안엶.헥사, 안엶.헥사스탯), 현1 = 셈.헥사현황(하나.헥사, 하나.헥사스탯);
+  assert.deepEqual([현0.남음, 현1.남음], [{ 에르다: 1619, 조각: 46092 }, { 에르다: 1614, 조각: 46082 }]);
+  assert.deepEqual(현1.스탯.map((x) => x.연), [12, false, false, false]);
+
+  const 글 = 헥사칸(맥락(하나));
+  assert.match(글, /HEXA 스탯 Ⅰ · 열었어요\(12레벨\) HEXA 스탯 Ⅱ · 안 열었어요 · 여는 데 솔 에르다 10 · 조각 200/);
+  assert.match(글, /모두 만렙까지 · 솔 에르다 1,614 · 조각 46,082 남음/);
+  assert.doesNotMatch(글, /지금 값을 아직 못 받아요|뺐어요/);
+});
+
+test('스탯 코어: 다음 강화가 안 연 스탯 차례를 말하고, 앞 코어가 20레벨 전이면 그것도 적는다', async () => {
+  창고.clear();
+  // 차례표에서 스탯 Ⅰ 앞까지 다 올린 코어
+  const 앞 = 셈.헥사걸음().findIndex((x) => x.이름 === 'HEXA 스탯 Ⅰ 열기');
+  const 올린 = new Map(셈.헥사걸음().slice(0, 앞).map((x) => [x.이름, x.뒤]));
+  const 코어들 = [...올린].map(([n, 레벨]) => 코어(n, 레벨));
+  const 답 = await 받기(코어들);
+  assert.equal(다음헥사(답.직업, 답.헥사, 답.헥사스탯).말, 'HEXA · 스탯 Ⅰ 열기');
+  assert.equal(다음헥사(답.직업, 답.헥사, 답.헥사스탯).재료, '솔 에르다 5 · 조각 10');
+  const 연 = await 받기(코어들, 스탯답(3));
+  assert.doesNotMatch(다음헥사(연.직업, 연.헥사, 연.헥사스탯).말, /스탯 Ⅰ/);
+  assert.doesNotMatch(다음헥사(연.직업, 연.헥사, null).말, /스탯/); // 모르면 권하지 않는다
+
+  const 만렙 = 만렙이름.map((n) => 코어(n, 30));
+  const 둘째 = await 받기(만렙, 스탯답(12));
+  assert.equal(다음헥사('히어로', 둘째.헥사, 둘째.헥사스탯).재료, '솔 에르다 10 · 조각 200 · Ⅰ이 20레벨이어야 열려요(지금 12)');
+  const 다 = await 받기(만렙, 스탯답(20, 20, 20));
+  assert.equal(다음헥사('히어로', 다.헥사, 다.헥사스탯), null); // Ⅳ는 열었는지 몰라 권하지 않는다
+  const 넷 = await 받기(만렙, { ...스탯답(20, 20, 20), character_hexa_stat_core_4: [] });
+  assert.equal(다음헥사('히어로', 넷.헥사, 넷.헥사스탯).말, 'HEXA · 스탯 Ⅳ 열기');
+});
+
+test('스탯 Ⅳ: 공식 응답에 칸이 없다. Ⅲ이 20레벨 전이면 안 연 것, 20이면 모름이라 빼고 그렇게 적는다', async () => {
+  창고.clear();
+  assert.deepEqual((await 받기(가짜.중간, 스탯답(20, 20, 19))).헥사스탯, [20, 20, 19, false]);
+  const 답 = await 받기(가짜.중간, 스탯답(20, 20, 20));
+  assert.deepEqual(답.헥사스탯, [20, 20, 20, null]);
+  assert.deepEqual(열기(셈.헥사걸음(답.헥사, 답.헥사스탯)), []);
+  assert.deepEqual(셈.헥사현황(답.헥사, 답.헥사스탯).남음, { 에르다: 1569, 조각: 44982 });
+  assert.match(헥사칸(맥락(답)), /HEXA 스탯 Ⅳ · 지금 값을 몰라 합계에서 뺌 .*지금 값을 못 받은 HEXA 스탯 Ⅳ는 뺐어요/);
+  // 응답에 Ⅳ 칸이 생기면 그 값을 쓴다
+  const 넷 = await 받기(가짜.중간, { ...스탯답(20, 20, 20), character_hexa_stat_core_4: 스탯(5) });
+  assert.deepEqual(넷.헥사스탯, [20, 20, 20, 5]);
+});
+
+test('스탯 코어를 못 받으면 코어 셈은 그대로 하고 스탯만 뺐다고 적는다. 260 전에는 묻지 않는다', async () => {
+  창고.clear();
+  const 답 = await 받기(가짜.중간, 'x');
+  assert.equal(답.헥사스탯, null);
+  assert.deepEqual(열기(셈.헥사걸음(답.헥사, 답.헥사스탯)), []);
+  assert.match(헥사칸(맥락(답)), /지금 값을 못 받은 HEXA 스탯 Ⅰ · HEXA 스탯 Ⅱ · HEXA 스탯 Ⅲ · HEXA 스탯 Ⅳ는 뺐어요/);
+
+  const 부른 = [];
+  const 어린 = await 받기([], 스탯답(), 부른, 259);
+  assert.deepEqual([어린.헥사스탯, 부른.includes('hexamatrix-stat')], [[false, false, false, false], false]);
+  const 다시 = [];
+  await 받기([], 스탯답(), 다시, 260);
+  assert.ok(다시.includes('hexamatrix-stat'));
 });

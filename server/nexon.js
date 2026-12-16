@@ -119,6 +119,20 @@ export function createNexon(env, { fetchImpl, gate, sleep, random, log, timeoutM
       if (!Array.isArray(b?.character_hexa_core_equipment)) return null;
       return b.character_hexa_core_equipment.filter((x) => 글(x?.hexa_core_name) && 수(x.hexa_core_level) !== null).map((x) => ({ 이름: x.hexa_core_name, 레벨: 수(x.hexa_core_level), 이벤트: 수(x.hexa_core_event_level) ?? 0 }));
     },
+    // HEXA 스탯 코어 Ⅰ ~ Ⅳ: 연 것은 코어 레벨(stat_grade), 안 연 것은 false, 응답에 그 칸이 없어 모르는 것은 null.
+    //   공식 명세에는 Ⅰ ~ Ⅲ 칸만 있다. Ⅳ는 Ⅲ이 20레벨이어야 열리므로(테스트월드 210) 그 전이면 안 연 것이 맞다
+    async 헥사스탯(ocid) {
+      const b = await call('/maplestory/v1/character/hexamatrix-stat', { ocid });
+      if (!b) return null;
+      const 코어 = ['', '_2', '_3', '_4'].map((k) => {
+        const 지금 = b['character_hexa_stat_core' + k], 프리셋 = b['preset_hexa_stat_core' + k];
+        if (!Array.isArray(지금) && !Array.isArray(프리셋)) return null;
+        const x = [...(지금 || []), ...(프리셋 || [])].find((c) => 글(c?.main_stat_name));
+        return x ? 수(x.stat_grade) ?? 0 : false;
+      });
+      if (코어[3] === null && 코어[2] !== null && !(코어[2] >= 20)) 코어[3] = false;
+      return 코어;
+    },
     // 종합 랭킹 첫 쪽(200명). 이름은 server/stats.js 안에서 식별자를 받는 데만 쓴다
     async 랭킹(date, world, cls) {
       const b = await call('/maplestory/v1/ranking/overall', { date, world_name: world, class: cls });

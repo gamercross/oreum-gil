@@ -22,7 +22,9 @@ const 장비 = [['모자', '도전자 워리어헬름', 17, '유니크', 0, 'STR
 // [이름, 레벨, 모인 성장치, 필요한 성장치]
 const 심볼 = [['아케인심볼 : 소멸의 여로', 13, 30, 180], ['아케인심볼 : 츄츄 아일랜드', 11, 132, 132], ['아케인심볼 : 레헬른', 9, 40, 92], ['아케인심볼 : 아르카나', 9, 10, 92], ['아케인심볼 : 모라스', 8, 3, 75], ['아케인심볼 : 에스페라', 8, 21, 75]];
 const 헥사 = [['레이징 블로우 VI', 1], ['오라 블레이드 VI', 1], ['레이지 업라이징 VI', 1], ['스피릿 칼리버', 1]];
-const 소식글 = (제목, 번호, 날, 덧 = {}) => ({ title: 제목, url: 'https://maplestory.nexon.com/', notice_id: 번호, date: 날 + 'T00:00+09:00', ...덧 });
+// 지어낸 HEXA 스탯 코어: Ⅰ만 열어 7레벨(3 + 2 + 2). Ⅱ · Ⅲ은 아직 안 열었다
+const 스탯코어 = [{ slot_id: '0', main_stat_name: '크리티컬 데미지 증가', sub_stat_name_1: '보스 데미지 증가', sub_stat_name_2: '방어율 무시 증가', main_stat_level: 3, sub_stat_level_1: 2, sub_stat_level_2: 2, stat_grade: 7 }];
+const 소식글 =(제목, 번호, 날, 덧 = {}) => ({ title: 제목, url: 'https://maplestory.nexon.com/', notice_id: 번호, date: 날 + 'T00:00+09:00', ...덧 });
 const 소식 = {
   '/maplestory/v1/notice': { notice: [소식글('[시험용] 게임 이용 안내', 1, '2026-12-18')] },
   '/maplestory/v1/notice-update': { update_notice: [소식글('[시험용] 12/17 클라이언트 패치 안내', 2, '2026-12-17')] },
@@ -80,6 +82,9 @@ export async function 시험넥슨(input) {
   }
   if (url.pathname === '/maplestory/v1/character/hexamatrix') {
     return 답({ date: null, character_hexa_core_equipment: 헥사.map(([hexa_core_name, hexa_core_level]) => ({ hexa_core_name, hexa_core_level, hexa_core_event_level: 0 })) });
+  }
+  if (url.pathname === '/maplestory/v1/character/hexamatrix-stat') {
+    return 답({ date: null, character_class: 직업, character_hexa_stat_core: 스탯코어, character_hexa_stat_core_2: [], character_hexa_stat_core_3: [], preset_hexa_stat_core: [], preset_hexa_stat_core_2: [], preset_hexa_stat_core_3: [] });
   }
   return 오류('OPENAPI00006');
 }

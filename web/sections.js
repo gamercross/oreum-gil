@@ -45,8 +45,36 @@ export function 할일(ctx) {
     모두.length ? h('ol', { class: 'todo' }, ...앞.map(줄)) : h('p', { text: ctx.루트 ? '이 길의 할 것을 다 했어요.' : '지금 차례인 것이 없어요.' }),
     방금 && 단추(`되돌리기: ${방금.말}`, () => { const x = 방금; 표시(ctx, x, false); 방금 = null; ctx.다시(); 알림(`되돌렸어요: ${x.말}`); document.querySelector(`[data-f="done ${CSS.escape(x.id)}"]`)?.focus({ preventScroll: true }); }, { 'data-f': 'undo' }),
     더('todo more', `다음 ${뒤.length}개`, [h('ol', { class: 'todo', start: 4 }, ...뒤.map(줄)), 모두.length > 8 && h('p', { class: 'muted', text: `나머지 ${모두.length - 8}개는 차례가 오면 보여요.` })]),
+    ...되풀이칸(ctx),
     ...강화칸(ctx),
     ...소식칸(ctx),
+  ];
+}
+
+// 오늘 · 이번 주 남은 것. 체크는 이 브라우저에만 두고 0시 · 목요일 0시(한국 시각)에 저절로 비어 보인다. 새로 부르는 것은 없다.
+//   ctx.때 = 지금(ms). 시험용 화면은 지어낸 「오늘」을 넘긴다
+const 주간출처 = { 말: '공식 774', 주소: 'https://maplestory.nexon.com/News/Update/774' };
+function 되풀이칸(ctx) {
+  if (ctx.읽기만 || ctx.때 === undefined) return [];
+  const r = 셈.되풀이(ctx.때, 저장.되풀이(ctx.이름));
+  if (!r) return [];
+  const 줄 = (x) => {
+    const id = 'repeat ' + x.id, 칸 = h('input', { type: 'checkbox', id, 'data-f': id, checked: x.됨 });
+    칸.addEventListener('change', () => {
+      const v = 저장.되풀이(ctx.이름);
+      if (칸.checked) v[x.id] = x.열쇠; else delete v[x.id];
+      저장.되풀이쓰기(ctx.이름, v);
+      ctx.다시();
+    });
+    return h('li', { class: x.됨 ? 'got' : '' }, 칸, h('p', {}, h('label', { for: id, text: x.말 + (x.확인 ? '' : ' · 초기화 시각 확인 필요') })));
+  };
+  const 묶음 = (제목, 줄들) => [h('h3', { text: `${제목} ${줄들.filter((x) => !x.됨).length} / ${줄들.length}` }), h('ul', { class: 'checks' }, ...줄들.map(줄))];
+  return [
+    ...묶음('오늘 남은 것', r.오늘),
+    h('p', { class: 'muted', text: '0시(한국 시각)에 다시 비워요.' }),
+    ...묶음('이번 주 남은 것', r.주),
+    h('p', { class: 'muted', text: '목요일 0시(한국 시각)에 다시 비워요.' }),
+    출처줄([주간출처]),
   ];
 }
 
@@ -224,21 +252,25 @@ export function 환산칸(ctx, 능력치) {
   ];
 }
 
-// 가진 재화의 HEXA 줄. ctx.헥사: 목록 = 받아 온 코어, null · 빈 목록 = 헥사 없음, undefined = 이 화면은 받지 않음(계산판)
+// 가진 재화의 HEXA 줄. ctx.헥사: 목록 = 받아 온 코어, null · 빈 목록 = 헥사 없음, undefined = 받은 값 없이 처음부터(계산판)
+//   ctx.헥사스탯: HEXA 스탯 코어(lib/next.js 「연스탯」). 못 받았으면 null
 function 헥사줄(ctx, 재) {
   const 받는화면 = ctx.헥사 !== undefined;
   if (받는화면 && !ctx.헥사?.length) return 접기('goods hexa', 세줄('아직 헥사 없음', '6차 전직 전이거나 HEXA 값을 받지 못했어요', ''), [h('p', { text: '6차 전직을 하고 코어를 열면 그 레벨부터 세어 드려요.' })]);
   if (받는화면 && ctx.직업 !== '히어로') return 접기('goods hexa', 세줄('HEXA 차례 근거 아직 없음', '올리는 차례를 조사한 것이 히어로뿐이에요', ''), [h('p', { text: '다른 직업의 차례와 남은 재료는 아직 셈하지 않아요.' })]);
-  const 헥 = 셈.헥사셈(재.에르다, 재.조각, ctx.헥사), 현 = 받는화면 ? 셈.헥사현황(ctx.헥사) : null;
+  const 헥 = 셈.헥사셈(재.에르다, 재.조각, ctx.헥사, ctx.헥사스탯), 현 = 받는화면 ? 셈.헥사현황(ctx.헥사, ctx.헥사스탯) : null;
+  const 모르는스탯 = 현 ? 현.스탯.filter((x) => x.연 === null) : [];
+  const 스탯말 = (x) => `${x.이름} · ${x.연 === null ? '지금 값을 몰라 합계에서 뺌' : x.연 === false ? `안 열었어요 · 여는 데 ${재료({ 에르다: x.열기[0], 조각: x.열기[1] })}` : `열었어요(${x.연}레벨)`}`;
   const 다음말 = 헥.다음 ? `HEXA 다음 · ${헥.다음.이름}${헥.다음.뒤 ? ` ${현 ? `${헥.다음.뒤 - 1} → ` : ''}${헥.다음.뒤}` : ''}` : 헥.걸음.length ? 'HEXA 차례를 다 올릴 수 있어요' : 'HEXA 차례표는 다 올렸어요';
   const 재료 = (x) => `솔 에르다 ${수(x.에르다)} · 조각 ${수(x.조각)}`;
   return 접기('goods hexa', 세줄(다음말, 헥.모자람 ? `${재료(헥.모자람)} 모자라요` : '', 현 ? `지금 레벨부터 ${헥.수}걸음까지 됨` : `차례 앞에서 ${헥.수}걸음까지 됨`), [
     h('p', { text: 셈.차례한줄 }),
-    h('p', { class: 'muted', text: 현 ? '받아 온 지금 레벨부터 히어로 차례로 센 것이에요.' : '이 화면은 지금 레벨을 받지 않아서, 아직 아무것도 안 올렸다고 치고 셌어요.' }),
+    h('p', { class: 'muted', text: 현 ? '받아 온 지금 레벨부터 히어로 차례로 센 것이에요.' : '지금 레벨을 받은 값이 없어서, 아직 아무것도 안 올렸다고 치고 셌어요.' }),
     h('ol', { class: 'steps', start: 헥.수 + 1 }, ...헥.걸음.slice(헥.수, 헥.수 + 5).map((x) => h('li', { text: `${x.이름}${x.뒤 ? ' ' + x.뒤 : ''} · 에르다 ${x.에르다} · 조각 ${x.조각}` }))),
     현 && h('p', { text: `모두 만렙까지 · ${재료(현.남음)} 남음 (조각 ${현.채움}% 채움)` }),
     현 && h('ul', { class: 'steps' }, ...현.코어.map((x) => h('li', { text: `${x.이름} · ${x.다음 ? `${x.지금} → ${x.다음.뒤} (${재료(x.다음)}) · ${x.끝}까지 ${재료(x.남음)}` : `${x.지금} · 다 올렸어요`}${x.뺌 ? ' · 합계에서 뺌' : ''}` }))),
-    현 && h('p', { class: 'muted', text: `이벤트로 받는 솔 야누스와 HEXA 스탯 코어(지금 값을 아직 못 받아요)는 합계에 넣지 않았어요.${현.모름.length ? ` 표에 없는 코어 ${현.모름.length}개도 뺐어요.` : ''}` }),
+    현 && h('ul', { class: 'steps' }, ...현.스탯.map((x) => h('li', { text: 스탯말(x) }))),
+    현 && h('p', { class: 'muted', text: `이벤트로 받는 솔 야누스는 합계에 넣지 않았어요. HEXA 스탯 코어는 여는 재료만 넣었어요(올리는 조각은 확률이에요).${모르는스탯.length ? ` 지금 값을 못 받은 ${모르는스탯.map((x) => x.이름).join(' · ')}는 뺐어요.` : ''}${현.모름.length ? ` 표에 없는 코어 ${현.모름.length}개도 뺐어요.` : ''}` }),
     출처줄([비용출처, { 말: '히어로 차례(메이플스캐너 · 2026-12-02 갱신)', 주소: 헥사.차례출처[1] }], '공식 비용표는 없어요'),
   ]);
 }

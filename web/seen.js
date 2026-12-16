@@ -41,17 +41,17 @@ export function 만든보관({ 저장소 = () => localStorage, fetchImpl = (...a
 
   async function 묻기(이름, 더, 가진) {
     try {
-      const res = await fetchImpl('/api/climb?name=' + encodeURIComponent(이름) + (더 ? '&more=1' : '') + (가진.length ? '&have=' + 가진.join(',') : '') + 덧);
+      const res = await fetchImpl('/api/climb?name=' + encodeURIComponent(이름) + (더 === '헥사' ? '&hexa=1' : 더 ? '&more=1' : '') + (가진.length ? '&have=' + 가진.join(',') : '') + 덧);
       const j = await res.json();
       return res.ok ? { 답: j } : { 오류: typeof j.말 === 'string' ? j.말 : '받아 오지 못했어요.', 종류: j.오류, 상태: res.status };
     } catch { return { 오류: '서버에 닿지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', 종류: '못닿음', 상태: 0 }; }
   }
 
   return {
-    // { 답 } 또는 { 오류: 말, 종류, 상태 }. 더 = 장비 · 심볼 · HEXA · 소식까지
+    // { 답 } 또는 { 오류: 말, 종류, 상태 }. 더 = true면 장비 · 심볼 · HEXA · 소식까지, '헥사'면 HEXA만 더
     async 받기(이름, 더 = false) {
       const t = now(), 것 = 내것(읽기(t), 이름);
-      if (것?.답 && (!더 || 것.더) && t >= 것.때 && t < 것.새것까지 && 한국날(t) === 한국날(것.때)) return { 답: 것.답 };
+      if (것?.답 && (!더 || 것.더 === true || 것.더 === 더) && t >= 것.때 && t < 것.새것까지 && 한국날(t) === 한국날(것.때)) return { 답: 것.답 };
 
       let 날 = 것?.날 ?? {};
       const 가진 = Object.keys(날).filter((d) => d < 한국날(t)).sort();
@@ -71,7 +71,8 @@ export function 만든보관({ 저장소 = () => localStorage, fetchImpl = (...a
         모은[d] = p ? [받은때, p.레벨, p.경험치] : [받은때];
       }
       const 답 = { ...받은, 길: 합치기(받은, 모은) };
-      const 온전 = !답.묵은 && !답.빠진날 && !(더 && 답.챌린저스 && [답.장비, 답.심볼, 답.헥사].some((v) => v === null || v === undefined));
+      const 받을것 = !더 || !답.챌린저스 ? [] : 더 === '헥사' ? [답.헥사, 답.헥사스탯] : [답.장비, 답.심볼, 답.헥사, 답.헥사스탯];
+      const 온전 = !답.묵은 && !답.빠진날 && !받을것.some((v) => v === null || v === undefined);
       j.사람[이름] = { 때, 새것까지: 온전 ? Math.min(Date.parse(새것까지) || 0, 때 + 새것상한) : 0, 더, 누구: `${답.월드} ${답.직업}`, 답, 날: 모은 };
       쓰기(치우기(j, 때));
       return { 답 };

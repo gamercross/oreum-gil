@@ -153,8 +153,48 @@ test('산길만 달라는 부름과 장비까지 달라는 부름이 동시에 �
   const { 화면fetch, fake, 넥슨 } = 차림();
   const [a, b] = await Promise.all([화면fetch(캐릭터('가짜눈사람')), 화면fetch(캐릭터('가짜눈사람') + '&more=1', '203.0.113.8')]);
   assert.deepEqual([a.status, b.status], [200, 200]);
-  assert.equal(fake.calls.length, 11 + 6, 넥슨().join()); // 산길 11 + 장비 · 심볼 · HEXA · 소식 셋
+  assert.equal(fake.calls.length, 11 + 7, 넥슨().join()); // 산길 11 + 장비 · 심볼 · HEXA · HEXA 스탯 · 소식 셋
   assert.ok((await b.json()).장비);
+});
+
+test('HEXA만 달라는 부름(계산판)은 HEXA 코어 · 스탯 코어 둘만 더 부르고, 15분 안에는 다시 묻지 않는다', async () => {
+  const { 보관, 서버부름, fake, 넥슨, 분뒤 } = 차림();
+  const { 답 } = await 보관.받기('가짜눈사람', '헥사');
+  assert.match(서버부름.at(-1), /&hexa=1/);
+  assert.equal(fake.calls.length, 11 + 2, 넥슨().join());
+  assert.deepEqual(넥슨(11), ['hexamatrix', 'hexamatrix-stat']);
+  assert.deepEqual([답.헥사[0].레벨, 답.헥사스탯, 답.장비, 답.소식], [4, [10, false, false, false], undefined, undefined]);
+  분뒤(5);
+  await 보관.받기('가짜눈사람', '헥사');
+  await 보관.받기('가짜눈사람'); // 산길만 달라는 곳에도 쓴다
+  assert.equal(서버부름.length, 1);
+  // 장비까지 달라면 서버에 묻지만, 서버가 이미 가진 HEXA 둘은 다시 부르지 않는다
+  const 앞 = fake.calls.length;
+  await 보관.받기('가짜눈사람', true);
+  assert.deepEqual(넥슨(앞).sort(), ['item-equipment', 'notice', 'notice-event', 'notice-update', 'symbol-equipment']);
+  // 거꾸로, 다 받은 답은 HEXA만 달라는 곳에 그대로 쓴다
+  const 앞서버 = 서버부름.length;
+  assert.ok((await 보관.받기('가짜눈사람', '헥사')).답.헥사);
+  assert.equal(서버부름.length, 앞서버);
+});
+
+test('HEXA 스탯 코어도 다른 값과 같은 캐시 규칙: 15분 뒤에 다시, 막히면 낡은 것, 못 받았으면 다음에 다시 묻는다', async () => {
+  const { 보관, fake, 넥슨, 분뒤 } = 차림();
+  const 스탯부름 = () => 넥슨().filter((x) => x === 'hexamatrix-stat').length;
+  fake.가로채기 = (부름) => (부름.길.endsWith('/hexamatrix-stat') ? nexonError(400, 'OPENAPI00010') : null);
+  const 처음 = (await 보관.받기('가짜눈사람', true)).답;
+  assert.deepEqual([처음.헥사스탯, !!처음.헥사, !!처음.장비], [null, true, true]); // 스탯만 못 받아도 나머지는 나온다
+  fake.가로채기 = null;
+  분뒤(1);
+  assert.deepEqual((await 보관.받기('가짜눈사람', true)).답.헥사스탯, [10, false, false, false]);
+  assert.equal(스탯부름(), 2);
+  분뒤(14);
+  await 보관.받기('가짜눈사람', true);
+  assert.equal(스탯부름(), 2);
+  분뒤(2);
+  fake.가로채기 = (부름) => (부름.길.endsWith('/hexamatrix-stat') ? nexonError(400, 'OPENAPI00010') : null);
+  assert.deepEqual((await 보관.받기('가짜눈사람', true)).답.헥사스탯, [10, false, false, false]);
+  assert.equal(스탯부름(), 3);
 });
 
 test('서로 다른 캐릭터를 동시에 열어도 공지 · 패치 · 이벤트는 한 번씩만 부른다', async () => {

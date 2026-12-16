@@ -52,6 +52,9 @@ export const 저장 = {
   보스쓰기: (이름, a) => 내것쓰기('oreum:boss:v1', 이름, a),
   루트: (이름) => { const v = 내것('oreum:route:v1', 이름); return typeof v === 'string' ? v : null; },
   루트쓰기: (이름, id) => 내것쓰기('oreum:route:v1', 이름, id),
+  // 오늘 · 이번 주 체크: { id: 체크한 날(또는 그 주 목요일) }
+  되풀이: (이름) => ({ ...(내것('oreum:repeat:v1', 이름) || {}) }),
+  되풀이쓰기: (이름, v) => 내것쓰기('oreum:repeat:v1', 이름, v),
   재화: (이름) => ({ ...(내것('oreum:goods:v1', 이름) || {}) }),
   재화쓰기: (이름, v) => 내것쓰기('oreum:goods:v1', 이름, v),
   // 해방 셈에 고른 것(보스 난이도 · 비는 주 · 가진 흔적). 고른 적이 없으면 null

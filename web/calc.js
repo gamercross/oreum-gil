@@ -40,7 +40,9 @@ function 재화() {
   그대로(() => {
     묶음.목표단추($('#goals'), 재화);
     const 이름 = 답?.이름 ?? '', s = 셈.상태(답, 이름 ? 깬보스(이름) : []);
-    채움($('#goods'), 묶음.재화칸({ 이름, s, 목표id: 저장.목표(), 다시: 재화, 시험: !!(시험 || 답?.가짜) }));
+    // 받아 온 코어 레벨이 있으면 거기서부터, 없으면(챌린저스가 아니거나 6차 전, 못 받음) 처음부터 센다
+    const 받은헥사 = 답?.헥사?.length ? { 직업: 답.직업, 헥사: 답.헥사, 헥사스탯: 답.헥사스탯 ?? null } : {};
+    채움($('#goods'), 묶음.재화칸({ 이름, s, 목표id: 저장.목표(), 다시: 재화, 시험: !!(시험 || 답?.가짜), ...받은헥사 }));
   });
 }
 폼.addEventListener('input', 셈하기);
@@ -55,7 +57,7 @@ $('#load').addEventListener('submit', async (e) => {
   칸.removeAttribute('aria-invalid');
   if (까닭) { $('#say').textContent = '이름은 한글 · 영문 · 숫자로 12자까지예요.'; 칸.setAttribute('aria-invalid', 'true'); 칸.focus(); return; }
   $('#say').textContent = '받아 오는 중이에요.';
-  const r = await 받기(이름들[0]);
+  const r = await 받기(이름들[0], '헥사');
   if (!r.답) { $('#say').textContent = r.오류; return; }
   답 = r.답;
   for (const i of 폼.querySelectorAll('input')) i.value = 답.능력치?.final_stat.find((x) => x.stat_name === i.dataset.k)?.stat_value ?? '';

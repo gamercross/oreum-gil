@@ -1,0 +1,86 @@
+/* 얼굴 가 — 지도 한 장. 화면이 접는 등산 지도 한 장이다: 푸른 잿빛 바탕 위의 종이, 두 가지 잉크. */
+:root {
+  --bg: #a6b3bc; --paper: #e3e2da; --paper2: #d9d8cf; --sage: #b7c8be; --blush: #d6c4b8; --snow: #f3f1ea;
+  --ink: #1b2536; --muted: #38424a; --accent: #2c3620; --accent-ink: #e3e2da;
+  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --step-head: clamp(2.875rem, 1.2rem + 4.4vw, 4.75rem);
+  --side: clamp(12px, 2.2vw, 28px);
+  --pad: clamp(20px, 4.4vw, 56px);
+  --face: "Gmarket Sans", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --c0: #2f4a7a; --c1: #a4443c; --c2: #2f6b58; --c3: #8a6a1f; --c4: #5c4a3a; --c5: #1f6d7d;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 500 var(--step-body)/1.5 var(--face); overflow-x: clip; word-break: keep-all; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.top { display: flex; justify-content: space-between; align-items: baseline; padding: max(16px, var(--side)) max(16px, var(--side)) 0; }
+.mark { color: var(--ink); font-weight: 700; font-size: var(--step-body); text-decoration: none; }
+.season { margin: 0; font-size: var(--step-small); font-variant-numeric: tabular-nums; }
+
+/* 종이 한 장. 모서리는 바탕색 동그라미로 파낸다 */
+.sheet { position: relative; display: block; overflow: hidden; width: min(640px, 100% - 2 * var(--side)); margin: clamp(36px, 6vh, 96px) auto 0; background: var(--paper); }
+.cut { position: absolute; width: 44px; height: 44px; border-radius: 50%; background: var(--bg); z-index: 2; }
+.cut.tl { left: -22px; top: -22px; } .cut.tr { right: -22px; top: -22px; }
+.cut.bl { left: -22px; bottom: -22px; } .cut.br { right: -22px; bottom: -22px; }
+
+.cover { padding: calc(var(--pad) * .8) var(--pad) 0; text-align: center; }
+h1 { margin: 0; font-size: var(--step-head); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+h1 span { display: block; white-space: nowrap; }
+.lead { margin: 1.1rem auto 0; max-width: 24em; text-wrap: balance; }
+
+form { display: flex; justify-content: center; gap: 8px; margin: 1.25rem auto 0; max-width: 26rem; }
+input, button { font: inherit; color: inherit; border: 0; border-radius: 0; min-height: 3rem; }
+input { flex: 1 1 0; min-width: 0; padding: 0 1rem; background: var(--paper2); }
+input::placeholder { color: var(--muted); opacity: 1; }
+form button { flex: none; padding: 0 1.25rem; background: var(--accent); color: var(--accent-ink); font-weight: 700; cursor: pointer; transition: transform .12s ease; }
+form button:hover { background: #3a4729; }
+form button:active { transform: translateY(1px); }
+#say:empty { display: none; }
+#say { margin: .5rem 0 0; font-size: var(--step-small); }
+
+#who { list-style: none; margin: .9rem 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem 1rem; font-size: var(--step-small); text-align: left; }
+#who li { flex: 0 1 15rem; display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 0 .5rem; }
+#who li:only-child { flex-basis: auto; }
+#who .is { grid-row: 2; grid-column: 2 / 4; font-variant-numeric: tabular-nums; }
+#who li button { grid-row: 1; grid-column: 3; }
+#who .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+#who b { font-weight: 700; }
+#who button { min-width: 2rem; min-height: 2rem; padding: 0; background: var(--paper2); cursor: pointer; }
+[data-c="0"] { --c: var(--c0); } [data-c="1"] { --c: var(--c1); } [data-c="2"] { --c: var(--c2); }
+[data-c="3"] { --c: var(--c3); } [data-c="4"] { --c: var(--c4); } [data-c="5"] { --c: var(--c5); }
+#who .dot { background: var(--c); }
+
+/* 지도 */
+.map { position: relative; }
+#trail { display: block; width: 100%; height: auto; }
+#trail .fold { fill: var(--ink); opacity: .04; }
+#trail .path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+#trail .path.todo { stroke-dasharray: 0 10; }
+#trail .stop { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
+#trail .stop.done, #trail .gem.done { fill: var(--ink); }
+#trail .gem { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
+#trail text { font-family: var(--face); fill: var(--ink); }
+#trail .tier { font-size: 15px; font-weight: 700; }
+#trail .pts { font-size: 13px; font-weight: 500; fill: var(--muted); font-variant-numeric: tabular-nums; }
+#trail .pin { fill: var(--c); stroke: var(--snow); stroke-width: 3; }
+#trail .tag { fill: var(--c); }
+#trail .tagtext { fill: var(--snow); font-size: 13px; font-weight: 700; }
+#trail .flag { fill: var(--c1); }
+#trail .pole { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.legend { margin: 0; padding: 0 var(--pad) var(--pad); display: flex; align-items: center; justify-content: center; gap: .6rem; font-size: var(--step-small); }
+.legend .gem { width: 11px; height: 11px; background: var(--ink); transform: rotate(45deg); }
+
+/* 지도의 뒷면 */
+footer { margin-top: clamp(48px, 8vh, 96px); padding: var(--pad) var(--side); background: var(--sage); text-align: center; font-size: var(--step-small); }
+footer p { margin: 0; }
+footer .fake { display: none; margin-top: .5rem; font-weight: 700; }
+[data-fake="1"] footer .fake { display: block; }
+
+@media (min-width: 760px) {
+  h1 span:first-child { transform: translateX(-9%); }
+  h1 span:last-child { transform: translateX(9%); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

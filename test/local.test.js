@@ -51,7 +51,7 @@ test('키 파일이 없어도 켜지고, 첫 화면과 /api/climb이 200이다 (
 test('화면이 쓰는 파일만 내주고, 서버 코드 · 시험 자료 · 숨은 파일 · 폴더 밖은 내주지 않는다', async (t) => {
   const s = await startLocal({ port: 0, now: 흐르는시계(), home: 빈집(), env: {}, log: () => {} });
   t.after(() => s.close());
-  for (const [길, 꼴] of [['/app.js', /javascript/], ['/style.css', /text\/css/], ['/lib/climb.js', /javascript/], ['/lib/table.js', /javascript/], ['/index.html', /text\/html/]]) {
+  for (const [길, 꼴] of [['/home.js', /javascript/], ['/character.js', /javascript/], ['/road', /text\/html/], ['/calc', /text\/html/], ['/about', /text\/html/], ['/c/abc', /text\/html/], ['/c/%EA%B0%80%EC%A7%9C%EB%88%88%EC%82%AC%EB%9E%8C?demo=1', /text\/html/], ['/style.css', /text\/css/], ['/lib/climb.js', /javascript/], ['/lib/table.js', /javascript/], ['/index.html', /text\/html/]]) {
     const r = await 받기(s.port, 길);
     assert.equal(r.status, 200, 길);
     assert.match(r.headers['content-type'], 꼴, 길);

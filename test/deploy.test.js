@@ -141,9 +141,27 @@ test('올린 곳: 책상이 무너져도 우리 JSON으로 답하고, 들머리�
 test('올릴 파일: web/ 바로 아래와 lib/*.js, 머리글 파일뿐이다', () => {
   const out = build(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oreum-')), 'dist'));
   const 파일 = fs.readdirSync(out, { recursive: true }).map(String).sort();
-  assert.deepEqual(파일, ['404.html', '_headers', 'app.js', 'config.js', 'favicon.svg', 'icon.png', 'index.html', 'lib', 'lib/climb.js', 'lib/share.js', 'lib/table.js', 'og.png', 'privacy.html', 'robots.txt', 'style.css', 'terms.html']);
+  assert.deepEqual(파일, ['404.html', '_headers', 'about.html', 'calc.html', 'calc.js', 'character.html', 'character.js', 'climb-data.js', 'config.js', 'favicon.svg', 'home.js', 'icon.png', 'index.html', 'lib',
+    'lib/climb.js', 'lib/guide.js', 'lib/hexa-table.js', 'lib/next.js', 'lib/plan.js', 'lib/share.js', 'lib/spec-table.js', 'lib/spec.js', 'lib/table.js',
+    'mountain.js', 'nav.js', 'og.png', 'page.js', 'privacy.html', 'road.html', 'road.js', 'robots.txt', 'sections.js', 'style.css', 'terms.html', 'view.js']);
   assert.match(fs.readFileSync(path.join(out, '_headers'), 'utf8'), /content-security-policy: default-src 'none'/);
 });
+
+// 쪽이 부르는 스크립트와 그 스크립트가 가져오는 것을 끝까지 따라간다
+function 따라가기(out, html) {
+  const 할 = [...html.matchAll(/(?:href|src)="(\/[^"#?]*)"/g)].map((m) => m[1]), 본 = new Set();
+  while (할.length) {
+    const p = 할.pop();
+    if (본.has(p)) continue;
+    본.add(p);
+    const 파일 = path.join(out, p === '/' ? 'index.html' : path.extname(p) ? p : p + '.html');
+    assert.ok(fs.existsSync(파일), p + ' 없음');
+    if (!p.endsWith('.js')) continue;
+    for (const [, 더] of fs.readFileSync(파일, 'utf8').matchAll(/(?:from|import) '([./][^']*)'/g)) 할.push(path.posix.resolve(path.posix.dirname(p), 더));
+  }
+  return 본;
+}
+const 쪽들 = ['index.html', 'character.html', 'road.html', 'calc.html', 'about.html', 'privacy.html', 'terms.html', '404.html'];
 
 test('올릴 파일: 첫 화면이 부르는 파일과 공유 그림이 모두 dist/에 있고, 시안(web/_시안)은 올라가지 않는다', () => {
   const out = build(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oreum-')), 'dist'));
@@ -161,12 +179,9 @@ test('올릴 파일: 첫 화면이 부르는 파일과 공유 그림이 모두 d
     assert.deepEqual([머리.readUInt32BE(16), 머리.readUInt32BE(20)], [Number(속('og:image:width')), Number(속('og:image:height'))]);
     assert.equal(u.origin + '/', 속('og:url'));
   }
-  // 화면이 부르는 우리 파일(/로 시작)은 모두 묶음에 있다
-  const 부름 = [...html.matchAll(/(?:href|src)="(\/[^"]*)"/g)].map((m) => m[1]);
-  const js = ['app.js', 'config.js'].map((f) => fs.readFileSync(path.join(out, f), 'utf8')).join('\n');
-  부름.push(...[...js.matchAll(/from '(\/[^']*)'/g)].map((m) => m[1]));
-  assert.ok(부름.length >= 6);
-  for (const p of 부름) assert.ok(fs.existsSync(path.join(out, p)), p + ' 없음');
+  // 화면이 부르는 우리 파일(/로 시작)은 모두 묶음에 있다. 스크립트가 가져오는 것까지
+  const 부름 = 따라가기(out, html);
+  assert.ok(부름.size >= 10);
   assert.ok(!fs.readdirSync(out).some((f) => f.startsWith('_시안')));
 });
 
@@ -208,9 +223,12 @@ test('글 쪽(처리방침 · 약관 · 404): 꼬리말에서 갈 수 있고, �
   const 첫 = 읽기('index.html'), 방침 = 읽기('privacy.html'), 약관 = 읽기('terms.html');
   assert.match(첫, /<a href="\/privacy\.html">개인정보처리방침<\/a>/);
   assert.match(첫, /<a href="\/terms\.html">이용약관<\/a>/);
-  for (const f of ['index.html', 'privacy.html', 'terms.html', '404.html']) {
+  for (const f of 쪽들) {
     const html = 읽기(f);
-    for (const [, p] of html.matchAll(/(?:href|src)="(\/[^"#]*)"/g)) assert.ok(p === '/' || fs.existsSync(path.join(out, p)), `${f} → ${p} 없음`);
+    따라가기(out, html);
+    // 어느 쪽에서든 메뉴로 네 쪽에 한 번에 간다
+    for (const p of ['/', '/road', '/calc', '/about']) assert.ok(new RegExp(`<li><a href="${p}"( aria-current="page")?>`).test(html), `${f} 메뉴에 ${p} 없음`);
+    assert.match(html, /class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"/, f);
     for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), `${f} → #${id} 없음`);
     for (const [img] of html.matchAll(/<img\b[^>]*>/g)) assert.match(img, /\balt="/, f);
     assert.doesNotMatch(html, /<script[^>]+src="https?:|\sstyle="/, f); // 바깥 스크립트 · 줄 안 모양 없음(CSP)
@@ -226,4 +244,30 @@ test('글 쪽(처리방침 · 약관 · 404): 꼬리말에서 갈 수 있고, �
   assert.ok(양식 && fs.existsSync(new URL(`../.github/ISSUE_TEMPLATE/${양식}`, import.meta.url)));
   // 개인 메일 · 전화를 적지 않는다
   for (const html of [방침, 약관]) assert.doesNotMatch(html, /mailto:|tel:|[\w.+-]+@[\w-]+\.[a-z]{2,}|01[016789][- ]?\d{3,4}[- ]?\d{4}/i);
+});
+
+test('올린 곳: /c/<이름>은 캐릭터 쪽을 내주고, 책상에 가지 않고 아무 줄도 적지 않는다. 그 밖의 깊은 주소는 404', async (t) => {
+  const 찍힌 = [], 간곳 = [];
+  for (const 길 of ['log', 'warn', 'error', 'info']) t.mock.method(console, 길, (...a) => 찍힌.push(a.join(' ')));
+  const env = 꾸민env({ ASSETS: { fetch: async (req) => { const p = new URL(req.url).pathname; 간곳.push(p); return p === '/character' ? new Response('캐릭터 쪽') : new Response(null, { status: 404 }); } } });
+  for (const p of ['/c/' + encodeURIComponent('가짜눈사람'), '/c/abc/', '/c/abc?demo=1']) {
+    const res = await 부름(env, p);
+    assert.equal(res.status, 200, p);
+    assert.equal(await res.text(), '캐릭터 쪽', p);
+  }
+  assert.equal((await 부름(env, '/c/a/b')).status, 404);
+  assert.equal((await 부름(env, '/c/')).status, 404);
+  assert.deepEqual(간곳, ['/character', '/character', '/character', '/c/a/b', '/c/']);
+  assert.deepEqual(env.간곳, []);
+  assert.deepEqual(찍힌, []);
+});
+
+test('캐릭터 쪽은 검색에 담기지 않고, 첫 쪽은 이름 칸만 있고 결과를 띄우지 않는다', () => {
+  const out = build(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oreum-')), 'dist'));
+  const 읽기 = (f) => fs.readFileSync(path.join(out, f), 'utf8');
+  assert.match(읽기('character.html'), /<meta name="robots" content="noindex">/);
+  assert.match(읽기('home.js'), /location\.assign\(캐릭터주소\(/);
+  assert.doesNotMatch(읽기('home.js'), /\/api\/climb|받기\(/);
+  for (const g of ['gm', 'ch']) for (const f of ['character.html', 'road.html', 'calc.html']) assert.ok(읽기(f).includes(`data-goal="${g}"`), f);
+  for (const id of ['g-', 'week', 'gear', 'time', 'hw', 'goods', 'grow']) assert.ok((읽기('character.html') + 읽기('sections.js')).includes(id), id);
 });

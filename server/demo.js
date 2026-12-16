@@ -9,6 +9,8 @@ export const 시험env = { NEXON_API_KEY: 'demo', FAKE: '1', NEXON_PER_SEC: '500
 const 직업 = '히어로', 만든날 = '2026-12-17', 식별자 = 'demo';
 // 날짜 → [레벨, 경험치 %]. 1주차에 브론즈를 넘고 실버를 바라보는 길(첫 화면의 「예시」와 점수가 달라야 눌렀을 때 바뀐 것이 보인다)
 const 길 = { '2026-12-17': [260, 12.5], '2026-12-18': [263, 40.2], '2026-12-19': [266, 8.75], '2026-12-20': [269, 61.3], '2026-12-21': [272, 4.1] };
+// 지어낸 능력치(1주차 끝 무렵 히어로쯤). 환산 추정과 「무엇을 올리면」이 이 값으로 셈된다
+const 능력치 = [['전투력', '12340000'], ['STR', '18500'], ['DEX', '1900'], ['INT', '600'], ['LUK', '700'], ['공격력', '1850'], ['마력', '900'], ['데미지', '52.00'], ['보스 몬스터 데미지', '148.00'], ['일반 몬스터 데미지', '90.00'], ['크리티컬 확률', '90'], ['크리티컬 데미지', '62.00'], ['방어율 무시', '86.00'], ['최종 데미지', '95.00']];
 
 const 답 = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const 오류 = (code) => 답({ error: { name: code, message: 'demo' } }, 400);
@@ -28,7 +30,7 @@ export async function 시험넥슨(input) {
     });
   }
   if (url.pathname === '/maplestory/v1/character/stat') {
-    return 답({ date: null, character_class: 직업, final_stat: [{ stat_name: '전투력', stat_value: '12340000' }], remain_ap: 0 });
+    return 답({ date: null, character_class: 직업, final_stat: 능력치.map(([stat_name, stat_value]) => ({ stat_name, stat_value })), remain_ap: 0 });
   }
   return 오류('OPENAPI00006');
 }

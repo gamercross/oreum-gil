@@ -45,7 +45,7 @@ function 화면파일(pathname) {
   if (p === '/') { 바탕 = path.join(ROOT, 'web'); 파일 = path.join(바탕, 'index.html'); } else if (칸[0] === 'lib') {
     if (칸.length !== 2 || !칸[1].endsWith('.js')) return null;
     바탕 = path.join(ROOT, 'lib'); 파일 = path.join(바탕, 칸[1]);
-  } else { 바탕 = path.join(ROOT, 'web'); 파일 = path.join(바탕, ...칸); }
+  } else { 바탕 = path.join(ROOT, 'web'); 파일 = path.join(바탕, ...칸); if (!path.extname(파일)) 파일 += '.html'; } // /road → road.html (올린 곳과 같게)
   if (!꼴[path.extname(파일)] || !파일.startsWith(바탕 + path.sep)) return null;
   try { return fs.statSync(파일).isFile() ? 파일 : null; } catch { return null; }
 }

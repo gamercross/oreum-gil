@@ -22,6 +22,9 @@ const 종류 = {
   OPENAPI00010: '점검', // 게임 점검
   OPENAPI00011: '점검', // API 점검
 };
+// 환산 어림에 쓰는 능력치 줄만 고른다
+const 환산줄 = ['STR', 'DEX', 'INT', 'LUK', '공격력', '마력', '데미지', '보스 몬스터 데미지', '일반 몬스터 데미지', '크리티컬 확률', '크리티컬 데미지', '방어율 무시', '최종 데미지'];
+
 const 다시_붐빔 = 2, 다시_고장 = 1;
 // 쉬는 시간은 두 배씩 늘리고 흩뜨린다(같은 간격이면 한꺼번에 다시 몰린다)
 const 쉴시간 = (몇번째, random) => 600 * 2 ** 몇번째 * (0.5 + random());
@@ -78,11 +81,12 @@ export function createNexon(env, { fetchImpl, gate, sleep, random, log, timeoutM
       if (레벨 === null) return null;
       return { 이름: typeof b.character_name === 'string' ? b.character_name : null, 월드: b.world_name ?? null, 직업: b.character_class ?? null, 레벨, 경험치: 수(b.character_exp_rate) };
     },
-    // 종합 능력치에서 전투력만
+    // 종합 능력치에서 전투력과, 환산 추정에 쓰는 몇 줄만
     async stat(ocid) {
       const s = await call('/maplestory/v1/character/stat', { ocid });
       const 줄 = Array.isArray(s?.final_stat) ? s.final_stat.find((x) => x?.stat_name === '전투력') : null;
-      return { 전투력: 줄 ? 수(줄.stat_value) : null };
+      const 골라 = (Array.isArray(s?.final_stat) ? s.final_stat : []).filter((x) => 환산줄.includes(x?.stat_name) && 수(x.stat_value) !== null).map((x) => ({ stat_name: x.stat_name, stat_value: 수(x.stat_value) }));
+      return { 전투력: 줄 ? 수(줄.stat_value) : null, 능력치: 골라.length ? { final_stat: 골라 } : null };
     },
   };
 }

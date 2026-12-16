@@ -30,7 +30,7 @@ test('이름을 넣으면 레벨 · 전투력 · 시즌 길을 화면에 줄 값
   const { 부르기 } = 차림(), res = await 부르기('가짜눈사람'), j = await res.json();
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-type'), 'application/json; charset=utf-8');
-  assert.deepEqual(Object.keys(j).sort(), ['경험치', '길', '능력치', '레벨', '묵은', '받은때', '빠진날', '시즌', '알림', '월드', '이름', '전투력', '직업', '챌린저스', '출처'].sort());
+  assert.deepEqual(Object.keys(j).sort(), ['경험치', '길', '능력치', '레벨', '묵은', '받은때', '빠진날', '본날', '새것까지', '시즌', '알림', '월드', '이름', '전투력', '직업', '챌린저스', '출처'].sort());
   assert.deepEqual([j.이름, j.월드, j.직업, j.챌린저스, j.레벨, j.경험치, j.전투력], ['가짜눈사람', '챌린저스', '히어로', true, 270, 88.3, 15234567]);
   assert.deepEqual(j.시즌, { 이름: 표.시즌.이름, 시작: '2026-12-17', 끝: '2027-03-17', 일차: 11, 때: '중' });
   assert.deepEqual(j.능력치, { final_stat: [{ stat_name: 'STR', stat_value: 12345 }] }); // 전투력 줄은 따로, 환산에 쓰는 줄만 수로

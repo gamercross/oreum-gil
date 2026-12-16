@@ -3,8 +3,9 @@ import { 이름들_읽기, 이름들_쓰기, 이름_더하기, 이름_빼기, �
 import * as 셈 from '/lib/next.js';
 import { 시험 } from '/nav.js';
 import { 산 } from '/mountain.js';
-import { 받기, 풀기, 못푼, 깬보스, 루트받기, 통계받기 } from '/climb-data.js';
-import { $, h, s as 그림, 수, 그대로, 저장 } from '/view.js';
+import { 받기, 풀기, 못푼, 깬보스, 루트받기, 통계받기, 비우기 } from '/climb-data.js';
+import { 기록비우기 } from '/history.js';
+import { $, h, s as 그림, 수, 그대로, 저장, 알림 } from '/view.js';
 import * as 묶음 from '/sections.js';
 import { 낀템비교 } from '/lib/mine.js';
 
@@ -133,3 +134,10 @@ $('#together').addEventListener('click', () => {
 });
 칸.addEventListener('input', () => { 칸.removeAttribute('aria-invalid'); 말.textContent = ''; });
 $('#retry').addEventListener('click', () => { 받은.delete(이름); 불러오기(); });
+// 이 브라우저에 받아 둔 조회 답 · 통계 · 강화 기록을 지우고 다시 받는다
+$('#fresh').addEventListener('click', () => {
+  if (!이름) return;
+  비우기(); 기록비우기(); 받은.clear(); 불러오기();
+  통계받기().then((t) => { 통계 = t; 다시(); });
+  알림('이 브라우저에 받아 둔 것을 지우고 다시 받아요.');
+});

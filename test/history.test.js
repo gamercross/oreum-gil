@@ -28,9 +28,9 @@ globalThis.localStorage = { getItem: (k) => 창고.get(k) ?? null, setItem: (k, 
 globalThis.document = { createElement: (t) => new 칸(t), createElementNS: (_, t) => new 칸(t), getElementById: () => null };
 
 const { 스타포스값, 재설정값, 스타포스한번, 세기, 레벨모음, 장비레벨, 메소말 } = await import('../lib/history.js');
-const { 기록받기, 키꼴, 넥슨, 한국날 } = await import('../web/history-data.js');
+const { 기록받기, 키꼴, 넥슨, 한국날, 함치우기 } = await import('../web/history-data.js');
 const { 시험기록, 시험부름 } = await import('../web/history-demo.js');
-const { 만들기 } = await import('../web/history.js');
+const { 만들기, 기록비우기, 기록키 } = await import('../web/history.js');
 const { 저장 } = await import('../web/view.js');
 
 const 키 = 'test_' + 'k'.repeat(40);
@@ -143,7 +143,7 @@ test('키 꼴: 영문 · 숫자 · _ -만. 한글 · 빈칸은 보내지 않는�
 });
 
 test('화면: 키는 「기억하기」를 켠 때만 남고, 「키 지우기」로 사라진다', async () => {
-  창고.clear();
+  창고.clear(); 기록비우기();
   const 부른 = [];
   const 틀 = 만들기('가', false, { fetchImpl: async (주소) => { 부른.push(주소); return 답({}); }, 기다림: 쉼 });
   assert.match(틀.textContent, /메소와 횟수를 세는 데만 써요/);
@@ -162,8 +162,10 @@ test('화면: 키는 「기억하기」를 켠 때만 남고, 「키 지우기�
 
   기억.checked = true;
   await 누름('nx-7');
+  assert.equal(부른.length, 21, '바로 다시 누르면 넥슨에 묻지 않는다');
   assert.equal(저장.키(), 키);
-  assert.deepEqual([...창고.keys()], ['oreum:key:v1']);
+  assert.deepEqual([...창고.keys()], ['oreum:key:v1', 기록키]);
+  assert.ok(!창고.get(기록키).includes(키), '받아 둔 기록에 키를 적지 않는다');
   assert.ok(!틀.textContent.includes(키), '키를 화면 글로 그리지 않는다');
 
   await 누름('nx-del');
@@ -171,7 +173,7 @@ test('화면: 키는 「기억하기」를 켠 때만 남고, 「키 지우기�
 });
 
 test('화면: 장비 레벨을 하나도 모르면 「0만」 대신 못 셌다고 한다', async () => {
-  창고.clear();
+  창고.clear(); 기록비우기();
   const 틀 = 만들기('가', false, { fetchImpl: async (주소) => 답(주소.includes('/starforce') ? { starforce_history: [{ id: 'z', target_item: '지어낸 목걸이', before_starforce_count: 1, date_create: `${new URL(주소).searchParams.get('date')}T01:00:00.000+09:00` }] } : {}), 기다림: 쉼 });
   찾기(틀, 'nx-key').value = 키;
   찾기(틀, 'nx-7').on.click();
@@ -212,4 +214,74 @@ test('진짜 응답 꼴(2026-12-17에 맞춰 봄): 「슈페리얼 장비 미해
   const 셈 = 세기({ 스타포스: 행 }, new Map([['지어낸 목걸이', 140]]), '가짜눈사람');
   assert.deepEqual(셈.스타포스, { 번: 2, 메소: 스타포스값(140, 0) + 스타포스값(140, 15), 못센: 0, 성공: 1, 파괴: 0, 주문서: 0 });
   assert.notEqual(스타포스값(140, 15), 스타포스값(140, 15, true));
+});
+
+// ── 이미 받은 기간은 다시 부르지 않는다 ──
+function 기록넥슨(때) {
+  const 부른 = [];
+  const fetchImpl = async (주소) => {
+    const u = new URL(주소), 길 = u.pathname.split('/').at(-1), 날 = u.searchParams.get('date');
+    부른.push(길 + ' ' + (날 ?? u.searchParams.get('character_name') ?? ''));
+    if (길 === 'id') return 답({ ocid: 'abc' });
+    if (길 === 'item-equipment') return 답({ item_equipment: [{ item_name: '신발', item_base_option: { base_equipment_level: 160 } }] });
+    if (길 !== 'starforce' || !날) return 답({});
+    return 답({ starforce_history: [{ id: 날, character_name: '가', target_item: '신발', before_starforce_count: 1, date_create: 날 + 'T01:00:00.000+09:00', 안쓰는칸: 'x'.repeat(100) }] });
+  };
+  return { 부른, fetchImpl };
+}
+
+test('겹치면 부르지 않는다: 같은 7일은 0번, 30일로 늘리면 새 23일만, 장비 레벨도 다시 안 묻는다', async () => {
+  const { 부른, fetchImpl } = 기록넥슨(), 함 = {};
+  const 처음 = await 기록받기(키, 7, { fetchImpl, 기다림: 쉼, 때, 함 });
+  assert.equal(부른.length, 7 * 3 + 2); // 이레 × 셋 + id · 장비
+  const 다시 = await 기록받기(키, 7, { fetchImpl, 기다림: 쉼, 때: 때 + 60000, 함 });
+  assert.equal(부른.length, 23);
+  assert.deepEqual([다시.스타포스.length, 다시.레벨들.get('신발'), 다시.빠진날], [처음.스타포스.length, 160, 0]);
+  const 길게 = await 기록받기(키, 30, { fetchImpl, 기다림: 쉼, 때: 때 + 120000, 함 });
+  assert.equal(부른.length, 23 + 23 * 3);
+  assert.equal(길게.스타포스.length, 30);
+  assert.ok(!JSON.stringify(함).includes(키) && !JSON.stringify(함).includes('안쓰는칸'));
+});
+
+test('오늘 것만 다시: 스타포스는 5분, 잠재 · 큐브는 30분. 지난 날은 다시 안 부른다', async () => {
+  const { 부른, fetchImpl } = 기록넥슨(), 함 = {};
+  await 기록받기(키, 7, { fetchImpl, 기다림: 쉼, 때, 함 });
+  const 뒤 = async (분) => { const 앞 = 부른.length; await 기록받기(키, 7, { fetchImpl, 기다림: 쉼, 때: 때 + 분 * 60000, 함 }); return 부른.slice(앞); };
+  assert.deepEqual(await 뒤(4), []);
+  assert.deepEqual(await 뒤(6), ['starforce 2026-12-21']);
+  assert.deepEqual(await 뒤(31), ['starforce 2026-12-21', 'potential 2026-12-21', 'cube 2026-12-21']);
+});
+
+test('자정 바로 뒤에 받은 어제는 아직 굳지 않았다(늦게 들어오는 기록), 1시 뒤에 받으면 굳는다', async () => {
+  const { 부른, fetchImpl } = 기록넥슨(), 함 = {};
+  const 자정뒤 = Date.parse('2026-12-22T00:10:00+09:00');
+  await 기록받기(키, 2, { fetchImpl, 기다림: 쉼, 때: 자정뒤, 함 });
+  const 앞 = 부른.length;
+  await 기록받기(키, 2, { fetchImpl, 기다림: 쉼, 때: 자정뒤 + 3600000, 함 });
+  assert.equal(부른.slice(앞).filter((x) => x.endsWith('2026-12-21')).length, 3);
+  const 다음 = 부른.length;
+  await 기록받기(키, 2, { fetchImpl, 기다림: 쉼, 때: 자정뒤 + 5 * 3600000, 함 });
+  assert.equal(부른.slice(다음).filter((x) => x.endsWith('2026-12-21')).length, 0);
+});
+
+test('다른 키의 기록은 섞이지 않고, 틀린 키는 남지 않고, 29일 지난 것은 버린다', async () => {
+  const { 부른, fetchImpl } = 기록넥슨(), 함 = {};
+  await 기록받기(키, 2, { fetchImpl, 기다림: 쉼, 때, 함 });
+  const 틀림 = await 기록받기('wrong_' + 'z'.repeat(40), 2, { fetchImpl: async () => 답({ error: { name: 'OPENAPI00005' } }, false), 기다림: 쉼, 때, 함 });
+  assert.ok(틀림.오류);
+  assert.equal(Object.keys(함).length, 1);
+  const 앞 = 부른.length;
+  await 기록받기('other_' + 'y'.repeat(40), 2, { fetchImpl, 기다림: 쉼, 때, 함 });
+  assert.equal(부른.length - 앞, 앞, '다른 키는 처음부터 받는다');
+  assert.deepEqual(함치우기(함, 때 + 29 * 86400000), {});
+});
+
+test('받다가 막혀도 받은 날까지는 남아 다음에는 그 뒤만 묻는다', async () => {
+  const { 부른, fetchImpl } = 기록넥슨(), 함 = {};
+  let 번 = 0;
+  const 막힘 = await 기록받기(키, 7, { fetchImpl: async (주소) => (++번 > 6 ? 답({ error: { name: 'OPENAPI00010' } }, false) : fetchImpl(주소)), 기다림: 쉼, 때, 함 });
+  assert.ok(막힘.오류);
+  const 앞 = 부른.length;
+  await 기록받기(키, 7, { fetchImpl, 기다림: 쉼, 때: 때 + 1000, 함 });
+  assert.equal(부른.slice(앞).filter((x) => /^(starforce|potential|cube) /.test(x)).length, 5 * 3);
 });

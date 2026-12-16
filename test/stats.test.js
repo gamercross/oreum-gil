@@ -170,3 +170,17 @@ test('루트 카드의 주차별 레벨: 그 주에 말한 것만', () => {
   const 카드 = { 레벨기준: [{ 일차: 5, 레벨: 270 }, { 일차: 7, 레벨: 274 }, { 일차: 22, 레벨: 285 }], 할것: [{ 됨레벨: 276, 때: { 주차: 2 } }] };
   assert.deepEqual([1, 2, 3, 4].map((w) => 루트주레벨(카드, w)), [274, 276, null, 285]);
 });
+
+test('덜 받은 날 다시 모을 때는 그날 이미 받은 주 · 장비를 다시 부르지 않는다', async () => {
+  const { 부르기, fake, 수, 분뒤 } = 차림();
+  fake.가로채기 = (c) => (c.길.endsWith('/ranking/overall') && c.날 === '2026-12-23' ? nexonError(400, 'OPENAPI00009') : null); // 1주차 끝 날만 아직 준비 중
+  const 처음 = (await 부르기()).j;
+  assert.equal(처음.덜, true);
+  assert.deepEqual(처음.주.map((w) => w.주), [2]);
+  fake.가로채기 = null;
+  분뒤(61);
+  const 앞 = fake.calls.length, 다시 = (await 부르기()).j;
+  assert.equal(fake.calls.length - 앞, 4, '못 받은 주의 랭킹 넷만');
+  assert.deepEqual([다시.덜, 다시.주.map((w) => w.주), 다시.장비], [false, [1, 2], 처음.장비]);
+  assert.equal(수('/item-equipment'), 20);
+});

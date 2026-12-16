@@ -1,6 +1,7 @@
 // 오름길 서버. 표준 fetch(request, env) 꼴이라 Cloudflare Workers에 그대로 올라간다. 바깥 패키지 없음.
 //   길은 GET /api/climb?name= 하나. 이름 → 레벨 · 전투력 · 시즌 시작부터의 레벨 길을 화면에 줄 값만 골라 준다.
-//   &more=1이면(캐릭터 쪽의 주인공만) 장착 장비 · 심볼 · HEXA와 공지 · 패치 · 이벤트도 같이 준다.
+//   &more=1이면(캐릭터 쪽의 주인공만) 장착 장비 · 심볼 · HEXA(코어 · 스탯 코어)와 공지 · 패치 · 이벤트도 같이 준다.
+//   &hexa=1이면(계산판) HEXA 코어 · 스탯 코어만 더 준다.
 //   &have=날,날은 브라우저가 이미 가진 지난 날이다. 그 날은 넥슨에 새로 묻지 않는다(받은 것을 저장에 넣지는 않는다).
 //   같은 것(식별자 · 지금 값 · 지난 하루 · 장비 · 소식)을 여럿이 동시에 찾으면 넥슨은 한 번만 부른다.
 //   GET /api/stats는 랭킹 통계(server/stats.js). 수만 나가고 남의 이름은 없다.
@@ -150,7 +151,7 @@ export function createApp({
     return 통계중;
   }
 
-  async function 오르기(이름, env, 누구, 더, 가진) {
+  async function 오르기(이름, env, 누구, 더, 헥사만, 가진) {
     const nk = await nameKey(이름), 시작한때 = now();
     const 못찾음 = await store.get('x/' + nk);
     if (못찾음) throw new 못봄(못찾음.값);
@@ -253,10 +254,11 @@ export function createApp({
       await Promise.all(Array.from({ length: Math.min(한번에, 받을날.length) }, 일꾼));
     }
 
-    // ③ 더 달라고 하면: 장비 · 심볼 · HEXA(15분)와 소식(1시간). 못 받아도 산길은 그대로 나간다(낡은 것이 있으면 그것, 없으면 null)
+    // ③ 더 달라고 하면: 장비 · 심볼 · HEXA(15분)와 소식(1시간). 헥사만 달라고 하면(계산판) HEXA 코어와 스탯 코어만.
+    //    못 받아도 산길은 그대로 나간다(낡은 것이 있으면 그것, 없으면 null)
     let 덧 = null;
     const 받은때들 = [지금.받은때]; // 「새것까지」는 가장 먼저 낡는 것에 맞춘다
-    if (더) {
+    if (더 || 헥사만) {
       const 하나 = async (키, 초, 받는) => {
         const e = await store.get(키);
         if (새것(e, 초) || 멈춤) return e;
@@ -275,13 +277,18 @@ export function createApp({
         }
       };
       const 내것 = (앞, 받는) => (챌린저스 ? 하나(앞 + nk, 기한.오늘값_새것, async () => 받는(await 식별자())) : null);
-      const [장비, 심볼, 헥사, 공지, 패치, 이벤트] = await Promise.all([
-        내것('g/', nexon.장비), 내것('s/', nexon.심볼), 내것('h/', nexon.헥사),
-        하나('news/notice', 기한.소식_새것, nexon.공지), 하나('news/update', 기한.소식_새것, nexon.패치), 하나('news/event', 기한.소식_새것, nexon.이벤트),
+      // HEXA 스탯 코어는 260부터 열 수 있다. 그 전이면 묻지 않고 넷 다 안 연 것으로 준다
+      const 여섯차 = 지금.값.레벨 >= 260;
+      const [장비, 심볼, 헥사, 스탯, 공지, 패치, 이벤트] = await Promise.all([
+        더 ? 내것('g/', nexon.장비) : null, 더 ? 내것('s/', nexon.심볼) : null, 내것('h/', nexon.헥사), 여섯차 ? 내것('hs/', nexon.헥사스탯) : null,
+        더 ? 하나('news/notice', 기한.소식_새것, nexon.공지) : null, 더 ? 하나('news/update', 기한.소식_새것, nexon.패치) : null, 더 ? 하나('news/event', 기한.소식_새것, nexon.이벤트) : null,
       ]);
-      for (const e of [장비, 심볼, 헥사]) if (e) 받은때들.push(e.받은때);
+      for (const e of [장비, 심볼, 헥사, 스탯]) if (e) 받은때들.push(e.받은때);
       const 값 = (e) => e?.값 ?? null;
-      덧 = { 장비: 값(장비), 심볼: 값(심볼), 헥사: 값(헥사), 소식: { 공지: 값(공지), 패치: 값(패치), 이벤트: 값(이벤트) } };
+      덧 = {
+        헥사: 값(헥사), 헥사스탯: 챌린저스 && !여섯차 ? [false, false, false, false] : 값(스탯),
+        ...(더 ? { 장비: 값(장비), 심볼: 값(심볼), 소식: { 공지: 값(공지), 패치: 값(패치), 이벤트: 값(이벤트) } } : {}),
+      };
     }
 
     // ④ 화면에 줄 값만 고른다. 식별자는 여기에 넣지 않는다
@@ -314,7 +321,7 @@ export function createApp({
     const 벌 = createApp({ fetchImpl: 시험넥슨, now: () => 시험때, sleep, log: () => {} });
     const 안 = new URL(url.pathname, url), 이름 = url.searchParams.get('name');
     if (이름 !== null) 안.searchParams.set('name', 이름);
-    if (url.searchParams.get('more') === '1') 안.searchParams.set('more', '1');
+    for (const k of ['more', 'hexa']) if (url.searchParams.get(k) === '1') 안.searchParams.set(k, '1');
     return 벌.fetch(new Request(안, { headers: { 'sec-fetch-site': 'same-origin' } }), 시험env);
   }
 
@@ -342,9 +349,9 @@ export function createApp({
       if (!이름) return 못함('이름꼴');
       if (뺀이름(env, 이름)) return 못함('뺀이름'); // 저장해 둔 것도 넥슨도 보지 않는다
       try {
-        const 더 = url.searchParams.get('more') === '1';
+        const 더 = url.searchParams.get('more') === '1', 헥사만 = !더 && url.searchParams.get('hexa') === '1';
         const 가진 = new Set(String(url.searchParams.get('have') || '').split(',').slice(0, 100));
-        return 답(await 오르기(이름, env, 누구, 더, 가진));
+        return 답(await 오르기(이름, env, 누구, 더, 헥사만, 가진));
       } catch (e) {
         if (e instanceof 못봄) return 못함(e.kind);
         log(`서버 오류 ${e?.name ?? '모름'}`); // 오류 글에는 이름이나 주소가 섞일 수 있어 종류만 적는다

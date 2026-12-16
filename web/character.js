@@ -52,7 +52,8 @@ function 다시() {
     if (!r) return;
 
     const s = 셈.상태(답, 답 ? 깬보스(이름) : []), ctx = { 이름, s, 목표id: 저장.목표(), 읽기만: false, 다시, 시험: !!(시험 || 답?.가짜), 루트들: 루트들 ?? [], 루트: 루트들?.find((c) => c.id === 저장.루트(이름)) ?? null,
-      직업: 답?.직업 ?? null, 장비: 답?.장비 ?? null, 심볼: 답?.심볼 ?? null, 헥사: 답?.헥사 ?? null, 소식: 답?.소식 ?? null, 오늘: 답 ? 셈.한국때(답.받은때).slice(0, 10) : null, 통계 };
+      직업: 답?.직업 ?? null, 장비: 답?.장비 ?? null, 심볼: 답?.심볼 ?? null, 헥사: 답?.헥사 ?? null, 헥사스탯: 답?.헥사스탯 ?? null, 소식: 답?.소식 ?? null, 오늘: 답 ? 셈.한국때(답.받은때).slice(0, 10) : null, 통계,
+      때: 답 && (시험 || 답.가짜) ? Date.parse(답.받은때) : Date.now() }; // 지어낸 화면은 지어낸 「오늘」로 센다
     if (없는) {
       $('#line').textContent = `「${이름}」 캐릭터를 보여 드릴 수 없어요.`;
       $('#next').textContent = r.오류;
@@ -111,6 +112,11 @@ if (!이름) {
   document.title = (시험 ? '[시험용] ' : '') + `${이름} — 오름길`;
   $('#who-name').textContent = 이름;
   addEventListener('hashchange', 불러오기);
+  // 열어 둔 채 0시가 지나면 오늘 · 이번 주 체크를 다시 그린다. 서버에는 묻지 않는다
+  let 본날 = 셈.날열쇠(Date.now());
+  const 날바뀜 = () => { const 날 = 셈.날열쇠(Date.now()); if (날 !== 본날) { 본날 = 날; 다시(); } };
+  document.addEventListener('visibilitychange', 날바뀜);
+  setInterval(날바뀜, 60000);
   불러오기();
   루트받기().then((a) => { 루트들 = a; 다시(); });
   통계받기().then((t) => { 통계 = t; 다시(); });

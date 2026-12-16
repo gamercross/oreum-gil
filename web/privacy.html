@@ -33,7 +33,7 @@
     <h2>받는 것과 쓰는 까닭</h2>
     <ul>
       <li><strong>캐릭터 이름</strong> — 이름 칸에 넣었거나 캐릭터 쪽 주소(<code>/c/이름</code>)와 <code>#</code> 뒤에 담긴 이름이에요. 조회하려고 서버로 보내요.</li>
-      <li><strong>넥슨이 공개하는 캐릭터 정보</strong> — 그 이름으로 넥슨 Open API에서 받아 와요: 식별자, 월드, 직업, 레벨, 경험치, 전투력, 능력치 일부(주스탯, 공격력, 마력, 데미지, 크리티컬, 방어율 무시), 시즌 지난 날의 레벨과 경험치. 캐릭터 쪽에서는 장착 장비(이름, 칸, 별, 잠재 등급, 특수 반지 레벨), 심볼 레벨, HEXA 코어 레벨도 받아요. 산길을 그리고, 환산을 어림하고, 다음에 바꿀 장비와 다음 강화를 알려 주는 데만 써요. 식별자는 화면에 보이지 않아요.</li>
+      <li><strong>넥슨이 공개하는 캐릭터 정보</strong> — 그 이름으로 넥슨 Open API에서 받아 와요: 식별자, 월드, 직업, 레벨, 경험치, 전투력, 능력치 일부(주스탯, 공격력, 마력, 데미지, 크리티컬, 방어율 무시), 시즌 지난 날의 레벨과 경험치. 캐릭터 쪽에서는 장착 장비(이름, 칸, 별, 잠재 등급, 특수 반지 레벨), 심볼 레벨, HEXA 코어 레벨과 HEXA 스탯 코어 레벨도 받아요. 계산판에서 이름으로 불러올 때도 HEXA 코어 · 스탯 코어 레벨을 받아요. 산길을 그리고, 환산을 어림하고, 다음에 바꿀 장비와 다음 강화를 알려 주는 데만 써요. 식별자는 화면에 보이지 않아요.</li>
       <li><strong>랭킹 통계</strong> — 하루 한 번 챌린저스 월드 레벨 랭킹 위쪽 히어로의 레벨과 장착 장비를 받아 「몇 명 · 중앙값 · 범위」 같은 수로만 만들어 보여 줘요. 그 사람들의 이름과 식별자는 저장하지 않고 화면과 기록에 남기지 않아요.</li>
       <li><strong>접속 주소(IP)와 브라우저가 붙이는 머리글 몇 줄</strong> — 너무 많이 부르는 것을 막고, 우리 화면에서 온 부름인지 보는 데만 써요.</li>
     </ul>
@@ -66,7 +66,7 @@
           <li>기한이 지난 것은 더 쓰지 않고, 다음에 받아 둘 때 지워요. 시험용 데이터(<code>?demo=1</code>)는 남기지 않아요.</li>
         </ul>
       </li>
-      <li>목표 티어, 고른 루트, 「했어요」 표시, 보스 체크, 해방 셈에 고른 보스 · 비는 주, 직접 적은 재화(메소 · 솔 에르다 · 조각 · 문장 · 환산)는 <strong>이 브라우저에만</strong> 있고 서버로 보내지 않아요. 기억하게 한 넥슨 API 키도 이 브라우저에만 있어요. 어느 캐릭터의 것인지 가르려고 이름과 함께 남아요. 계산판에 적은 능력치는 남기지 않아요.</li>
+      <li>목표 티어, 고른 루트, 「했어요」 표시, 「오늘 · 이번 주 남은 것」 체크, 보스 체크, 해방 셈에 고른 보스 · 비는 주, 직접 적은 재화(메소 · 솔 에르다 · 조각 · 문장 · 환산)는 <strong>이 브라우저에만</strong> 있고 서버로 보내지 않아요. 기억하게 한 넥슨 API 키도 이 브라우저에만 있어요. 어느 캐릭터의 것인지 가르려고 이름과 함께 남아요. 계산판에 적은 능력치는 남기지 않아요.</li>
       <li>보는 캐릭터의 이름은 쪽 주소(<code>/c/이름</code>)에, 같이 보는 이름은 <code>#</code> 뒤에 남아요. 방문 기록에 남고, 주소를 복사해 주면 받은 사람도 봐요.</li>
       <li>지우는 법: 캐릭터 쪽의 <strong>「새로 받기」</strong>를 누르면 받아 둔 조회 답 · 통계 · 강화 기록을 모두 지우고 다시 받아요. 「가진 재화」의 「키 지우기」는 키와 강화 기록을 지워요. 모두 지우려면 브라우저에서 이 사이트의 데이터와 방문 기록을 지우면 돼요.</li>
     </ul>
@@ -106,7 +106,7 @@
       <h3>What we collect and why</h3>
       <ul>
         <li><strong>Character name</strong> — typed into the box, or in the address of a character page (<code>/c/name</code>) and after <code>#</code>. It is sent to our server to look the character up.</li>
-        <li><strong>Public character data from Nexon Open API</strong> — identifier, world, class, level, experience, combat power, some stats (main stats, attack, magic attack, damage, critical, ignore defense), and past level and experience in the season. On a character page we also receive equipped items (name, slot, star force, potential grade, special ring level), symbol levels and HEXA core levels. Used only to draw the path, estimate equivalent stats and suggest the next item and upgrade. The identifier is never shown.</li>
+        <li><strong>Public character data from Nexon Open API</strong> — identifier, world, class, level, experience, combat power, some stats (main stats, attack, magic attack, damage, critical, ignore defense), and past level and experience in the season. On a character page we also receive equipped items (name, slot, star force, potential grade, special ring level), symbol levels, HEXA core levels and HEXA stat core levels. The calculator page also receives HEXA core and stat core levels when you load a character by name. Used only to draw the path, estimate equivalent stats and suggest the next item and upgrade. The identifier is never shown.</li>
         <li><strong>Ranking statistics</strong> — once a day we receive levels and equipped items of top-level-ranking Heroes in the Challengers worlds and turn them into counts, medians and ranges only. Their names and identifiers are not stored, shown or logged.</li>
         <li><strong>IP address and a few request headers</strong> — used only to limit excessive requests and to check that a request comes from our own page.</li>
       </ul>
@@ -138,7 +138,7 @@
             <li>Expired entries are no longer used and are removed the next time something is saved. Demo data (<code>?demo=1</code>) is not stored.</li>
           </ul>
         </li>
-        <li>Your goal tier, chosen route, "done" marks, boss checks, the bosses and skipped weeks you pick for the liberation calculator, and amounts you type in (meso, HEXA materials, emblems, equivalent stat) stay <strong>in your browser only</strong> and are not sent to the server. A Nexon API key you chose to remember is also kept only in your browser. They are stored together with the character name. Stats typed into the calculator are not stored.</li>
+        <li>Your goal tier, chosen route, "done" marks, today's and this week's checks, boss checks, the bosses and skipped weeks you pick for the liberation calculator, and amounts you type in (meso, HEXA materials, emblems, equivalent stat) stay <strong>in your browser only</strong> and are not sent to the server. A Nexon API key you chose to remember is also kept only in your browser. They are stored together with the character name. Stats typed into the calculator are not stored.</li>
         <li>The name of the character you view stays in the page address (<code>/c/name</code>), and names you compare stay after <code>#</code>. They remain in your browser history and are visible to anyone you send the address to.</li>
         <li>To remove them: the <strong>「새로 받기」</strong> (fetch again) button on a character page deletes stored lookup answers, statistics and upgrade history and fetches again. 「키 지우기」 (delete key) removes your key and upgrade history. To remove everything, clear this site's data and history in your browser.</li>
       </ul>

@@ -67,7 +67,7 @@ export function makeFakeNexon({ characters = loadCharacters(), key = FAKE_KEY, t
       if (url.pathname === '/maplestory/v1/character/stat') {
         return json(200, { date: null, character_class: c.직업, final_stat: [{ stat_name: '전투력', stat_value: String(c.전투력) }, { stat_name: 'STR', stat_value: '12345' }], remain_ap: 0 });
       }
-      const 더 = url.pathname.match(/^\/maplestory\/v1\/character\/(item-equipment|symbol-equipment|hexamatrix)$/);
+      const 더 = url.pathname.match(/^\/maplestory\/v1\/character\/(item-equipment|symbol-equipment|hexamatrix|hexamatrix-stat)$/);
       if (더) return json(200, fixture(더[1]));
       return nexonError(400, 'OPENAPI00006');
     },

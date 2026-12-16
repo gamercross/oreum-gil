@@ -37,7 +37,10 @@
       <li><strong>랭킹 통계</strong> — 하루 한 번 챌린저스 월드 레벨 랭킹 위쪽 히어로의 레벨과 장착 장비를 받아 「몇 명 · 중앙값 · 범위」 같은 수로만 만들어 보여 줘요. 그 사람들의 이름과 식별자는 저장하지 않고 화면과 기록에 남기지 않아요.</li>
       <li><strong>접속 주소(IP)와 브라우저가 붙이는 머리글 몇 줄</strong> — 너무 많이 부르는 것을 막고, 우리 화면에서 온 부름인지 보는 데만 써요.</li>
     </ul>
-    <p>넥슨 아이디, 비밀번호, API 키, 실명, 전화번호, 메일 주소는 묻지 않아요.</p>
+    <p>넥슨 아이디, 비밀번호, 실명, 전화번호, 메일 주소는 묻지 않아요. 내 넥슨 Open API 키는 「강화 기록」을 쓰고 싶은 사람만 넣고, 오름길 서버는 받지 않아요(아래).</p>
+
+    <h2 id="key">강화 기록과 내 API 키</h2>
+    <p>캐릭터 쪽 「가진 재화」에 내 키를 넣고 누르면, <strong>내 브라우저가 넥슨 Open API에 바로</strong> 내 스타포스 · 잠재 · 큐브 기록(모자라면 그 기록에 있는 캐릭터의 장착 장비)을 물어 횟수와 메소를 세요. 키와 기록은 오름길 서버로 보내지 않고, 서버에 저장하거나 기록에 남기지 않아요. 키는 넥슨에 보내는 요청의 머리글에만 실려요. 센 결과는 그 화면에만 있고 쪽을 닫으면 사라져요. 「이 브라우저에 키 기억하기」를 켠 때만 키가 브라우저에 남고, 「키 지우기」로 지워요. 여럿이 쓰는 컴퓨터에서는 켜지 마세요.</p>
 
     <h2>어디에, 얼마나 두나</h2>
     <p>캐릭터 값은 서버(Cloudflare Durable Object)의 <strong>기억에만</strong> 둬요. 디스크나 데이터베이스에 저장하지 않고, 서버가 쉬거나 새로 켜지면 사라져요. 기억에 남아 있는 동안에도 기한이 있어요.</p>
@@ -55,14 +58,14 @@
     <h2>쿠키와 브라우저에 남는 것</h2>
     <ul>
       <li>쿠키를 쓰지 않아요. 광고, 방문 분석, 추적 스크립트도 없어요.</li>
-      <li>목표 티어, 고른 루트, 「했어요」 표시, 보스 체크, 직접 적은 재화(메소 · 솔 에르다 · 조각 · 문장 · 환산)는 <strong>이 브라우저에만</strong> 있고 서버로 보내지 않아요. 어느 캐릭터의 것인지 가르려고 이름과 함께 남아요. 계산판에 적은 능력치는 남기지 않아요.</li>
+      <li>목표 티어, 고른 루트, 「했어요」 표시, 보스 체크, 직접 적은 재화(메소 · 솔 에르다 · 조각 · 문장 · 환산)는 <strong>이 브라우저에만</strong> 있고 서버로 보내지 않아요. 기억하게 한 넥슨 API 키도 이 브라우저에만 있어요. 어느 캐릭터의 것인지 가르려고 이름과 함께 남아요. 계산판에 적은 능력치는 남기지 않아요.</li>
       <li>보는 캐릭터의 이름은 쪽 주소(<code>/c/이름</code>)에, 같이 보는 이름은 <code>#</code> 뒤에 남아요. 방문 기록에 남고, 주소를 복사해 주면 받은 사람도 봐요.</li>
       <li>지우려면 브라우저에서 이 사이트의 데이터와 방문 기록을 지우면 돼요.</li>
     </ul>
 
     <h2>함께 쓰는 곳</h2>
     <ul>
-      <li><strong>넥슨 Open API</strong> — 캐릭터 이름과 식별자를 보내 정보를 받아요. 우리 프로그램은 접속 주소를 담아 보내지 않아요. <a href="https://m.nexon.com/terms/1000" rel="noopener noreferrer">넥슨의 Open API 개발자 개인정보처리방침</a></li>
+      <li><strong>넥슨 Open API</strong> — 캐릭터 이름과 식별자를 보내 정보를 받아요. 우리 서버는 접속 주소를 담아 보내지 않아요. 「강화 기록」을 누르면 내 브라우저가 넥슨에 바로 접속하므로, 내 키와 접속 주소가 넥슨에 가요. <a href="https://m.nexon.com/terms/1000" rel="noopener noreferrer">넥슨의 Open API 개발자 개인정보처리방침</a></li>
       <li><strong>Cloudflare</strong> — 이 사이트가 돌아가는 곳이에요. 모든 접속이 거쳐 가서 접속 주소와 부른 쪽 주소(캐릭터 쪽이면 이름이 들어 있어요) 같은 정보를 처리하고, 세계 여러 곳의 서버를 써서 한국 밖에서 처리될 수 있어요. 접속에 실패하면 브라우저가 Cloudflare에 오류 보고를 보낼 수 있어요. 운영자는 부름 수 같은 합계를 볼 수 있어요. <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare 개인정보 방침</a></li>
       <li><strong>GitHub</strong> — 아래 요청이나 문의 글을 남길 때만 써요. GitHub의 방침을 따라요.</li>
     </ul>
@@ -99,7 +102,10 @@
         <li><strong>Ranking statistics</strong> — once a day we receive levels and equipped items of top-level-ranking Heroes in the Challengers worlds and turn them into counts, medians and ranges only. Their names and identifiers are not stored, shown or logged.</li>
         <li><strong>IP address and a few request headers</strong> — used only to limit excessive requests and to check that a request comes from our own page.</li>
       </ul>
-      <p>We never ask for your Nexon ID, password, API key, real name, phone number or email address.</p>
+      <p>We never ask for your Nexon ID, password, real name, phone number or email address. Your own Nexon Open API key is optional, only for the upgrade history feature, and our server never receives it (see below).</p>
+
+      <h3>Upgrade history and your API key</h3>
+      <p>If you enter your key in the "가진 재화" section of a character page, <strong>your browser asks Nexon Open API directly</strong> for your Star Force, Potential and Cube history (and, when an item level is missing, the equipped items of characters in that history) and counts attempts and meso. The key and the history are not sent to our server, stored there or logged. The key travels only in the header of requests to Nexon. Results stay on the open page only. The key is kept in your browser only if you tick "remember", and "delete key" removes it. Do not tick it on a shared computer.</p>
 
       <h3>Where and how long</h3>
       <p>Character data is kept <strong>only in the memory</strong> of our server (a Cloudflare Durable Object), not on disk or in a database. It is lost when the server sleeps or restarts. While in memory it also expires:</p>
@@ -116,14 +122,14 @@
       <h3>Cookies and your browser</h3>
       <ul>
         <li>No cookies, ads, analytics or tracking scripts.</li>
-        <li>Your goal tier, chosen route, "done" marks, boss checks and amounts you type in (meso, HEXA materials, emblems, equivalent stat) stay <strong>in your browser only</strong> and are not sent to the server. They are stored together with the character name. Stats typed into the calculator are not stored.</li>
+        <li>Your goal tier, chosen route, "done" marks, boss checks and amounts you type in (meso, HEXA materials, emblems, equivalent stat) stay <strong>in your browser only</strong> and are not sent to the server. A Nexon API key you chose to remember is also kept only in your browser. They are stored together with the character name. Stats typed into the calculator are not stored.</li>
         <li>The name of the character you view stays in the page address (<code>/c/name</code>), and names you compare stay after <code>#</code>. They remain in your browser history and are visible to anyone you send the address to.</li>
         <li>To remove them, clear this site's data and history in your browser.</li>
       </ul>
 
       <h3>Third parties</h3>
       <ul>
-        <li><strong>Nexon Open API</strong> — receives the character name and identifier. Our program does not attach your IP address. <a href="https://m.nexon.com/terms/1000" rel="noopener noreferrer">Nexon Korea Open API Developer Privacy Policy</a></li>
+        <li><strong>Nexon Open API</strong> — receives the character name and identifier. Our server does not attach your IP address. When you use upgrade history, your browser connects to Nexon directly, so Nexon receives your key and IP address. <a href="https://m.nexon.com/terms/1000" rel="noopener noreferrer">Nexon Korea Open API Developer Privacy Policy</a></li>
         <li><strong>Cloudflare</strong> — hosts this site. All traffic passes through it, including IP addresses and page addresses (a character page address contains the name), and may be processed on servers outside Korea. If a connection fails, your browser may send an error report to Cloudflare. The operator can see totals such as request counts. <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare Privacy Policy</a></li>
         <li><strong>GitHub</strong> — only if you post a request or question there; GitHub's policy applies.</li>
       </ul>

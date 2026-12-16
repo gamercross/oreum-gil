@@ -5,6 +5,7 @@ import * as 셈 from '/lib/next.js';
 import { 주소, 공식, 목표, 목표들, 사람들, 다른곳, 낄템, 메소차례, 환산풀이, 환산주의 } from '/lib/guide.js';
 import { 환산, 올리면 } from '/lib/spec.js';
 import { 근거, 때말, 루트할것, 루트진도, 루트비교 } from '/lib/routes.js';
+import { 낀템비교, 다음강화, 새소식 } from '/lib/mine.js';
 import { h, s as 그림, 수, 월일, 링크, 출처줄, 단추, 접기, 세줄, 저장, 알림 } from '/view.js';
 
 const 출처말 = (a) => a.map((x) => x.말).join(' · ');
@@ -39,7 +40,27 @@ export function 할일(ctx) {
     모두.length ? h('ol', { class: 'todo' }, ...앞.map(줄)) : h('p', { text: ctx.루트 ? '이 길의 할 것을 다 했어요.' : '지금 차례인 것이 없어요.' }),
     방금 && 단추(`되돌리기: ${방금.말}`, () => { const x = 방금; 표시(ctx, x, false); 방금 = null; ctx.다시(); 알림(`되돌렸어요: ${x.말}`); document.querySelector(`[data-f="done ${CSS.escape(x.id)}"]`)?.focus({ preventScroll: true }); }, { 'data-f': 'undo' }),
     더('todo more', `다음 ${뒤.length}개`, [h('ol', { class: 'todo', start: 4 }, ...뒤.map(줄)), 모두.length > 8 && h('p', { class: 'muted', text: `나머지 ${모두.length - 8}개는 차례가 오면 보여요.` })]),
+    ...강화칸(ctx),
+    ...소식칸(ctx),
   ];
+}
+
+// 다음 강화: 받아 온 HEXA · 심볼에서 하나씩, 드는 재료와 같이
+function 강화칸(ctx) {
+  const 목록 = 다음강화(ctx);
+  if (!목록.length) return [];
+  return [h('h3', { text: '다음 강화' }), h('ul', { class: 'items', id: 'upgrades' }, ...목록.map((x) => h('li', {},
+    h('p', { class: 'what', text: x.말 }), h('p', { class: 'why-line', text: x.재료 }), x.출처.length ? 출처줄(x.출처, '공식 비용표 아님') : null)))];
+}
+
+// 새 이벤트 · 패치 · 공지(이레 안). 「봤어요」는 이 브라우저에만 남는다
+function 소식칸(ctx) {
+  const 목록 = ctx.소식 ? 새소식(ctx.소식, ctx.오늘, 저장.했음(ctx.이름)) : [];
+  if (!목록.length) return [];
+  return [h('h3', { text: '새 이벤트 · 패치' }), h('ul', { class: 'items', id: 'news' }, ...목록.map((x) => h('li', {},
+    h('p', { class: 'what' }, 링크({ 말: x.제목, 주소: x.주소 })),
+    h('p', { class: 'why-line', text: `${x.종류} · ${월일(x.시작 ?? x.날)}${x.끝 ? ` ~ ${월일(x.끝)}까지` : ' 올림'}` }),
+    !ctx.읽기만 && 단추('봤어요', () => { 표시(ctx, x, true); ctx.다시(); 알림(`봤어요로 감췄어요: ${x.제목}`); document.querySelector('#news button')?.focus({ preventScroll: true }); }, { class: 'link done', 'data-f': x.id, 'aria-label': `${x.제목} 봤어요` }))))];
 }
 
 // ── 루트 카드 ──
@@ -140,10 +161,16 @@ export function 시간줄(ctx) {
 }
 
 // ── 낄 템 ──
+//   장비를 받아 왔으면 지금 낀 것과 목표를 나란히 놓고, 다음에 바꿀 부위 하나를 맨 위에 적는다
 export function 템(ctx) {
-  const a = 낄템[ctx.목표id];
-  const 줄 = (x) => h('li', {}, 접기(`gear ${ctx.목표id} ${x.부위}`, 세줄(`${x.부위} · ${x.템}`, x.때, 출처말(x.출처)), [h('p', { text: x.까닭 }), 출처줄(x.출처)]));
-  return [h('ul', { class: 'items' }, ...a.slice(0, 4).map(줄)), 더('gear more ' + ctx.목표id, `${a.length - 4}칸 더`, [h('ul', { class: 'items' }, ...a.slice(4).map(줄))])];
+  const 견 = 낀템비교(ctx.목표id, ctx.장비, ctx.심볼), a = 견 ? 견.줄 : 낄템[ctx.목표id];
+  const 줄 = (x) => h('li', {}, 접기(`gear ${ctx.목표id} ${x.부위}`, 견
+    ? [h('span', { class: 'what', text: x.부위 + (x.됨 ? ' · 맞음' : '') }), h('span', { class: 'why-line now', text: `지금 · ${x.지금}` }), h('span', { class: 'why-line goal', text: `목표 · ${x.템}` }), h('span', { class: 'from', text: `${x.때} · ${출처말(x.출처)}` })]
+    : 세줄(`${x.부위} · ${x.템}`, x.때, 출처말(x.출처)), [h('p', { text: x.까닭 }), 출처줄(x.출처)]));
+  return [
+    견 ? h('p', { class: 'big', id: 'gear-next', text: 견.다음 ? `다음에 바꿀 부위 · ${견.다음.부위} → ${견.다음.템}` : '값으로 볼 수 있는 부위는 다 맞췄어요.' }) : null,
+    견 ? h('p', { class: 'muted', text: '장비 이름 · 별 · 잠재 등급으로 가린 것이라 틀릴 수 있어요.' }) : null,
+    h('ul', { class: 'items' }, ...a.slice(0, 4).map(줄)), 더('gear more ' + ctx.목표id, `${a.length - 4}칸 더`, [h('ul', { class: 'items' }, ...a.slice(4).map(줄))])];
 }
 
 // ── 환산: 내 능력치로 낸 추정 · 무엇을 올리면 · 목표 컷 ──

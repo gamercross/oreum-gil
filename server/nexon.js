@@ -62,6 +62,16 @@ export function createNexon(env, { fetchImpl, gate, sleep, random, log, timeoutM
   }
 
   const 수 = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+  const 글 = (v) => (typeof v === 'string' && v ? v : null);
+  // 공지 · 패치 · 이벤트 목록. 링크는 메이플 공식 주소만 남긴다(화면에서 누를 수 있는 링크가 되므로)
+  async function 소식목록(path, 칸) {
+    const b = await call(path, {});
+    if (!Array.isArray(b?.[칸])) return null;
+    return b[칸].filter((x) => 글(x?.title) && 글(x.url)?.startsWith('https://maplestory.nexon.com/') && 수(x.notice_id) !== null).slice(0, 20).map((x) => ({
+      번호: 수(x.notice_id), 제목: x.title, 주소: x.url, 날: 글(x.date)?.slice(0, 10) ?? null,
+      ...(x.date_event_start !== undefined ? { 시작: 글(x.date_event_start)?.slice(0, 10) ?? null, 끝: 글(x.date_event_end)?.slice(0, 10) ?? null } : {}),
+    }));
+  }
 
   return {
     // 이름 → 식별자. 없는 이름이면 '없는이름'
@@ -88,5 +98,29 @@ export function createNexon(env, { fetchImpl, gate, sleep, random, log, timeoutM
       const 골라 = (Array.isArray(s?.final_stat) ? s.final_stat : []).filter((x) => 환산줄.includes(x?.stat_name) && 수(x.stat_value) !== null).map((x) => ({ stat_name: x.stat_name, stat_value: 수(x.stat_value) }));
       return { 전투력: 줄 ? 수(줄.stat_value) : null, 능력치: 골라.length ? { final_stat: 골라 } : null };
     },
+    // 장착 장비. 낄 템과 견주는 데 쓰는 칸만. 목록이 아니면 null
+    async 장비(ocid) {
+      const b = await call('/maplestory/v1/character/item-equipment', { ocid });
+      if (!Array.isArray(b?.item_equipment)) return null;
+      return b.item_equipment.filter((x) => 글(x?.item_equipment_slot) && 글(x.item_name)).map((x) => ({
+        칸: x.item_equipment_slot, 이름: x.item_name, 별: 수(x.starforce) ?? 0, 잠재: 글(x.potential_option_grade), 특수: 수(x.special_ring_level) ?? 0,
+        재감: [x.potential_option_1, x.potential_option_2, x.potential_option_3].some((o) => 글(o)?.includes('재사용 대기시간')),
+      }));
+    },
+    // 심볼: 레벨 · 모인 성장치 · 다음 레벨에 필요한 성장치
+    async 심볼(ocid) {
+      const b = await call('/maplestory/v1/character/symbol-equipment', { ocid });
+      if (!Array.isArray(b?.symbol)) return null;
+      return b.symbol.filter((x) => 글(x?.symbol_name) && 수(x.symbol_level) !== null).map((x) => ({ 이름: x.symbol_name, 레벨: 수(x.symbol_level), 모인: 수(x.symbol_growth_count), 필요: 수(x.symbol_require_growth_count) }));
+    },
+    // HEXA 코어: 이름 · 레벨 · 이벤트 레벨
+    async 헥사(ocid) {
+      const b = await call('/maplestory/v1/character/hexamatrix', { ocid });
+      if (!Array.isArray(b?.character_hexa_core_equipment)) return null;
+      return b.character_hexa_core_equipment.filter((x) => 글(x?.hexa_core_name) && 수(x.hexa_core_level) !== null).map((x) => ({ 이름: x.hexa_core_name, 레벨: 수(x.hexa_core_level), 이벤트: 수(x.hexa_core_event_level) ?? 0 }));
+    },
+    공지: () => 소식목록('/maplestory/v1/notice', 'notice'),
+    패치: () => 소식목록('/maplestory/v1/notice-update', 'update_notice'),
+    이벤트: () => 소식목록('/maplestory/v1/notice-event', 'event_notice'),
   };
 }

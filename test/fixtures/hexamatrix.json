@@ -1,0 +1,49 @@
+{
+ "date": null,
+ "character_hexa_core_equipment": [
+  {
+   "hexa_core_name": "레이징 블로우 VI",
+   "hexa_core_level": 4,
+   "hexa_core_event_level": 0,
+   "hexa_core_type": "마스터리 코어",
+   "linked_skill": [
+    {
+     "hexa_skill_id": "레이징 블로우 VI"
+    }
+   ]
+  },
+  {
+   "hexa_core_name": "오라 블레이드 VI",
+   "hexa_core_level": 1,
+   "hexa_core_event_level": 0,
+   "hexa_core_type": "마스터리 코어",
+   "linked_skill": [
+    {
+     "hexa_skill_id": "오라 블레이드 VI"
+    }
+   ]
+  },
+  {
+   "hexa_core_name": "레이지 업라이징 VI",
+   "hexa_core_level": 1,
+   "hexa_core_event_level": 0,
+   "hexa_core_type": "마스터리 코어",
+   "linked_skill": [
+    {
+     "hexa_skill_id": "레이지 업라이징 VI"
+    }
+   ]
+  },
+  {
+   "hexa_core_name": "스피릿 칼리버",
+   "hexa_core_level": 1,
+   "hexa_core_event_level": 0,
+   "hexa_core_type": "스킬 코어",
+   "linked_skill": [
+    {
+     "hexa_skill_id": "스피릿 칼리버"
+    }
+   ]
+  }
+ ]
+}

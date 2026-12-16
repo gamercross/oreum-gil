@@ -12,6 +12,8 @@ export function loadCharacters() {
   return JSON.parse(fs.readFileSync(new URL('./characters.json', import.meta.url), 'utf8')).캐릭터;
 }
 
+// 넥슨 공개 스펙의 칸 이름으로 지어낸 응답(test/fixtures/)
+export const fixture = (이름) => JSON.parse(fs.readFileSync(new URL(`../fixtures/${이름}.json`, import.meta.url), 'utf8'));
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 export const nexonError = (status, code) => json(status, { error: { name: code, message: 'Please input valid parameter' } });
 
@@ -35,6 +37,9 @@ export function makeFakeNexon({ characters = loadCharacters(), key = FAKE_KEY, t
       const 끼어듦 = fake.가로채기 ? await fake.가로채기(부름, init) : null;
       if (끼어듦) return 끼어듦;
 
+      // 공지 · 패치 · 이벤트는 캐릭터와 상관없다
+      const 소식 = url.pathname.match(/^\/maplestory\/v1\/(notice|notice-update|notice-event)$/);
+      if (소식) return json(200, fixture(소식[1]));
       if (url.pathname === '/maplestory/v1/id') {
         return characters[p.character_name] ? json(200, { ocid: ocidOf(p.character_name) }) : nexonError(400, 'OPENAPI00003');
       }
@@ -56,6 +61,8 @@ export function makeFakeNexon({ characters = loadCharacters(), key = FAKE_KEY, t
       if (url.pathname === '/maplestory/v1/character/stat') {
         return json(200, { date: null, character_class: c.직업, final_stat: [{ stat_name: '전투력', stat_value: String(c.전투력) }, { stat_name: 'STR', stat_value: '12345' }], remain_ap: 0 });
       }
+      const 더 = url.pathname.match(/^\/maplestory\/v1\/character\/(item-equipment|symbol-equipment|hexamatrix)$/);
+      if (더) return json(200, fixture(더[1]));
       return nexonError(400, 'OPENAPI00006');
     },
   };

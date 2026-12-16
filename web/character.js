@@ -6,6 +6,7 @@ import { 산 } from '/mountain.js';
 import { 받기, 풀기, 못푼, 깬보스, 루트받기 } from '/climb-data.js';
 import { $, h, s as 그림, 수, 그대로, 저장 } from '/view.js';
 import * as 묶음 from '/sections.js';
+import { 낀템비교 } from '/lib/mine.js';
 
 const 이름 = 주소이름(location.pathname);
 const 받은 = new Map(); // 이름 → { 답 } | { 오류 } | null(받는 중)
@@ -48,7 +49,8 @@ function 다시() {
     $('#retry').hidden = !(r && !답 && !없는);
     if (!r) return;
 
-    const s = 셈.상태(답, 답 ? 깬보스(이름) : []), ctx = { 이름, s, 목표id: 저장.목표(), 읽기만: false, 다시, 루트들: 루트들 ?? [], 루트: 루트들?.find((c) => c.id === 저장.루트(이름)) ?? null };
+    const s = 셈.상태(답, 답 ? 깬보스(이름) : []), ctx = { 이름, s, 목표id: 저장.목표(), 읽기만: false, 다시, 루트들: 루트들 ?? [], 루트: 루트들?.find((c) => c.id === 저장.루트(이름)) ?? null,
+      직업: 답?.직업 ?? null, 장비: 답?.장비 ?? null, 심볼: 답?.심볼 ?? null, 헥사: 답?.헥사 ?? null, 소식: 답?.소식 ?? null, 오늘: 답 ? 셈.한국때(답.받은때).slice(0, 10) : null };
     if (없는) {
       $('#line').textContent = `「${이름}」 캐릭터를 보여 드릴 수 없어요.`;
       $('#next').textContent = r.오류;
@@ -61,7 +63,7 @@ function 다시() {
       $('#line').textContent = `${이름}은 챌린저스 월드 캐릭터가 아니에요.`;
       $('#next').textContent = '챌린저스에서 새로 시작할 때의 계획을 보여 드려요.';
     } else {
-      const 줄 = 셈.한줄(s, ctx.목표id, 저장.했음(이름));
+      const 줄 = 셈.한줄(s, ctx.목표id, 저장.했음(이름), 저장.재화(이름).환산);
       $('#line').textContent = 줄.앞;
       // 루트를 골랐으면 「다음」도 그 길의 것
       const 다음 = ctx.루트 ? 묶음.할목록(ctx)[0] : null;
@@ -80,6 +82,8 @@ function 다시() {
     채움(속('grow'), 묶음.성장그림(ctx, 답?.길 ?? []));
     const w = 셈.시간줄(ctx.목표id)[셈.주차(s.지금.slice(0, 10)) - 1];
     요약('time', `${w.주}주차 · ${w.템}`);
+    const 바꿀 = 낀템비교(ctx.목표id, ctx.장비, ctx.심볼)?.다음;
+    요약('gear', 바꿀 ? `다음에 바꿀 부위 · ${바꿀.부위}` : '이때 이 템');
   });
 }
 
@@ -87,7 +91,7 @@ function 불러오기() {
   for (const n of 사람들()) {
     if (받은.has(n)) continue;
     받은.set(n, null);
-    받기(n).then((r) => { 받은.set(n, r); 다시(); });
+    받기(n, n === 이름).then((r) => { 받은.set(n, r); 다시(); });
   }
   다시();
 }

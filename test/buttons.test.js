@@ -217,3 +217,27 @@ test('랭킹 상위와 유튜버 루트가 주차마다 나란히, 낄 템 줄�
   assert.match(화면(묶음.랭킹칸({ 통계: null })).textContent, /받지 못했어요/);
   assert.match(화면(묶음.랭킹칸({ 통계: { 없음: true, 말: '시즌 첫 랭킹은 내일부터' } })).textContent, /내일부터/);
 });
+
+test('해방 「내 보스」: 고른 적이 없으면 보스 장부를 따르고, 직접 고르면 그 뒤로는 그 고름만 쓴다', async () => {
+  창고.clear();
+  const { 해방칸 } = await import('../web/genesis.js');
+  const 보기 = (깬) => 화면(해방칸({ ...맥락(), s: 셈.상태(답, 깬), 루트들, 다시: () => {} }));
+  const 고름 = (뿌리, 이름) => 찾기(뿌리, 'data-f', 'gn-' + 이름).모두((e) => e.tag === 'option' && 'selected' in e.attrs && e.attrs.selected !== 'false')[0]?.attrs.value ?? '';
+  const 깬 = [{ 이름: '스우', 난이도: '노멀' }];
+
+  assert.equal(고름(보기([]), '데미안'), '하드'); // 장부가 비었으면 챌린저 길
+  assert.equal(찾기(보기([]), 'id', 'gn-from'), undefined);
+  assert.deepEqual([고름(보기(깬), '스우'), 고름(보기(깬), '데미안')], ['노멀', '']);
+  assert.match(찾기(보기(깬), 'id', 'gn-from').textContent, /보스 장부/);
+
+  // 흔적만 적으면 보스는 계속 장부를 따른다
+  const have = 찾기(보기(깬), 'data-f', 'gn-have'); have.value = '100'; have.바꿈();
+  assert.equal(저장.해방(답.이름).보스, undefined);
+  assert.equal(고름(보기([...깬, { 이름: '윌', 난이도: '하드' }]), '윌'), '하드');
+
+  // 보스를 직접 고르면 남고, 장부가 늘어도 바뀌지 않는다
+  const s = 찾기(보기(깬), 'data-f', 'gn-데미안'); s.value = '노멀'; s.바꿈();
+  assert.deepEqual(저장.해방(답.이름).보스, { '스우': '노멀', '데미안': '노멀' });
+  assert.equal(고름(보기([{ 이름: '윌', 난이도: '하드' }]), '윌'), '');
+  assert.equal(찾기(보기(깬), 'id', 'gn-from'), undefined);
+});

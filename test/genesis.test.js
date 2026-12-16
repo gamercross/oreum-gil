@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { 흔적값, 필요, 끝주, 다음단계, 보스흔적, 해방셈, 영상셈, 챌길, 기본보기, 결과말, 주날 } from '../lib/genesis.js';
+import { 흔적값, 필요, 끝주, 다음단계, 보스흔적, 해방셈, 영상셈, 챌길, 기본보기, 결과말, 주날, 장부길 } from '../lib/genesis.js';
 
 const 카드 = JSON.parse(fs.readFileSync(new URL('../data/routes/malgeum-genesis.json', import.meta.url), 'utf8'));
 const 보스 = (...a) => a.map(([이름, 난이도, 인원]) => ({ 이름, 난이도, 인원 }));
@@ -55,4 +55,9 @@ test('챌린저 길 보스 다: 영상 누적과 같은 표로 1~3주가 맞고,
   assert.deepEqual([영상.해방주, 다.해방주, 빔.해방주], [13, 7, 8]);
   assert.equal(빔.줄.at(-1).누적, 7605);
   assert.equal(빔.영상.모자람, 248);
+});
+
+test('장부길: 잡은 보스에서 흔적이 있는 것만, 보스마다 가장 큰 난이도 하나', () => {
+  assert.deepEqual(장부길(보스(['스우', '노멀'], ['스우', '하드'], ['스우', '노멀'], ['자쿰', '카오스'], ['검은 마법사', '하드'], ['윌', '하드'], ['윌', '이지'])).map((b) => `${b.난이도} ${b.이름}`), ['하드 스우', '하드 검은 마법사', '하드 윌']);
+  assert.deepEqual(장부길([]), []);
 });

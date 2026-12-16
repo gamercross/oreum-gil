@@ -36,7 +36,7 @@ export function 그대로(그리기) {
   if (f) document.querySelector(`[data-f="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
 }
 
-// ── 이 브라우저에만 두는 것: 목표 · 했어요 · 보스 체크 · 가진 재화. 서버로 보내지 않는다 ──
+// ── 이 브라우저에만 두는 것: 목표 · 했어요 · 보스 체크 · 가진 재화 · (원하면) 넥슨 키. 서버로 보내지 않는다 ──
 function 읽기(키) { try { const j = JSON.parse(localStorage.getItem(키) || '{}'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } }
 function 쓰기(키, 값) { try { localStorage.setItem(키, JSON.stringify(값)); } catch { /* 저장이 막힌 브라우저에서는 이번 화면에만 남는다 */ 임시[키] = 값; } }
 const 임시 = {};
@@ -54,4 +54,8 @@ export const 저장 = {
   루트쓰기: (이름, id) => 내것쓰기('oreum:route:v1', 이름, id),
   재화: (이름) => ({ ...(내것('oreum:goods:v1', 이름) || {}) }),
   재화쓰기: (이름, v) => 내것쓰기('oreum:goods:v1', 이름, v),
+  // 내 넥슨 API 키. 「기억하기」를 켠 때만 쓴다. 저장이 막혔으면 남기지 않는다
+  키: () => { const k = 읽기('oreum:key:v1').키; return typeof k === 'string' ? k : ''; },
+  키쓰기: (키) => { try { localStorage.setItem('oreum:key:v1', JSON.stringify({ 키 })); } catch { /* 저장이 막힌 브라우저 */ } },
+  키지우기: () => { try { localStorage.removeItem('oreum:key:v1'); } catch { /* 저장이 막힌 브라우저 */ } },
 };

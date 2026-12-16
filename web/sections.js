@@ -1,5 +1,5 @@
 // 캐릭터 쪽 · 길 쪽 · 계산판이 같이 쓰는 묶음들. 모두 「짧게 → 자세히」: 줄은 짧고, 누르면 그 자리에서 펼친다.
-//   ctx = { 이름, s(상태), 목표id, 읽기만, 다시() }
+//   ctx = { 이름, s(상태), 목표id, 읽기만, 다시(), 시험(지어낸 화면인가) }
 import { 표 } from '/lib/table.js';
 import * as 셈 from '/lib/next.js';
 import { 주소, 공식, 목표, 목표들, 사람들, 다른곳, 낄템, 메소차례, 환산풀이, 환산주의 } from '/lib/guide.js';
@@ -7,6 +7,7 @@ import { 환산, 올리면 } from '/lib/spec.js';
 import { 근거, 때말, 루트할것, 루트진도, 루트비교 } from '/lib/routes.js';
 import { 낀템비교, 다음강화, 새소식 } from '/lib/mine.js';
 import { 루트주레벨 } from '/lib/stats.js';
+import { 강화기록칸 } from '/history.js';
 import { h, s as 그림, 수, 월일, 링크, 출처줄, 단추, 접기, 세줄, 저장, 알림 } from '/view.js';
 
 const 출처말 = (a) => a.map((x) => x.말).join(' · ');
@@ -247,6 +248,7 @@ export function 재화칸(ctx) {
       도 ? h('li', {}, 접기('goods emblem', 세줄(`도전자 장비 다음 · ${도.단계}단계`, ctx.s.레벨 === null ? '캐릭터를 조회하면 모자란 것이 나와요' : `모자란 것 · ${도말}`, '공식 211'), [
         h('ul', { class: 'steps' }, ...도.성장.map((t) => h('li', { text: t }))), 출처줄([공식]),
       ])) : null),
+    강화기록칸(ctx.이름, ctx.시험),
   ];
 }
 

@@ -166,6 +166,9 @@ ul.checks > li.got summary, ul.checks > li.got > p { color: var(--muted); }
 .fields .field { flex: 1 1 9rem; flex-direction: column; align-items: stretch; margin: 0; }
 .field label { font-size: var(--step-small); }
 .field input, .field select { min-height: 2.75rem; min-width: 0; width: 100%; max-width: 16rem; padding: 0 .75rem; border: 0; border-radius: 0; background: var(--lit); color: var(--ink); font: inherit; }
+.history h3 { margin: 1.25rem 0 .25rem; font-size: 1.0625rem; }
+.keep { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; }
+.keep input { margin: 0; }
 ul.pairs { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 4px; margin: .5rem 0; padding: 0; }
 ul.pairs li { display: flex; justify-content: space-between; gap: .5rem; padding: .4rem .75rem; background: var(--mid); }
 

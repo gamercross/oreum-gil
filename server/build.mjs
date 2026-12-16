@@ -1,4 +1,4 @@
-// 올릴 화면 파일을 dist/에 모은다: web/ 바로 아래 파일과 lib/*.js 만. 바깥 패키지 없음.
+// 올릴 화면 파일을 dist/에 모은다: web/ 바로 아래 파일과 lib/*.js, 루트 카드(data/routes/*.json) 만. 바깥 패키지 없음.
 //   하위 폴더(시안 따위)는 올리지 않는다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +18,10 @@ export function build(out = path.join(ROOT, 'dist')) {
   };
   옮김(path.join(ROOT, 'web'), out, (e) => 올릴꼴.has(e));
   옮김(path.join(ROOT, 'lib'), path.join(out, 'lib'), (e) => e === '.js');
+  // 루트 카드(data/routes/<id>.json). 스키마는 올리지 않는다
+  const 카드곳 = path.join(out, 'data', 'routes');
+  fs.mkdirSync(카드곳, { recursive: true });
+  for (const f of fs.readdirSync(path.join(ROOT, 'data', 'routes'))) if (/^[a-z0-9-]+\.json$/.test(f)) fs.copyFileSync(path.join(ROOT, 'data', 'routes', f), path.join(카드곳, f));
   fs.writeFileSync(path.join(out, '_headers'), ['/*', ...Object.entries(화면머리).map(([k, v]) => `  ${k}: ${v}`), ''].join('\n'));
   return out;
 }

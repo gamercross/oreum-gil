@@ -2,8 +2,9 @@
 //   ctx = { 이름, s(상태), 목표id, 읽기만, 다시() }
 import { 표 } from '/lib/table.js';
 import * as 셈 from '/lib/next.js';
-import { 주소, 공식, 목표, 사람들, 다른곳, 낄템, 메소차례, 환산풀이, 환산주의 } from '/lib/guide.js';
+import { 주소, 공식, 목표, 목표들, 사람들, 다른곳, 낄템, 메소차례, 환산풀이, 환산주의 } from '/lib/guide.js';
 import { 환산, 올리면 } from '/lib/spec.js';
+import { 근거, 때말, 루트할것, 루트진도, 루트비교 } from '/lib/routes.js';
 import { h, s as 그림, 수, 월일, 링크, 출처줄, 단추, 접기, 세줄, 저장, 알림 } from '/view.js';
 
 const 출처말 = (a) => a.map((x) => x.말).join(' · ');
@@ -18,9 +19,10 @@ function 표시(ctx, x, 됨) {
   if (보.length) 저장.보스쓰기(ctx.이름, 됨 ? [...new Set([...있던, ...보])] : 있던.filter((k) => !보.includes(k)));
 }
 
-// ── 오늘 할 것: 셋 ──
+// ── 오늘 할 것: 셋. 루트를 골랐으면 그 길의 차례 ──
+export const 할목록 = (ctx) => (ctx.루트 ? 루트할것(ctx.루트, ctx.s, 저장.했음(ctx.이름)) : 셈.다음할것(ctx.s, 저장.했음(ctx.이름)));
 export function 할일(ctx) {
-  const 모두 = 셈.다음할것(ctx.s, 저장.했음(ctx.이름)), 앞 = 모두.slice(0, 3), 뒤 = 모두.slice(3, 8);
+  const 모두 = 할목록(ctx), 앞 = 모두.slice(0, 3), 뒤 = 모두.slice(3, 8);
   const 줄 = (x) => h('li', {},
     접기('todo ' + x.id, 세줄(x.말, x.왜, 출처말(x.출처)), [
       x.얼마 && h('p', { text: `드는 시간 · ${x.얼마}` }),
@@ -29,10 +31,54 @@ export function 할일(ctx) {
     ]),
     !ctx.읽기만 && 단추('했어요', () => { 방금 = x; 표시(ctx, x, true); ctx.다시(); 알림(`했어요로 표시했어요: ${x.말}`); document.querySelector('[data-f="undo"]')?.focus({ preventScroll: true }); }, { class: 'link done', 'data-f': 'done ' + x.id, 'aria-label': `${x.말} 했어요` }));
   return [
-    모두.length ? h('ol', { class: 'todo' }, ...앞.map(줄)) : h('p', { text: '지금 차례인 것이 없어요.' }),
+    ctx.루트 ? h('div', { class: 'following' },
+      h('p', { class: 'what', text: `「${ctx.루트.이름}」 길을 따르는 중` }),
+      h('p', { id: 'route-gap', text: 루트진도(ctx.루트, ctx.s, 저장.했음(ctx.이름)).줄 }),
+      ctx.루트.매일.length ? h('p', { class: 'basis', text: `날마다 · ${ctx.루트.매일.map((x) => x.말).join(' / ')}` }) : null,
+      !ctx.읽기만 && 단추('원래 계획으로', () => 루트고름(ctx, null), { 'data-f': 'route-off' })) : null,
+    모두.length ? h('ol', { class: 'todo' }, ...앞.map(줄)) : h('p', { text: ctx.루트 ? '이 길의 할 것을 다 했어요.' : '지금 차례인 것이 없어요.' }),
     방금 && 단추(`되돌리기: ${방금.말}`, () => { const x = 방금; 표시(ctx, x, false); 방금 = null; ctx.다시(); 알림(`되돌렸어요: ${x.말}`); document.querySelector(`[data-f="done ${CSS.escape(x.id)}"]`)?.focus({ preventScroll: true }); }, { 'data-f': 'undo' }),
     더('todo more', `다음 ${뒤.length}개`, [h('ol', { class: 'todo', start: 4 }, ...뒤.map(줄)), 모두.length > 8 && h('p', { class: 'muted', text: `나머지 ${모두.length - 8}개는 차례가 오면 보여요.` })]),
   ];
+}
+
+// ── 루트 카드 ──
+// 고른 루트는 이 브라우저에만 남는다. 티어 목표가 있는 길이면 목표 버튼도 그 티어로 맞춘다
+export function 루트고름(ctx, 카드) {
+  저장.루트쓰기(ctx.이름, 카드 ? 카드.id : null);
+  const g = 카드 && 목표들.find((x) => x.티어 === 카드.목표.티어);
+  if (g) 저장.목표쓰기(g.id);
+  방금 = null;
+  ctx.다시();
+  알림(카드 ? `「${카드.이름}」 길로 오늘 할 것을 바꿨어요.${g ? ` 목표도 ${g.이름}로 맞췄어요.` : ''}` : '원래 계획으로 돌아왔어요.');
+  document.querySelector(카드 ? `[data-f="route ${카드.id}"]` : '[data-f="route-off"]')?.focus({ preventScroll: true });
+}
+const 시각줄 = (카드, 말, 시각) => h('li', {}, h('span', { text: 말 + ' ' }), 시각 ? 링크(근거(카드, 시각)) : null);
+const 카드속 = (c) => [
+  h('p', { class: 'basis', text: `${c.유튜버} · 「${c.제목}」 · ${c.올린날} 올림` }),
+  h('ul', { class: 'items' }, ...[['하루 시간', c.전제.하루시간], ['메소', c.전제.메소], ['돈 · 패스', c.전제.돈]].map(([k, v]) => 시각줄(c, `${k} · ${v.말}`, v.시각))),
+  c.매일.length ? h('h3', { text: '날마다' }) : null, c.매일.length ? h('ul', { class: 'steps' }, ...c.매일.map((x) => 시각줄(c, x.말, x.시각))) : null,
+  h('h3', { text: '할 것 차례' }), h('ol', { class: 'steps' }, ...c.할것.map((x, i) => 시각줄(c, x.때 ? `${때말(x.때, i)} · ${x.말}` : x.말, x.시각))),
+  c.이벤트차례.length ? h('h3', { text: '이벤트 차례' }) : null, c.이벤트차례.length ? h('ol', { class: 'steps' }, ...c.이벤트차례.map((x) => 시각줄(c, x.말, x.시각))) : null,
+  c.다른곳.length ? h('h3', { text: '공식과 다른 곳' }) : null,
+  c.다른곳.length ? h('ul', { class: 'items' }, ...c.다른곳.map((d) => h('li', {},
+    h('p', {}, h('span', { text: `영상 「${d.영상말}」 → ${d.따름} ` }), 링크(근거(c, d.시각))),
+    d.이김 ? h('p', { class: 'wins' }, h('strong', { text: '공식이 이김' }), ' ', 링크({ 말: '공식 ' + d.공식.split('/').at(-1), 주소: d.공식 })) : null))) : null,
+  h('p', { class: 'muted', text: c.주의 }),
+];
+const 짧은말 = (c) => (c.목표.첫주레벨 === null ? `세팅 차례 ${c.할것.length}가지 · 환산 ${수(c.목표.환산)}` : `첫 주 ${c.목표.첫주레벨}레벨 · ${c.목표.첫주티어}, 하루 ${c.전제.하루시간.말}`);
+export function 루트카드들(ctx) {
+  const 고른 = ctx.루트?.id ?? null;
+  if (!ctx.루트들.length) return [h('p', { text: '루트 카드를 받지 못했어요. 새로 고쳐 주세요.' })];
+  return [h('ul', { class: 'items' }, ...ctx.루트들.map((c) => h('li', {},
+    접기('card ' + c.id, 세줄(c.이름, 짧은말(c), `영상 · ${c.올린날}`), 카드속(c)),
+    !ctx.읽기만 && 단추(c.id === 고른 ? '따르는 중 — 그만하기' : '이 루트로 해 볼래요', () => 루트고름(ctx, c.id === 고른 ? null : c), { class: 'link pickroute', 'data-f': 'route ' + c.id, 'aria-pressed': String(c.id === 고른), 'aria-label': c.id === 고른 ? `${c.이름} 따르는 중, 그만하기` : `${c.이름} 이 루트로 해 볼래요` }))))];
+}
+export function 비교표(카드들) {
+  if (카드들.length < 2) return [h('p', { text: '루트 카드를 받지 못했어요. 새로 고쳐 주세요.' })];
+  return [h('div', { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': '루트 비교표' }, h('table', {},
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: '견줄 것' }), ...카드들.map((c) => h('th', { scope: 'col', text: c.이름 })))),
+    h('tbody', {}, ...루트비교(카드들).map((r) => h('tr', {}, h('th', { scope: 'row' }, h('span', { text: r.항목 }), h('span', { class: 'muted', text: r.같음 ? ' 같음' : ' 다름' })), ...r.값.map((v) => h('td', { text: v })))))))];
 }
 
 // ── 사람마다 과정 ──

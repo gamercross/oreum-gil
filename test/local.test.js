@@ -51,14 +51,14 @@ test('키 파일이 없어도 켜지고, 첫 화면과 /api/climb이 200이다 (
 test('화면이 쓰는 파일만 내주고, 서버 코드 · 시험 자료 · 숨은 파일 · 폴더 밖은 내주지 않는다', async (t) => {
   const s = await startLocal({ port: 0, now: 흐르는시계(), home: 빈집(), env: {}, log: () => {} });
   t.after(() => s.close());
-  for (const [길, 꼴] of [['/home.js', /javascript/], ['/character.js', /javascript/], ['/road', /text\/html/], ['/calc', /text\/html/], ['/about', /text\/html/], ['/c/abc', /text\/html/], ['/c/%EA%B0%80%EC%A7%9C%EB%88%88%EC%82%AC%EB%9E%8C?demo=1', /text\/html/], ['/style.css', /text\/css/], ['/lib/climb.js', /javascript/], ['/lib/table.js', /javascript/], ['/index.html', /text\/html/]]) {
+  for (const [길, 꼴] of [['/home.js', /javascript/], ['/character.js', /javascript/], ['/road', /text\/html/], ['/calc', /text\/html/], ['/about', /text\/html/], ['/c/abc', /text\/html/], ['/c/%EA%B0%80%EC%A7%9C%EB%88%88%EC%82%AC%EB%9E%8C?demo=1', /text\/html/], ['/style.css', /text\/css/], ['/lib/climb.js', /javascript/], ['/lib/table.js', /javascript/], ['/index.html', /text\/html/], ['/data/routes/jimyeong-gm.json', /application\/json/]]) {
     const r = await 받기(s.port, 길);
     assert.equal(r.status, 200, 길);
     assert.match(r.headers['content-type'], 꼴, 길);
     assert.equal(r.headers['x-content-type-options'], 'nosniff');
   }
   for (const 길 of ['/server/worker.js', '/server/nexon.js', '/test/fake/characters.json', '/package.json', '/.git/config', '/lib/../package.json', '/lib/..%2Fpackage.json', '/..%2Fpackage.json',
-    '/%2e%2e/package.json', '/lib/%2e%2e/server/worker.js', '/lib/..%5Cserver%5Cworker.js', '/lib/climb.js%00.html', encodeURI('/없는파일.js'), '/nothing.js', '/lib/']) {
+    '/%2e%2e/package.json', '/lib/%2e%2e/server/worker.js', '/lib/..%5Cserver%5Cworker.js', '/lib/climb.js%00.html', '/data/routes/route.schema.json', '/data/routes/../../package.json', '/data/routes/nope.json', '/data/x.json', encodeURI('/없는파일.js'), '/nothing.js', '/lib/']) {
     assert.equal((await 받기(s.port, 길)).status, 404, 길);
   }
 });

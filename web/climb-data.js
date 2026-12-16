@@ -5,6 +5,7 @@ import { 시험 } from '/nav.js';
 import { 자리 } from '/mountain.js';
 import { 저장, 수, 월일 } from '/view.js';
 import { 보스키 } from '/lib/next.js';
+import { 루트번호 } from '/lib/routes.js';
 
 export const 깬보스 = (이름) => { const a = 저장.보스(이름); return 표.점수표.보스.filter((b) => a.includes(보스키(b))); };
 
@@ -42,3 +43,6 @@ export async function 받기(이름) {
     return res.ok ? { 답: j } : { 오류: typeof j.말 === 'string' ? j.말 : '받아 오지 못했어요.', 종류: j.오류, 상태: res.status };
   } catch { return { 오류: '서버에 닿지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', 종류: '못닿음', 상태: 0 }; }
 }
+
+// 루트 카드. 못 받은 카드는 빼고 준다
+export const 루트받기 = () => Promise.all(루트번호.map((id) => fetch(`/data/routes/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null))).then((a) => a.filter(Boolean));

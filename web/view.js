@@ -1,0 +1,55 @@
+// 화면 부품. 서버에서 온 글과 안내 글은 모두 textContent로 넣는다(HTML로 풀지 않는다).
+//   「짧게 → 자세히」 규칙: 줄마다 무엇 · 까닭 한 줄 · 출처 이름. 누르면 그 자리에서 펼친다(<details>).
+export const NS = 'http://www.w3.org/2000/svg';
+const 채우기 = (e, 속, 아이들) => {
+  for (const [k, v] of Object.entries(속)) { if (k === 'text') e.textContent = v; else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v); }
+  e.append(...아이들.filter((c) => c !== null && c !== undefined && c !== false));
+  return e;
+};
+export const s = (tag, 속 = {}, ...아이들) => 채우기(document.createElementNS(NS, tag), 속, 아이들);
+export const h = (tag, 속 = {}, ...아이들) => 채우기(document.createElement(tag), 속, 아이들);
+export const $ = (q) => document.querySelector(q);
+export const 수 = (n) => Number(n).toLocaleString('ko-KR');
+export const 월일 = (날) => `${Number(날.slice(5, 7))}/${Number(날.slice(8, 10))}`;
+
+export const 링크 = (x) => h('a', { href: x.주소, rel: 'noopener noreferrer', target: '_blank', text: x.말 });
+export const 출처줄 = (a, 덧말) => h('p', { class: 'src' }, ...a.map(링크), 덧말 && h('span', { text: 덧말 }));
+export const 단추 = (말, 누르면, 속 = {}) => { const b = h('button', { type: 'button', class: 'link', text: 말, ...속 }); b.addEventListener('click', 누르면); return b; };
+
+// 펼쳐 둔 것은 다시 그려도 펼친 채로 둔다
+const 펼친 = new Set();
+export function 접기(키, 머리, 속, 처음 = false, 종류 = 'item') {
+  const d = h('details', { class: 종류, open: 펼친.has(키) || (처음 && !펼친.has('닫음 ' + 키)) }, h('summary', { 'data-f': 키 }, ...머리), h('div', { class: 'more' }, ...속));
+  d.addEventListener('toggle', () => { if (d.open) { 펼친.add(키); 펼친.delete('닫음 ' + 키); } else { 펼친.delete(키); 펼친.add('닫음 ' + 키); } });
+  return d;
+}
+// 짧게 보기 세 줄
+export const 세줄 = (무엇, 까닭, 출처) => [h('span', { class: 'what', text: 무엇 }), 까닭 ? h('span', { class: 'why-line', text: 까닭 }) : null, 출처 ? h('span', { class: 'from', text: 출처 }) : null];
+
+// 화면 낭독기에게 한 줄 알린다. 다시 그려도 남는 칸(#live)에 적어야 읽힌다
+export const 알림 = (말) => { const e = document.getElementById('live'); if (e) e.textContent = 말; };
+
+// 다시 그려도 키보드 자리를 지킨다
+export function 그대로(그리기) {
+  const f = document.activeElement?.getAttribute?.('data-f');
+  그리기();
+  if (f) document.querySelector(`[data-f="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
+}
+
+// ── 이 브라우저에만 두는 것: 목표 · 했어요 · 보스 체크 · 가진 재화. 서버로 보내지 않는다 ──
+function 읽기(키) { try { const j = JSON.parse(localStorage.getItem(키) || '{}'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } }
+function 쓰기(키, 값) { try { localStorage.setItem(키, JSON.stringify(값)); } catch { /* 저장이 막힌 브라우저에서는 이번 화면에만 남는다 */ 임시[키] = 값; } }
+const 임시 = {};
+const 모두 = (키) => 임시[키] || 읽기(키);
+const 내것 = (키, 이름) => { const j = 모두(키); return Object.hasOwn(j, 이름) ? j[이름] : null; };
+const 내것쓰기 = (키, 이름, 값) => 쓰기(키, { ...모두(키), [이름]: 값 });
+export const 저장 = {
+  목표: () => (모두('oreum:goal:v1').id === 'ch' ? 'ch' : 'gm'),
+  목표쓰기: (id) => 쓰기('oreum:goal:v1', { id }),
+  했음: (이름) => ({ ...(내것('oreum:done:v1', 이름) || {}) }),
+  했음쓰기: (이름, v) => 내것쓰기('oreum:done:v1', 이름, v),
+  보스: (이름) => { const a = 내것('oreum:boss:v1', 이름); return Array.isArray(a) ? a : []; },
+  보스쓰기: (이름, a) => 내것쓰기('oreum:boss:v1', 이름, a),
+  재화: (이름) => ({ ...(내것('oreum:goods:v1', 이름) || {}) }),
+  재화쓰기: (이름, v) => 내것쓰기('oreum:goods:v1', 이름, v),
+};

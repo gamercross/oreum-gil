@@ -1,0 +1,125 @@
+// 버튼을 눌렀을 때 화면의 값이 바뀌는지 본다. 바깥 패키지 없이, 화면 모듈이 쓰는 만큼만 흉내 낸 DOM으로 돌린다.
+//   자료는 ?demo=1의 지어낸 캐릭터(server/demo.js)를 서버 길 그대로 받아 쓴다. 넥슨은 부르지 않는다.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+
+// 화면이 쓰는 「/lib/…」 「/view.js」 주소를 저장소 파일로 잇는다
+registerHooks({
+  resolve(말, 곳, 다음) {
+    if (!말.startsWith('/') || !곳.parentURL || !/\/(web|lib)\//.test(곳.parentURL)) return 다음(말, 곳);
+    return 다음(new URL(말.startsWith('/lib/') ? '..' + 말 : '../web' + 말, import.meta.url).href, 곳);
+  },
+});
+
+class 칸 {
+  constructor(tag) { this.tag = tag; this.attrs = {}; this.kids = []; this.on = {}; this.글 = ''; }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'value') this.value = String(v); if (k === 'checked') this.checked = true; }
+  getAttribute(k) { return this.attrs[k] ?? null; }
+  get dataset() { return Object.fromEntries(Object.entries(this.attrs).filter(([k]) => k.startsWith('data-')).map(([k, v]) => [k.slice(5), v])); }
+  set textContent(v) { this.글 = String(v); this.kids = []; }
+  get textContent() { return this.글 + this.kids.map((c) => (typeof c === 'string' ? c : c.textContent)).join(' '); }
+  append(...a) { this.kids.push(...a.map((c) => (c instanceof 칸 ? c : String(c)))); }
+  addEventListener(이름, f) { this.on[이름] = f; }
+  누름() { (this.on.click || this.onclick)(); }
+  바꿈() { this.on.change(); }
+  focus() {}
+  모두(고름) { return [this, ...this.kids.filter((c) => c instanceof 칸).flatMap((c) => c.모두(() => true))].filter(고름); }
+}
+const 창고 = new Map();
+globalThis.localStorage = { getItem: (k) => 창고.get(k) ?? null, setItem: (k, v) => 창고.set(k, String(v)) };
+globalThis.CSS = { escape: (s) => s };
+globalThis.document = { createElement: (t) => new 칸(t), createElementNS: (_, t) => new 칸(t), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+
+const { createApp } = await import('../server/worker.js');
+const 묶음 = await import('../web/sections.js');
+const { 저장 } = await import('../web/view.js');
+const 셈 = await import('../lib/next.js');
+const { 시험이름 } = await import('../lib/share.js');
+
+const res = await createApp().fetch(new Request('https://x.test/api/climb?demo=1&name=' + encodeURIComponent(시험이름), { headers: { 'sec-fetch-site': 'same-origin' } }), {});
+const 답 = await res.json();
+const 맥락 = () => ({ 이름: 답.이름, s: 셈.상태(답), 목표id: 저장.목표(), 읽기만: false, 다시: () => {} });
+const 화면 = (것) => { const e = new 칸('div'); e.append(...것.flat().filter(Boolean)); return e; };
+const 찾기 = (뿌리, k, v) => 뿌리.모두((e) => e.attrs?.[k] === v)[0];
+
+test('시험용 캐릭터를 받는다', () => { assert.equal(res.status, 200); assert.equal(답.이름, 시험이름); });
+
+test('목표 버튼: 「챌린저」를 누르면 고른 것이 남고, 맨 위 한 줄 · 첫 주 끝 · 13주 · 낄 템 · 환산 컷이 그 값으로 바뀐다', () => {
+  창고.clear();
+  const 상자 = new 칸('div');
+  for (const id of ['gm', 'ch']) { const b = new 칸('button'); b.setAttribute('data-goal', id); 상자.append(b); }
+  상자.querySelectorAll = () => 상자.kids;
+  const 보기 = () => {
+    const c = 맥락();
+    return {
+      한줄: 셈.한줄(c.s, c.목표id, {}).앞, 첫주: 화면(묶음.일주일(c)).textContent.match(/첫 주 끝 \d+레벨 · \S+/)[0],
+      주: 화면(묶음.시간줄(c)).textContent, 템: 화면(묶음.템(c)).textContent, 컷: 화면(묶음.환산칸(c, 답.능력치)).textContent.match(/컷: 헥사 환산 [\d,]+/)[0],
+    };
+  };
+  묶음.목표단추(상자, () => {});
+  const 그마 = 보기();
+  상자.kids[1].누름();
+  묶음.목표단추(상자, () => {});
+  const 챌 = 보기();
+  assert.equal(저장.목표(), 'ch');
+  assert.deepEqual(상자.kids.map((b) => b.getAttribute('aria-pressed')), ['false', 'true']);
+  assert.deepEqual([그마.한줄, 챌.한줄], ['그랜드마스터까지 102,200점 + 하드 힐데', '챌린저까지 142,200점 + 익스트림 힐데']);
+  assert.deepEqual([그마.첫주, 챌.첫주], ['첫 주 끝 274레벨 · 플래티넘', '첫 주 끝 276레벨 · 에메랄드']);
+  assert.deepEqual([그마.컷, 챌.컷], ['컷: 헥사 환산 50,000', '컷: 헥사 환산 63,000']);
+  assert.notEqual(그마.템, 챌.템);
+  상자.kids[0].누름();
+  assert.equal(저장.목표(), 'gm');
+});
+
+test('「했어요」: 누르면 그 줄이 빠지고 다음 것이 올라온다. 「되돌리기」로 돌아온다', () => {
+  창고.clear();
+  const 첫 = () => 화면(묶음.할일(맥락())).모두((e) => e.attrs?.class === 'what')[0].textContent;
+  const 처음 = 첫();
+  화면(묶음.할일(맥락())).모두((e) => e.attrs?.class === 'link done')[0].누름();
+  assert.notEqual(첫(), 처음);
+  찾기(화면(묶음.할일(맥락())), 'data-f', 'undo').누름();
+  assert.equal(첫(), 처음);
+});
+
+test('1주차 체크 칸: 누르면 브라우저에 남는다', () => {
+  창고.clear();
+  const 칸들 = () => 화면(묶음.일주일(맥락())).모두((e) => e.tag === 'input' && !('disabled' in e.attrs));
+  const 하나 = 칸들()[0];
+  assert.ok(!하나.checked);
+  하나.checked = true; 하나.바꿈();
+  assert.equal(저장.했음(답.이름)[하나.attrs.id.replace('week ', '')], true);
+  assert.equal(칸들().find((e) => e.attrs.id === 하나.attrs.id).checked, true);
+});
+
+test('가진 재화: 메소 · 솔 에르다를 적으면 살 것 · 모자란 것이 바뀌고 남는다', () => {
+  창고.clear();
+  const 글 = () => 찾기(화면(묶음.재화칸(맥락())), 'id', 'goods-now').textContent;
+  const 적기 = (키, 값) => { const i = 찾기(화면(묶음.재화칸(맥락())), 'id', 'g-' + 키); i.value = 값; i.바꿈(); };
+  const 전 = 글();
+  assert.match(전, /억 메소 모자라요/);
+  적기('메소', '30');
+  assert.notEqual(글(), 전);
+  assert.match(글(), /지금 살 수 있는 것 \d+개/);
+  적기('에르다', '10'); 적기('조각', '300');
+  assert.match(글(), /차례 앞에서 [1-9]\d*걸음까지 됨/);
+  assert.equal(저장.재화(답.이름).메소, '30');
+});
+
+test('환산: 내 값을 적으면 목표 컷까지 남은 것이 나온다. 능력치가 있으면 추정도 나온다', () => {
+  창고.clear();
+  const 칸글 = () => 화면(묶음.환산칸(맥락(), 답.능력치)).textContent;
+  assert.match(칸글(), /지금 추정 환산 [\d,]+/);
+  assert.match(칸글(), /내 값을 적으면/);
+  const i = 찾기(화면(묶음.환산칸(맥락(), 답.능력치)), 'id', 'hw'); i.value = '42000'; i.바꿈();
+  assert.match(칸글(), /컷까지 8,000 모자라요/);
+});
+
+test('자세히: 줄은 <details>이고 짧은 쪽에 무엇 · 까닭 · 출처 이름, 펼친 안에 링크가 있다', () => {
+  창고.clear();
+  const 줄 = 화면(묶음.템(맥락())).모두((e) => e.tag === 'details')[0];
+  const [머리, 속] = 줄.kids;
+  assert.equal(머리.tag, 'summary');
+  assert.deepEqual(머리.kids.map((e) => e.attrs.class), ['what', 'why-line', 'from']);
+  assert.ok(속.모두((e) => e.tag === 'a' && /^https:\/\//.test(e.attrs.href)).length >= 1);
+});

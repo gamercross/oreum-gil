@@ -58,6 +58,11 @@ const 한도오류 = (e) => e instanceof NexonError || e instanceof LimitError;
 
 const 수 = (v, 기본값, 최소, 최대) => { const n = Number(v); return v !== undefined && v !== null && v !== '' && Number.isFinite(n) ? Math.min(최대, Math.max(최소, Math.floor(n))) : 기본값; };
 
+// /c/<이름>은 캐릭터 쪽 한 장을 내준다(이름은 화면이 주소에서 읽는다). 여기서는 아무 줄도 적지 않는다.
+export function 쪽요청(request, url) {
+  return /^\/c\/[^/]+\/?$/.test(url.pathname) ? new Request(new URL('/character', url), request) : request;
+}
+
 export const 손님분당 = (env) => 수(env.CLIENT_PER_MIN, 기본.CLIENT_PER_MIN, 1, 100000);
 
 // 이름: 한글 · 영문 · 숫자 12자까지. 맥이 풀어 쓴 한글(NFD)은 모아 쓴 꼴(NFC)로 바꾼다. 아니면 null
@@ -150,7 +155,7 @@ export function createApp({
         b = await nexon.basic(await 식별자());
       }
       if (!b) throw new NexonError('자료없음');
-      return { ...b, 전투력: (await nexon.stat(ocid)).전투력 };
+      return { ...b, ...(await nexon.stat(ocid)) };
     };
 
     // ① 지금 값: 15분 안에 받은 것이 있으면 그대로, 없으면 새로. 못 받았는데 낡은 것이 있으면 그것을 보여 준다
@@ -212,7 +217,7 @@ export function createApp({
     if (빠진날) 알림.push(`지난 날 가운데 ${빠진날}일은 아직 못 받았어요.${막힘 ? '' : ' ' + 말[바깥종류(멈춤)]}`);
     return {
       이름: v.이름 ?? 이름, 월드: v.월드, 직업: v.직업, 챌린저스,
-      레벨: v.레벨, 경험치: v.경험치, 전투력: v.전투력,
+      레벨: v.레벨, 경험치: v.경험치, 전투력: v.전투력, 능력치: v.능력치 ?? null,
       받은때: new Date(지금.받은때).toISOString(), 묵은: !!막힘,
       시즌: { 이름: 표.시즌.이름, 시작: 표.시즌.시작, 끝: 표.시즌.끝, 일차: 일차(오늘, 표.시즌.시작), 때 },
       길, 빠진날, 알림, 출처,
@@ -232,7 +237,7 @@ export function createApp({
   return {
     async fetch(request, env = {}) {
       const url = new URL(request.url);
-      if (!url.pathname.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(request) : 못함('없는길'); // 화면 파일은 서버 밖이 준다
+      if (!url.pathname.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(쪽요청(request, url)) : 못함('없는길'); // 화면 파일은 서버 밖이 준다
       if (url.pathname !== '/api/climb') return 못함('없는길');
       if (request.method !== 'GET') return 못함('방법', { allow: 'GET' });
       if (!우리화면(request, url)) return 못함('우리화면아님');

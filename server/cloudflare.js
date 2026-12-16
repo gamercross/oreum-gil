@@ -7,7 +7,7 @@
 //   기록에 손님 주소와 캐릭터 이름을 남기지 않는다. Workers 기록 줄에는 그 부름의 주소와 머리글이 통째로 따라붙고 본문은 남지 않는다.
 //     ① 들머리는 손님의 부름을 그대로 받는 곳이라 아무 줄도 적지 않는다.
 //     ② 책상에는 이름 없는 주소로, 머리글 없이, 필요한 칸만 본문에 담아 보낸다. 줄은 책상(worker.js)만 적는다.
-import { createApp, 못함, 우리화면, 이름읽기, 손님분당 } from './worker.js';
+import { createApp, 못함, 우리화면, 이름읽기, 손님분당, 쪽요청 } from './worker.js';
 import { createClientLimit } from './limit.js';
 
 // 책상 부름의 주소는 늘 이것이다. 손님이 부른 주소(이름이 실린다)는 본문에 담는다
@@ -56,7 +56,7 @@ export default {
     try {
       const url = new URL(request.url);
       if (!url.pathname.startsWith('/api/')) {
-        const 화면 = await env.ASSETS.fetch(request);
+        const 화면 = await env.ASSETS.fetch(쪽요청(request, url));
         if (화면.status !== 404) return 화면;
         // 사람이 주소를 잘못 연 것이면 맞춤 404 쪽, 그 밖(프로그램 · 그림 따위)은 우리 말 JSON
         if (!request.headers.get('accept')?.includes('text/html')) return 못함('없는길');

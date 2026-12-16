@@ -35,11 +35,24 @@ node --test
 OREUM_TEST_START=2026-06-01T23:59:58.500+09:00 node --test   # 분과 날이 바뀌는 순간
 ```
 
+## 올리기 (Cloudflare Workers 무료)
+
+`wrangler`와 Cloudflare 로그인이 필요하다. 키는 명령 줄에 적지 않고 파일에서 표준 입력으로만 넣는다.
+
+```sh
+wrangler login                                                                 # 브라우저에서 Allow
+wrangler deploy                                                                # dist/를 만들고 올린다
+head -n1 ~/.config/nexon/oreum_key | tr -d '\r\n' | wrangler secret put NEXON_API_KEY
+```
+
+끄기: `wrangler delete`(Worker · 비밀 값 · 저장 칸이 함께 지워진다). 앞 판으로 되돌리기: `wrangler rollback`.
+
 ## 어디에 무엇이
 
 | 곳 | 무엇 |
 |---|---|
 | `server/worker.js` | 서버. `GET /api/climb?name=` 한 길. Cloudflare Workers에 그대로 올라가는 꼴 |
+| `server/cloudflare.js` · `server/build.mjs` · `wrangler.jsonc` | Cloudflare에 올릴 때의 들머리와 화면 파일 모으기 |
 | `server/nexon.js` | 넥슨 Open API를 부르는 유일한 곳 |
 | `server/limit.js` · `server/cache.js` | 한도와 저장 |
 | `server/local.mjs` | 이 컴퓨터에서 켜는 껍데기(127.0.0.1만) |

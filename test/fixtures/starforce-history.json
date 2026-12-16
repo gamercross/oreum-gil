@@ -1,0 +1,44 @@
+{
+ "count": 2,
+ "next_cursor": null,
+ "starforce_history": [
+  {
+   "id": "fake-starforce-1",
+   "item_upgrade_result": "성공",
+   "before_starforce_count": 0,
+   "after_starforce_count": 1,
+   "starforce_event_list": null,
+   "starcatch_result": null,
+   "superior_item_flag": "슈페리얼 장비 미해당",
+   "destroy_defence": "파괴 방지 미적용",
+   "chance_time": "찬스타임 미적용",
+   "event_field_flag": "파괴 방지 이벤트맵 미적용",
+   "upgrade_item": "",
+   "protect_shield": "프로텍트 실드 미적용/소멸되지 않음",
+   "bonus_stat_upgrade": "보너스 스탯 미적용 아이템",
+   "character_name": "가짜눈사람",
+   "world_name": "챌린저스",
+   "target_item": "지어낸 목걸이",
+   "date_create": "2026-12-27T01:00:00.000+09:00"
+  },
+  {
+   "id": "fake-starforce-2",
+   "item_upgrade_result": "실패(유지)",
+   "before_starforce_count": 15,
+   "after_starforce_count": 15,
+   "starforce_event_list": null,
+   "starcatch_result": null,
+   "superior_item_flag": "슈페리얼 장비 미해당",
+   "destroy_defence": "파괴 방지 미적용",
+   "chance_time": "찬스타임 미적용",
+   "event_field_flag": "파괴 방지 이벤트맵 미적용",
+   "upgrade_item": "",
+   "protect_shield": "프로텍트 실드 미적용/소멸되지 않음",
+   "bonus_stat_upgrade": "보너스 스탯 미적용 아이템",
+   "character_name": "가짜눈사람",
+   "world_name": "챌린저스",
+   "target_item": "지어낸 목걸이",
+   "date_create": "2026-12-27T01:00:00.000+09:00"
+  }
+ ]
+}

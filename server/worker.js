@@ -4,7 +4,9 @@
 //   우리 화면이 아닌 곳에서 온 부름에는 답하지 않는다(받은 자료를 API로 다시 나눠 주지 않는다 — 넥슨 약관 5조 5항).
 import { 표 } from '../lib/table.js';
 import { 레벨점수, 날수, 날글, 일차 } from '../lib/climb.js';
+import { 시험인가 } from '../lib/share.js';
 import { createNexon, NexonError } from './nexon.js';
+import { 시험넥슨, 시험때, 시험env } from './demo.js';
 import { createGate, createClientLimit, createClientBudget, LimitError } from './limit.js';
 import { createMemoryStore, nameKey } from './cache.js';
 import { kstDate, kstHour } from './time.js';
@@ -218,6 +220,15 @@ export function createApp({
     };
   }
 
+  // ?demo=1: 같은 서버 길을 지어낸 자료(demo.js)로 돈다. 부름마다 새 벌이라 진짜 조회의 저장 · 하루 몫과 섞이지 않고,
+  //   키(env)도 진짜 fetch도 넘기지 않으므로 넥슨에 나갈 길이 없다.
+  function 시험답(url) {
+    const 벌 = createApp({ fetchImpl: 시험넥슨, now: () => 시험때, sleep, log: () => {} });
+    const 안 = new URL('/api/climb', url), 이름 = url.searchParams.get('name');
+    if (이름 !== null) 안.searchParams.set('name', 이름);
+    return 벌.fetch(new Request(안, { headers: { 'sec-fetch-site': 'same-origin' } }), 시험env);
+  }
+
   return {
     async fetch(request, env = {}) {
       const url = new URL(request.url);
@@ -229,6 +240,7 @@ export function createApp({
       const 누구 = request.headers.get('cf-connecting-ip') || '모름'; // Cloudflare가 붙이는 손님 주소. 기억에만 두고 적지 않는다
       const 기다릴초 = 손님.hit(누구);
       if (기다릴초) return 못함('너무많이', { 'retry-after': String(기다릴초) });
+      if (시험인가(url.search)) return 시험답(url);
       if (typeof env.NEXON_API_KEY !== 'string' || !env.NEXON_API_KEY) {
         log('서버 설정: NEXON_API_KEY가 없다. 키를 넣기 전 판으로 되돌렸는지 본다');
         return 못함('설정');

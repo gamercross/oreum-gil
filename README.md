@@ -22,6 +22,18 @@ node server/local.mjs
 | `--오늘=2026-12-27` | 가짜 자료일 때의 「오늘」(기본은 시즌 11일차) |
 | `--진짜` | 키 파일(`~/.config/nexon/api_key`, 또는 `NEXON_KEY_FILE`이 가리키는 파일)을 읽어 진짜 넥슨을 부른다. 하루 몫이 줄어든다 |
 
+## 시험용 데이터로 보기 (`?demo=1`)
+
+챌린저스 월드가 열리기 전이거나 키가 없어도, 지어낸 캐릭터 `오름길시험캐릭터` 하나로 화면을 끝까지 볼 수 있다. 넥슨은 부르지 않는다.
+
+```text
+<사이트 주소>/?demo=1                      # 첫 화면. 이름 칸이 채워져 있어 「산길 보기」만 누르면 된다
+<사이트 주소>/?demo=1#오름길시험캐릭터       # 바로 산길
+```
+
+화면 왼쪽 위(폰에서는 맨 위)에 「시험용 데이터」가 붙는다. 「오늘」은 늘 2026-12-21(시즌 5일차)이고, 다른 이름을 넣으면 「찾지 못했어요」가 나온다.
+자료는 `server/demo.js`에 넥슨 Open API 응답 꼴로 있다. 게임의 이름은 한글 6자까지라서 8자인 이 이름은 실제 캐릭터와 겹치지 않는다.
+
 ## 시험
 
 ```sh
@@ -127,6 +139,7 @@ Worker에 닿은 부름은 거르더라도 Cloudflare 무료 하루 100,000건�
 | `server/worker.js` | 서버. `GET /api/climb?name=` 한 길. Cloudflare Workers에 그대로 올라가는 꼴 |
 | `server/cloudflare.js` · `server/build.mjs` · `wrangler.jsonc` | Cloudflare에 올릴 때의 들머리와 화면 파일 모으기 |
 | `server/nexon.js` | 넥슨 Open API를 부르는 유일한 곳 |
+| `server/demo.js` | `?demo=1`의 지어낸 캐릭터. 넥슨 자리에 끼우며 밖으로 나가지 않는다 |
 | `server/limit.js` · `server/cache.js` | 한도와 저장 |
 | `server/local.mjs` | 이 컴퓨터에서 켜는 껍데기(127.0.0.1만) |
 | `lib/` | 산길 셈과 점수표. 서버와 화면이 같이 쓴다 |

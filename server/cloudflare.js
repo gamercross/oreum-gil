@@ -4,22 +4,27 @@
 //   저장은 기억에만 있어서, 한동안 아무도 안 오면 비고 하루 몫 셈도 새로 시작한다(넥슨 쪽 한도는 그대로 막는다).
 //   틀린 부름은 여기서 거른다. 책상 부름에도 하루 무료 몫이 있다.
 //   오류는 Cloudflare의 오류 쪽이 아니라 우리 JSON({ 오류, 말 })으로 답한다.
+//   기록에 손님 주소와 캐릭터 이름을 남기지 않는다. Workers 기록 줄에는 그 부름의 주소와 머리글이 통째로 따라붙고 본문은 남지 않는다.
+//     ① 들머리는 손님의 부름을 그대로 받는 곳이라 아무 줄도 적지 않는다.
+//     ② 책상에는 이름 없는 주소로, 머리글 없이, 필요한 칸만 본문에 담아 보낸다. 줄은 책상(worker.js)만 적는다.
 import { createApp, 못함, 우리화면, 이름읽기, 손님분당 } from './worker.js';
 import { createClientLimit } from './limit.js';
 
-// 손님 주소를 책상에 넘길 때의 머리글 이름. Workers 기록은 이름에 key가 든 머리글의 값을 가린다
-const 손님머리 = 'x-visitor-key';
+// 책상 부름의 주소는 늘 이것이다. 손님이 부른 주소(이름이 실린다)는 본문에 담는다
+const 책상주소 = 'https://desk/api/climb';
+// 책상이 보는 머리글은 이것뿐이다: 우리 화면인지 보는 셋과, 손님 한도를 세는 주소
+const 넘길머리 = ['sec-fetch-site', 'origin', 'referer', 'cf-connecting-ip'];
 
 export class OreumDesk {
   constructor(state, env) {
     this.env = env;
     this.app = createApp();
   }
-  fetch(request) {
-    const 받은 = new Request(request), 손님 = 받은.headers.get(손님머리);
-    받은.headers.delete(손님머리);
-    if (손님) 받은.headers.set('cf-connecting-ip', 손님);
-    return this.app.fetch(받은, this.env);
+  async fetch(request) {
+    // POST가 아닌 것은 올리는 순간에 잠깐 남아 있는 옛 들머리가 보낸 부름이다
+    if (request.method !== 'POST') return this.app.fetch(request, this.env);
+    const { url, headers } = await request.json();
+    return this.app.fetch(new Request(url, { headers }), this.env);
   }
 }
 
@@ -41,11 +46,9 @@ function 문앞(request, url, env) {
 }
 
 function 책상으로(request, env) {
-  const 넘김 = new Request(request), 손님 = 넘김.headers.get('cf-connecting-ip');
-  넘김.headers.delete('cf-connecting-ip');
-  넘김.headers.delete(손님머리); // 바깥에서 꾸며 보낸 것은 버린다
-  if (손님) 넘김.headers.set(손님머리, 손님);
-  return env.DESK.get(env.DESK.idFromName('one')).fetch(넘김);
+  const headers = {};
+  for (const 이름 of 넘길머리) if (request.headers.has(이름)) headers[이름] = request.headers.get(이름);
+  return env.DESK.get(env.DESK.idFromName('one')).fetch(책상주소, { method: 'POST', body: JSON.stringify({ url: request.url, headers }) });
 }
 
 export default {
@@ -57,9 +60,8 @@ export default {
         return 화면.status === 404 ? 못함('없는길') : 화면;
       }
       return 문앞(request, url, env) ?? await 책상으로(request, env);
-    } catch (e) {
-      console.error(`들머리 오류 ${e?.name ?? '모름'}`); // 오류 글에는 이름이나 주소가 섞일 수 있어 종류만 적는다
-      return 못함('고장');
+    } catch {
+      return 못함('고장'); // 여기서는 적지 않는다(적으면 손님 주소가 따라붙는다). 책상이 안 되면 지켜보기가 502로 알아챈다
     }
   },
 };

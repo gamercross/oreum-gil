@@ -7,7 +7,9 @@ import { 환산, 올리면 } from '/lib/spec.js';
 import { 근거, 때말, 루트할것, 루트진도, 루트비교 } from '/lib/routes.js';
 import { 낀템비교, 다음강화, 새소식 } from '/lib/mine.js';
 import { 루트주레벨 } from '/lib/stats.js';
+import { 영상셈, 결과말 } from '/lib/genesis.js';
 import { 강화기록칸 } from '/history.js';
+import { 해방카드, 해방칸 } from '/genesis.js';
 import { h, s as 그림, 수, 월일, 링크, 출처줄, 단추, 접기, 세줄, 저장, 알림 } from '/view.js';
 
 const 출처말 = (a) => a.map((x) => x.말).join(' · ');
@@ -79,6 +81,7 @@ export function 루트고름(ctx, 카드) {
 const 시각줄 = (카드, 말, 시각) => h('li', {}, h('span', { text: 말 + ' ' }), 시각 ? 링크(근거(카드, 시각)) : null);
 const 카드속 = (c) => [
   h('p', { class: 'basis', text: `${c.유튜버} · 「${c.제목}」 · ${c.올린날} 올림` }),
+  c.경고 ? h('ul', { class: 'items' }, ...c.경고.map((w) => h('li', {}, h('p', { class: 'wins' }, h('strong', { text: w.말 + ' ' }), 링크(근거(c, w.시각)))))) : null,
   h('ul', { class: 'items' }, ...[['하루 시간', c.전제.하루시간], ['메소', c.전제.메소], ['돈 · 패스', c.전제.돈]].map(([k, v]) => 시각줄(c, `${k} · ${v.말}`, v.시각))),
   c.매일.length ? h('h3', { text: '날마다' }) : null, c.매일.length ? h('ul', { class: 'steps' }, ...c.매일.map((x) => 시각줄(c, x.말, x.시각))) : null,
   h('h3', { text: '할 것 차례' }), h('ol', { class: 'steps' }, ...c.할것.map((x, i) => 시각줄(c, x.때 ? `${때말(x.때, i)} · ${x.말}` : x.말, x.시각))),
@@ -89,7 +92,7 @@ const 카드속 = (c) => [
     d.이김 ? h('p', { class: 'wins' }, h('strong', { text: '공식이 이김' }), ' ', 링크({ 말: '공식 ' + d.공식.split('/').at(-1), 주소: d.공식 })) : null))) : null,
   h('p', { class: 'muted', text: c.주의 }),
 ];
-const 짧은말 = (c) => (c.목표.첫주레벨 === null ? `세팅 차례 ${c.할것.length}가지 · 환산 ${수(c.목표.환산)}` : `첫 주 ${c.목표.첫주레벨}레벨 · ${c.목표.첫주티어}, 하루 ${c.전제.하루시간.말}`);
+const 짧은말 = (c) => (c.흔적표 ? `최소컷 ${결과말(영상셈(c.흔적표))} · 보스는 혼자가 기본` : c.목표.첫주레벨 === null ? `세팅 차례 ${c.할것.length}가지 · 환산 ${수(c.목표.환산)}` : `첫 주 ${c.목표.첫주레벨}레벨 · ${c.목표.첫주티어}, 하루 ${c.전제.하루시간.말}`);
 export function 루트카드들(ctx) {
   const 고른 = ctx.루트?.id ?? null;
   if (!ctx.루트들.length) return [h('p', { text: '루트 카드를 받지 못했어요. 새로 고쳐 주세요.' })];
@@ -279,3 +282,6 @@ export function 목표단추(상자, 바뀌면) {
   }
 }
 export { 표 };
+
+// 제네시스 해방 칸은 web/genesis.js. 해방 루트 카드가 없으면 비어 있다
+export { 해방카드, 해방칸 };

@@ -54,6 +54,9 @@ export const 저장 = {
   루트쓰기: (이름, id) => 내것쓰기('oreum:route:v1', 이름, id),
   재화: (이름) => ({ ...(내것('oreum:goods:v1', 이름) || {}) }),
   재화쓰기: (이름, v) => 내것쓰기('oreum:goods:v1', 이름, v),
+  // 해방 셈에 고른 것(보스 난이도 · 비는 주 · 가진 흔적). 고른 적이 없으면 null
+  해방: (이름) => 내것('oreum:genesis:v1', 이름),
+  해방쓰기: (이름, v) => 내것쓰기('oreum:genesis:v1', 이름, v),
   // 내 넥슨 API 키. 「기억하기」를 켠 때만 쓴다. 저장이 막혔으면 남기지 않는다
   키: () => { const k = 읽기('oreum:key:v1').키; return typeof k === 'string' ? k : ''; },
   키쓰기: (키) => { try { localStorage.setItem('oreum:key:v1', JSON.stringify({ 키 })); } catch { /* 저장이 막힌 브라우저 */ } },

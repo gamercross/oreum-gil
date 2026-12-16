@@ -43,7 +43,7 @@ const 상태 = { 이름꼴: 400, 우리화면아님: 403, 없는이름: 404, 자
 const 머리 = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin', 'referrer-policy': 'same-origin' };
 
 const 답 = (body, status = 200, 덧머리 = {}) => new Response(JSON.stringify(body), { status, headers: { ...머리, ...덧머리 } });
-const 못함 = (kind, 덧머리 = {}) => 답({ 오류: kind, 말: 말[kind] }, 상태[kind], kind === '붐빔' ? { 'retry-after': '60', ...덧머리 } : 덧머리);
+export const 못함 = (kind, 덧머리 = {}) => 답({ 오류: kind, 말: 말[kind] }, 상태[kind], kind === '붐빔' ? { 'retry-after': '60', ...덧머리 } : 덧머리);
 class 못봄 extends Error {
   constructor(kind) { super(kind); this.kind = kind; }
 }
@@ -53,8 +53,10 @@ const 한도오류 = (e) => e instanceof NexonError || e instanceof LimitError;
 
 const 수 = (v, 기본값, 최소, 최대) => { const n = Number(v); return v !== undefined && v !== null && v !== '' && Number.isFinite(n) ? Math.min(최대, Math.max(최소, Math.floor(n))) : 기본값; };
 
+export const 손님분당 = (env) => 수(env.CLIENT_PER_MIN, 기본.CLIENT_PER_MIN, 1, 100000);
+
 // 이름: 한글 · 영문 · 숫자 12자까지. 맥이 풀어 쓴 한글(NFD)은 모아 쓴 꼴(NFC)로 바꾼다. 아니면 null
-function 이름읽기(raw) {
+export function 이름읽기(raw) {
   if (typeof raw !== 'string') return null;
   const s = raw.normalize('NFC').trim();
   return /^[가-힣A-Za-z0-9]{1,12}$/.test(s) ? s : null;
@@ -62,7 +64,7 @@ function 이름읽기(raw) {
 
 // 우리 화면에서 온 부름인가. 브라우저가 붙이는 Sec-Fetch-Site를 먼저 보고, 없는 옛 브라우저는 Referer로 본다.
 //   브라우저가 아닌 프로그램은 이 머리글을 꾸밀 수 있다 — 그래서 손님 한도를 같이 둔다. CORS 허용 머리글은 주지 않는다.
-function 우리화면(request, url) {
+export function 우리화면(request, url) {
   const h = request.headers, origin = h.get('origin');
   if (origin && origin !== url.origin) return false;
   const site = h.get('sec-fetch-site');
@@ -98,7 +100,7 @@ export function createApp({
     if (줄) return;
     한번에 = 수(env.NEXON_PER_SEC, 기본.NEXON_PER_SEC, 1, 500);
     줄 = createGate({ perSec: 한번에, perDay: 수(env.DAILY_BUDGET, 기본.DAILY_BUDGET, 0, 20000000), now, sleep });
-    손님 = createClientLimit({ perMin: 수(env.CLIENT_PER_MIN, 기본.CLIENT_PER_MIN, 1, 100000), now });
+    손님 = createClientLimit({ perMin: 손님분당(env), now });
     손님몫 = createClientBudget({ perDay: 수(env.CLIENT_DAILY_CALLS, 기본.CLIENT_DAILY_CALLS, 1, 20000000), now });
   }
 
@@ -107,7 +109,12 @@ export function createApp({
     const 못찾음 = await store.get('x/' + nk);
     if (못찾음) throw new 못봄(못찾음.값);
     // 넥슨을 부를 때마다 이 손님의 하루 몫에서 먼저 덜고, 그다음 모두의 줄에 선다
-    const gate = { take: async () => { 손님몫.take(누구); return 줄.take(); } };
+    const gate = {
+      take: async () => {
+        손님몫.take(누구);
+        try { return await 줄.take(); } catch (e) { log('하루 몫 끝: 오늘은 넥슨을 더 부르지 않는다'); throw e; }
+      },
+    };
     const nexon = createNexon(env, { fetchImpl, gate, sleep, random, log, timeoutMs: 수(env.NEXON_TIMEOUT_MS, 기본.NEXON_TIMEOUT_MS, 1, 30000) });
 
     // 식별자는 이 함수 안에서만 돈다
@@ -210,6 +217,10 @@ export function createApp({
       const 누구 = request.headers.get('cf-connecting-ip') || '모름'; // Cloudflare가 붙이는 손님 주소. 기억에만 두고 적지 않는다
       const 기다릴초 = 손님.hit(누구);
       if (기다릴초) return 못함('너무많이', { 'retry-after': String(기다릴초) });
+      if (typeof env.NEXON_API_KEY !== 'string' || !env.NEXON_API_KEY) {
+        log('서버 설정: NEXON_API_KEY가 없다. 키를 넣기 전 판으로 되돌렸는지 본다');
+        return 못함('설정');
+      }
       const 이름 = 이름읽기(url.searchParams.get('name'));
       if (!이름) return 못함('이름꼴');
       try {

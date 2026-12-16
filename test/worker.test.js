@@ -284,7 +284,10 @@ test('⑩ 우리 화면에서 온 부름은 받는다 (옛 브라우저는 Refer
 });
 
 // ── 그 밖 ──
-test('넥슨이 느림: 정한 시간만 기다리고 멈춘 뒤 사람 말로 알린다', async () => {
+test('넥슨이 느림: 정한 시간만 기다리고 멈춘 뒤 사람 말로 알린다', async (t) => {
+  // AbortSignal.timeout의 타이머는 Node를 붙들지 않는다. Node 22에서는 기다리는 도중 시험이 끝나 버려 하나 붙들어 둔다
+  const 붙들기 = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(붙들기));
   const { 부르기, fake } = 차림({ env: { NEXON_TIMEOUT_MS: '30' } });
   fake.가로채기 = (_, init) => new Promise((_ok, 실패) => init.signal.addEventListener('abort', () => 실패(init.signal.reason)));
   const res = await 부르기('가짜눈사람'), j = await res.json();
@@ -400,3 +403,9 @@ for (const 지금 of ['2026-12-27T10:00:58.500+09:00', '2026-12-27T23:59:58.500+
     assert.ok(Number(res.headers.get('retry-after')) >= 57);
   });
 }
+
+test('모두의 하루 몫이 끝나면 기록에 남긴다(지켜보는 사람이 알 수 있게)', async () => {
+  const { 부르기, logs } = 차림({ env: { DAILY_BUDGET: '0' } });
+  assert.equal((await 부르기('가짜눈사람')).status, 503);
+  assert.match(logs.join('\n'), /하루 몫 끝/);
+});

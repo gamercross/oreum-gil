@@ -87,6 +87,24 @@ test('올린 곳: 들머리에서 책상까지 이어 돌려도 서버가 적는
   assert.deepEqual(찍힌, ['넥슨 id OPENAPI00004']);
 });
 
+test('올린 곳: 조회 · 지켜보기 · 키 없음 어느 길에서도 기록에 따라붙는 것에 손님 IP가 없다(x-real-ip · cf-connecting-ip · x-forwarded-for)', async (t) => {
+  const 적힌 = [];
+  for (const 길 of ['log', 'warn', 'error', 'info']) t.mock.method(console, 길, (...a) => 적힌.push(a.join(' ')));
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ error: { name: 'OPENAPI00004' } }), { status: 400 }));
+  const ip = '198.51.100.77', 손님것 = { ...우리, 'x-real-ip': ip, 'x-forwarded-for': ip + ', 10.0.0.1' };
+  for (const [NEXON_API_KEY, p] of [[키, '/api/climb?name=abc'], [키, '/api/climb'], [undefined, '/api/climb?name=abc']]) {
+    const desk = new OreumDesk(null, { NEXON_API_KEY });
+    // Workers 기록 줄에 붙는 것 = 책상이 받은 부름의 주소와 머리글
+    const fetch = (...a) => { const r = new Request(...a); 적힌.push(r.method + ' ' + r.url, JSON.stringify([...r.headers])); return desk.fetch(r); };
+    const env = 꾸민env({ NEXON_API_KEY, DESK: { idFromName: (n) => n, get: () => ({ fetch }) } });
+    await 부름(env, p, { ip, headers: 손님것 });
+  }
+  const 글 = 적힌.join('\n');
+  assert.match(글, /넥슨 id OPENAPI00004/);
+  assert.match(글, /NEXON_API_KEY가 없다/);
+  assert.doesNotMatch(글, /198\.51\.100\.77|10\.0\.0\.1|x-real-ip|cf-connecting-ip|x-forwarded-for/i);
+});
+
 test('올린 곳: 책상은 넘겨받은 손님 주소로 한도를 센다', async () => {
   const desk = new OreumDesk(null, { NEXON_API_KEY: 키, CLIENT_PER_MIN: '1' });
   const 책상부름 = (손님) => desk.fetch(new Request(...책상요청(손님)));

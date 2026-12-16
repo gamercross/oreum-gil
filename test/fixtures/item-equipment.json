@@ -14,7 +14,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 160
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": "유니크",
@@ -39,7 +41,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -51,7 +52,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "상의",
@@ -63,7 +65,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 160
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -88,7 +92,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -100,7 +103,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "하의",
@@ -112,7 +116,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 160
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -137,7 +143,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -149,7 +154,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "신발",
@@ -161,7 +167,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 160
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -186,7 +194,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -198,7 +205,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "장갑",
@@ -210,7 +218,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 160
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -235,7 +245,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -247,7 +256,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "망토",
@@ -259,7 +269,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 160
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -284,7 +296,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -296,7 +307,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "어깨장식",
@@ -308,7 +320,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 160
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -333,7 +347,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -345,7 +358,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "무기",
@@ -357,7 +371,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 200
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": "유니크",
@@ -382,7 +398,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -394,7 +409,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "보조무기",
@@ -406,7 +422,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 140
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": "에픽",
@@ -431,7 +449,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -443,7 +460,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "엠블렘",
@@ -455,7 +473,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 140
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": "에픽",
@@ -480,7 +500,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -492,7 +511,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "기계 심장",
@@ -504,7 +524,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 140
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -529,7 +551,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -541,7 +562,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "반지",
@@ -553,7 +575,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 140
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -578,7 +602,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -590,7 +613,8 @@
    "item_starforce_option": {},
    "special_ring_level": 4,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "반지",
@@ -602,7 +626,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 140
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -627,7 +653,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -639,7 +664,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "펜던트",
@@ -651,7 +677,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 140
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -676,7 +704,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -688,7 +715,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "얼굴장식",
@@ -700,7 +728,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 140
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -725,7 +755,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -737,7 +766,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "눈장식",
@@ -749,7 +779,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 140
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -774,7 +806,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -786,7 +817,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "귀고리",
@@ -798,7 +830,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 140
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -823,7 +857,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -835,7 +868,8 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   },
   {
    "item_equipment_part": "벨트",
@@ -847,7 +881,9 @@
    "item_shape_icon": null,
    "item_gender": null,
    "item_total_option": {},
-   "item_base_option": {},
+   "item_base_option": {
+    "base_equipment_level": 140
+   },
    "potential_option_flag": null,
    "additional_potential_option_flag": null,
    "potential_option_grade": null,
@@ -872,7 +908,6 @@
    "cuttable_count": null,
    "golden_hammer_flag": null,
    "scroll_resilience_count": null,
-   "scroll_upgradable_count": null,
    "soul_name": null,
    "soul_option": null,
    "soul_pad": null,
@@ -884,7 +919,12 @@
    "item_starforce_option": {},
    "special_ring_level": 0,
    "date_expire": null,
-   "freestyle_flag": null
+   "freestyle_flag": null,
+   "scroll_upgradeable_count": null
   }
- ]
+ ],
+ "item_equipment_preset_1": [],
+ "item_equipment_preset_2": [],
+ "item_equipment_preset_3": [],
+ "medal_shape": null
 }

@@ -170,6 +170,17 @@ test('화면: 키는 「기억하기」를 켠 때만 남고, 「키 지우기�
   assert.deepEqual([저장.키(), 창고.size, 칸1.value, 기억.checked], ['', 0, '', false]);
 });
 
+test('화면: 장비 레벨을 하나도 모르면 「0만」 대신 못 셌다고 한다', async () => {
+  창고.clear();
+  const 틀 = 만들기('가', false, { fetchImpl: async (주소) => 답(주소.includes('/starforce') ? { starforce_history: [{ id: 'z', target_item: '지어낸 목걸이', before_starforce_count: 1, date_create: `${new URL(주소).searchParams.get('date')}T01:00:00.000+09:00` }] } : {}), 기다림: 쉼 });
+  찾기(틀, 'nx-key').value = 키;
+  찾기(틀, 'nx-7').on.click();
+  await 끝까지();
+  assert.match(틀.textContent, /메소는 못 셌어요/);
+  assert.match(틀.textContent, /스타포스 1번 \(성공 0 · 파괴 0\) · 메소 모름/);
+  assert.doesNotMatch(틀.textContent, /0만/);
+});
+
 test('화면: 지어낸 기록(?demo=1)은 키 없이 돌고 넥슨을 부르지 않는다', async () => {
   창고.clear();
   const 원래 = globalThis.fetch;
@@ -194,4 +205,11 @@ test('오름길 서버는 사용자의 키를 받지 않고, 화면은 넥슨 �
   for (const f of ['server/worker.js', 'server/cloudflare.js', 'server/local.mjs']) assert.doesNotMatch(읽음(f), /oreum:key|history\//, f);
   assert.match(읽음('server/headers.js'), /connect-src 'self' https:\/\/open\.api\.nexon\.com;/);
   for (const f of ['web/history.js', 'web/history-data.js', 'web/history-demo.js', 'lib/history.js']) assert.doesNotMatch(읽음(f), /console\./, f);
+});
+
+test('진짜 응답 꼴(2026-12-17에 맞춰 봄): 「슈페리얼 장비 미해당」 · 「파괴 방지 미적용」은 꺼짐이고 주문서는 빈 글', () => {
+  const 행 = JSON.parse(fs.readFileSync(new URL('./fixtures/starforce-history.json', import.meta.url), 'utf8')).starforce_history;
+  const 셈 = 세기({ 스타포스: 행 }, new Map([['지어낸 목걸이', 140]]), '가짜눈사람');
+  assert.deepEqual(셈.스타포스, { 번: 2, 메소: 스타포스값(140, 0) + 스타포스값(140, 15), 못센: 0, 성공: 1, 파괴: 0, 주문서: 0 });
+  assert.notEqual(스타포스값(140, 15), 스타포스값(140, 15, true));
 });

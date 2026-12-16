@@ -5,7 +5,7 @@ const 줄 = (date) => `${date}T21:00:00.000+09:00`;
 const 옵션 = (grade) => [{ value: '시험 옵션', grade }];
 
 export function 시험기록(이름, 때 = Date.now()) {
-  const 별 = (i, 날, item, before, after, 결과, 더 = {}) => ({ id: 's' + i, character_name: 이름, date_create: 줄(날), target_item: item, before_starforce_count: before, after_starforce_count: after, item_upgrade_result: 결과, destroy_defence: '파괴 방지 미적용', superior_item_flag: '일반 장비', upgrade_item: '', starforce_event_list: [], ...더 });
+  const 별 = (i, 날, item, before, after, 결과, 더 = {}) => ({ id: 's' + i, character_name: 이름, date_create: 줄(날), target_item: item, before_starforce_count: before, after_starforce_count: after, item_upgrade_result: 결과, destroy_defence: '파괴 방지 미적용', superior_item_flag: '슈페리얼 장비 미해당', upgrade_item: '', starforce_event_list: null, ...더 });
   const 잠 = (i, 날, type, 전, 뒤, 결과) => ({
     id: 'p' + i, character_name: 이름, date_create: 줄(날), potential_type: type, item_upgrade_result: 결과, item_level: 200, target_item: '아케인셰이드 시험 모자',
     ...(type === '잠재능력' ? { potential_option_grade: 뒤, before_potential_option: 옵션(전) } : { additional_potential_option_grade: 뒤, before_additional_potential_option: 옵션(전) }),

@@ -69,6 +69,7 @@ const 카드속 = (c) => [
 const 짧은말 = (c) => (c.목표.첫주레벨 === null ? `세팅 차례 ${c.할것.length}가지 · 환산 ${수(c.목표.환산)}` : `첫 주 ${c.목표.첫주레벨}레벨 · ${c.목표.첫주티어}, 하루 ${c.전제.하루시간.말}`);
 export function 루트카드들(ctx) {
   const 고른 = ctx.루트?.id ?? null;
+  if (!ctx.루트들.length) return [h('p', { text: '루트 카드를 받지 못했어요. 새로 고쳐 주세요.' })];
   return [h('ul', { class: 'items' }, ...ctx.루트들.map((c) => h('li', {},
     접기('card ' + c.id, 세줄(c.이름, 짧은말(c), `영상 · ${c.올린날}`), 카드속(c)),
     !ctx.읽기만 && 단추(c.id === 고른 ? '따르는 중 — 그만하기' : '이 루트로 해 볼래요', () => 루트고름(ctx, c.id === 고른 ? null : c), { class: 'link pickroute', 'data-f': 'route ' + c.id, 'aria-pressed': String(c.id === 고른), 'aria-label': c.id === 고른 ? `${c.이름} 따르는 중, 그만하기` : `${c.이름} 이 루트로 해 볼래요` }))))];

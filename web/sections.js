@@ -12,6 +12,8 @@ import { 영상셈, 결과말 } from '/lib/genesis.js';
 import { 메소말 } from '/lib/history.js';
 import { 장부, 뜻, 잡음, 체크, 결정석합, 다음보스, 주간한도, 컷출처, 초기화출처, 한도출처, 결정석출처, 흔적출처 } from '/lib/boss.js';
 import { 깼나 } from '/lib/climb.js';
+import { 앞뒤 } from '/lib/pace.js';
+import { 가름, 갈래들 } from '/lib/start.js';
 import { 강화기록칸 } from '/history.js';
 import { 해방카드, 해방칸 } from '/genesis.js';
 import { h, s as 그림, 수, 월일, 링크, 출처줄, 단추, 접기, 세줄, 저장, 알림 } from '/view.js';
@@ -45,6 +47,7 @@ export function 할일(ctx) {
       h('p', { id: 'route-gap', text: 루트진도(ctx.루트, ctx.s, 저장.했음(ctx.이름)).줄 }),
       ctx.루트.매일.length ? h('p', { class: 'basis', text: `날마다 · ${ctx.루트.매일.map((x) => x.말).join(' / ')}` }) : null,
       !ctx.읽기만 && 단추('원래 계획으로', () => 루트고름(ctx, null), { 'data-f': 'route-off' })) : null,
+    ...앞뒤칸(ctx),
     모두.length ? h('ol', { class: 'todo' }, ...앞.map(줄)) : h('p', { text: ctx.루트 ? '이 길의 할 것을 다 했어요.' : '지금 차례인 것이 없어요.' }),
     방금 && 단추(`되돌리기: ${방금.말}`, () => { const x = 방금; 표시(ctx, x, false); 방금 = null; ctx.다시(); 알림(`되돌렸어요: ${x.말}`); document.querySelector(`[data-f="done ${CSS.escape(x.id)}"]`)?.focus({ preventScroll: true }); }, { 'data-f': 'undo' }),
     더('todo more', `다음 ${뒤.length}개`, [h('ol', { class: 'todo', start: 4 }, ...뒤.map(줄)), 모두.length > 8 && h('p', { class: 'muted', text: `나머지 ${모두.length - 8}개는 차례가 오면 보여요.` })]),
@@ -52,6 +55,30 @@ export function 할일(ctx) {
     ...보스칸(ctx),
     ...강화칸(ctx),
     ...소식칸(ctx),
+  ];
+}
+
+// 계획보다 며칠 앞 / 뒤인지와 그래서 이번 주에 할 것. 루트를 골랐으면 그 길과, 아니면 13주 계획과 견준다
+function 앞뒤칸(ctx) {
+  if (ctx.읽기만) return [];
+  const r = 앞뒤(ctx.s, ctx.목표id, ctx.루트, 저장.했음(ctx.이름));
+  if (!r) return [];
+  return [h('p', { id: 'pace', text: r.말 }), h('p', { id: 'pace-todo', text: r.할것 }), h('p', { class: 'muted', text: r.근거 })];
+}
+
+// 처음 온 사람 · 돌아온 사람: 지금 받은 레벨로 고르고, 누르면 바꾼다(이 브라우저에만). 갈래마다 첫 주 할 일 다섯
+export function 갈래칸(ctx) {
+  const 자동 = 가름(ctx.s.레벨 === null ? null : { 레벨: ctx.s.레벨 }), 고른 = 저장.갈래(ctx.이름) ?? 자동.갈래, 갈 = 갈래들[고른];
+  const 고름 = (id) => 단추(갈래들[id].이름, () => { 저장.갈래쓰기(ctx.이름, id); ctx.다시(); 알림(`첫 주 할 일을 「${갈래들[id].이름}」 것으로 바꿨어요.`); }, { class: 'link pickroute', 'data-f': 'start ' + id, 'aria-pressed': String(id === 고른) });
+  return [
+    h('h3', { text: '첫 주 할 일' }),
+    h('p', { class: 'pairpick' }, ...Object.keys(갈래들).map(고름)),
+    h('p', { class: 'muted', id: 'start-why', text: `${저장.갈래(ctx.이름) ? '직접 고른 갈래예요.' : 자동.까닭} 가르는 선(260레벨)은 근거 없음 · 아니면 눌러 바꿔요.` }),
+    h('p', { class: 'basis', text: 갈.덧말 }),
+    h('ol', { class: 'steps', id: 'start-list' }, ...갈.할것.map((x) => h('li', {},
+      h('span', { text: x.말 + (x.됨레벨 && ctx.s.레벨 >= x.됨레벨 ? ' · 됨' : '') }),
+      h('span', { class: 'why-line', text: ` — ${x.까닭} ` }),
+      ...x.출처.flatMap((c) => [링크(c), ' '])))),
   ];
 }
 

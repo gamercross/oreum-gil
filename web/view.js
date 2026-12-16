@@ -52,6 +52,9 @@ export const 저장 = {
   보스쓰기: (이름, a) => 내것쓰기('oreum:boss:v1', 이름, a),
   루트: (이름) => { const v = 내것('oreum:route:v1', 이름); return typeof v === 'string' ? v : null; },
   루트쓰기: (이름, id) => 내것쓰기('oreum:route:v1', 이름, id),
+  // 처음 / 돌아옴을 직접 고른 것. 고른 적이 없으면 null(받은 레벨로 고른다)
+  갈래: (이름) => { const v = 내것('oreum:start:v1', 이름); return v === '처음' || v === '돌아옴' ? v : null; },
+  갈래쓰기: (이름, v) => 내것쓰기('oreum:start:v1', 이름, v),
   // 오늘 · 이번 주 체크: { id: 체크한 날(또는 그 주 목요일) }
   되풀이: (이름) => ({ ...(내것('oreum:repeat:v1', 이름) || {}) }),
   되풀이쓰기: (이름, v) => 내것쓰기('oreum:repeat:v1', 이름, v),

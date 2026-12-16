@@ -3,6 +3,7 @@ import * as 셈 from '/lib/next.js';
 import { 시험 } from '/nav.js';
 import { $, 그대로, 저장 } from '/view.js';
 import * as 묶음 from '/sections.js';
+import { 풀이달기 } from '/words.js';
 import { 루트받기, 통계받기 } from '/climb-data.js';
 
 const 지금 = 시험 ? '2026-12-21T12:00' : 셈.한국때(new Date().toISOString());
@@ -22,12 +23,18 @@ function 다시() {
     $('#sec-genesis .sum').textContent = 묶음.해방칸.한줄(루트들);
     채움($('#people'), 묶음.길들());
     채움($('#differ'), 묶음.서로다름());
+    풀이달기($('#rank'), 'rank');
+    풀이달기($('#people'), 'people');
+    풀이달기($('#differ'), 'differ');
+    for (const d of document.querySelectorAll('.wide > .sec')) 풀이달기(d.querySelector('.body'), d.id, d.querySelector('summary').textContent);
   });
 }
 다시();
 루트들 = await 루트받기();
 채움($('#compare'), 묶음.비교표(루트들));
 채움($('#cards'), 묶음.루트카드들({ 루트들, 루트: null, 읽기만: true }));
+풀이달기($('#compare'), 'compare');
+풀이달기($('#cards'), 'cards');
 통계받기().then((t) => { 통계 = t; 다시(); });
 다시();
 if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();

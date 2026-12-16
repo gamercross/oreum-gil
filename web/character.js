@@ -7,6 +7,7 @@ import { 받기, 풀기, 못푼, 깬보스, 루트받기, 통계받기, 비우�
 import { 기록비우기 } from '/history.js';
 import { $, h, s as 그림, 수, 그대로, 저장, 알림 } from '/view.js';
 import * as 묶음 from '/sections.js';
+import { 풀이달기 } from '/words.js';
 import { 낀템비교 } from '/lib/mine.js';
 
 const 이름 = 주소이름(location.pathname);
@@ -76,7 +77,7 @@ function 다시() {
     $('#who-name').textContent = 이름;
 
     채움($('#todo'), [답?.챌린저스 ? h('p', { class: 'basis', text: `${s.레벨}레벨 · ${수(s.점수)}점${답.직업 && 답.직업 !== '히어로' ? ' · 계획은 히어로 기준이에요' : ''}` }) : null, 묶음.할일(ctx)]);
-    채움($('#ways'), 루트들 ? 묶음.루트카드들(ctx) : [h('p', { text: '루트 카드를 받는 중이에요.' })]);
+    채움($('#ways'), [...묶음.갈래칸(ctx), h('h3', { text: '영상 루트' }), ...(루트들 ? 묶음.루트카드들(ctx) : [h('p', { text: '루트 카드를 받는 중이에요.' })])]);
     채움(속('week'), 묶음.일주일(ctx));
     채움(속('gear'), 묶음.템(ctx));
     채움(속('time'), 묶음.시간줄(ctx));
@@ -92,6 +93,11 @@ function 다시() {
     요약('time', `${w.주}주차 · ${w.템}`);
     const 바꿀 = 낀템비교(ctx.목표id, ctx.장비, ctx.심볼)?.다음;
     요약('gear', 바꿀 ? `다음에 바꿀 부위 · ${바꿀.부위}` : '이때 이 템');
+    // 낱말 옆 「?」: 다 그린 다음에 붙인다. 접힌 묶음의 제목에 든 낱말은 펼친 칸 맨 위에
+    풀이달기($('#next'), 'lead', $('#line').textContent);
+    풀이달기($('#todo'), 'todo');
+    풀이달기($('#ways'), 'ways');
+    for (const d of document.querySelectorAll('.wide > .sec')) 풀이달기(d.querySelector('.body'), d.id, d.querySelector('summary').textContent);
   });
 }
 

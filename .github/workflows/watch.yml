@@ -1,0 +1,41 @@
+# 올린 곳이 살아 있는지 세 시간마다 본다. 실패하면 GitHub이 메일로 알린다(계정의 Actions 알림이 켜져 있을 때).
+#   화면 한 번, 이름 없는 조회 한 번뿐이라 넥슨은 부르지 않는다.
+#   이름 없는 조회의 답: 400 = 서버 · 책상 · 키가 있음, 500 = 넥슨 키가 없음, 502 = 책상이 안 됨.
+name: 지켜보기
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: 화면과 서버
+        env:
+          BASE: https://oreum-gil.oreum-gil.workers.dev
+        run: |
+          fail=0
+          check() {
+            what=$1 want=$2 url=$3
+            shift 3
+            body=$(mktemp)
+            got=$(curl -sS -o "$body" -w '%{http_code}' --max-time 20 "$@" "$url") || true
+            if [ "$got" != "$want" ]; then
+              sleep 20
+              got=$(curl -sS -o "$body" -w '%{http_code}' --max-time 20 "$@" "$url") || true
+            fi
+            if [ "$got" = "$want" ]; then
+              echo "됨: $what ($got)"
+            else
+              echo "::error::$what: $want 이어야 하는데 $got $(head -c 200 "$body")"
+              fail=1
+            fi
+          }
+          check '첫 화면' 200 "$BASE/"
+          check '서버와 넥슨 키' 400 "$BASE/api/climb" -H 'sec-fetch-site: same-origin'
+          exit $fail

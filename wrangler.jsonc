@@ -9,6 +9,13 @@
   "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "OreumDesk" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OreumDesk"] }],
-  // 주소에 캐릭터 이름이 실리므로 부름 기록을 남기지 않는다
-  "observability": { "enabled": false }
+  // 고장 기록(Workers Logs). 무료 몫: 하루 0.5GB · 7일 보관, 넘으면 돈이 아니라 그날 기록이 멈춘다.
+  //   주소에 캐릭터 이름이 실리므로 부름마다의 기록(invocation_logs)은 끄고 서버가 적는 줄만 남기며,
+  //   그 줄에 따라붙는 주소의 ? 뒤도 지운다.
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  }
 }

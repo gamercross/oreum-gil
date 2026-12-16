@@ -1,0 +1,33 @@
+# PR마다 문법 검사와 시험을 돌린다. 키도 인터넷 속 넥슨도 쓰지 않는다. 올리기(deploy)는 여기서 하지 않는다.
+#   바깥 액션을 쓰지 않는다: git과 러너에 깔려 있는 Node만 쓴다.
+name: 시험
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: 이 커밋 받기
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Node 22 이상인지
+        run: |
+          node --version
+          node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)'
+      - name: 문법 검사
+        run: git ls-files -z '*.js' '*.mjs' | xargs -0 -n1 node --check
+      - name: 시험
+        run: node --test

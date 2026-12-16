@@ -6,25 +6,99 @@ import path from 'node:path';
 import entry, { OreumDesk } from '../server/cloudflare.js';
 import { build } from '../server/build.mjs';
 
-const 꾸민env = () => {
-  const 간곳 = [];
+const 집 = 'https://x.test';
+const 키 = 'test_key_not_real';
+const 우리 = { 'sec-fetch-site': 'same-origin' };
+const 꾸민env = (덧 = {}) => {
+  const 간곳 = [], 받은 = [];
   return {
     간곳,
-    ASSETS: { fetch: async () => { 간곳.push('화면'); return new Response('', { status: 404 }); } },
-    DESK: { idFromName: (n) => n, get: (id) => ({ fetch: async () => { 간곳.push('책상 ' + id); return new Response('{}'); } }) },
+    받은,
+    NEXON_API_KEY: 키,
+    ASSETS: { fetch: async (req) => { 간곳.push('화면'); return new URL(req.url).pathname === '/' ? new Response('첫 화면') : new Response(null, { status: 404 }); } },
+    DESK: { idFromName: (n) => n, get: (id) => ({ fetch: async (req) => { 간곳.push('책상 ' + id); 받은.push(req); return new Response('{}'); } }) },
+    ...덧,
   };
 };
+// ip마다 문 앞의 손님 한도를 따로 센다
+const 부름 = (env, p, { headers = 우리, method = 'GET', ip = '198.51.100.1' } = {}) =>
+  entry.fetch(new Request(집 + p, { method, headers: { 'cf-connecting-ip': ip, ...headers } }), env);
+const 오류 = async (res) => [res.status, (await res.json()).오류];
 
-test('올린 곳: /api/climb만 책상 하나로 가고, 넥슨 길처럼 생긴 주소는 화면 파일 쪽(없으면 404)', async () => {
+test('올린 곳: 맞는 부름만 책상으로 간다. 이름이 빈 부름은 지켜보기용으로 보낸다', async () => {
   const env = 꾸민env();
-  for (const p of ['/api/climb?name=a', '/api/climb', '/maplestory/v1/id?character_name=a', '/api/maplestory/v1/id', '/api/climb/x']) await entry.fetch(new Request('https://x.test' + p), env);
-  assert.deepEqual(env.간곳, ['책상 one', '책상 one', '화면', '화면', '화면']);
+  await 부름(env, '/api/climb?name=abc');
+  await 부름(env, '/api/climb');
+  assert.deepEqual(env.간곳, ['책상 one', '책상 one']);
 });
 
-test('올린 곳: 책상은 env의 비밀 값을 서버에 넘긴다(없으면 설정 문제)', async () => {
-  const desk = new OreumDesk(null, {});
-  const res = await desk.fetch(new Request('https://x.test/api/climb?name=abc', { headers: { 'sec-fetch-site': 'same-origin' } }));
-  assert.equal((await res.json()).오류, '설정');
+test('올린 곳: 엉뚱한 길 · 방법 · 남의 화면 · 이상한 이름은 책상에 보내기 전에 우리 말로 거른다', async () => {
+  const env = 꾸민env();
+  for (const p of ['/api/maplestory/v1/id', '/api/climb/x', '/api/']) assert.deepEqual(await 오류(await 부름(env, p)), [404, '없는길'], p);
+  const post = await 부름(env, '/api/climb?name=abc', { method: 'POST' });
+  assert.equal(post.headers.get('allow'), 'GET');
+  assert.deepEqual(await 오류(post), [405, '방법']);
+  assert.deepEqual(await 오류(await 부름(env, '/api/climb?name=abc', { headers: {} })), [403, '우리화면아님']);
+  for (const n of ['a'.repeat(13), '<script>', '눈 사람', '../etc']) assert.deepEqual(await 오류(await 부름(env, '/api/climb?name=' + encodeURIComponent(n))), [400, '이름꼴'], n);
+  assert.deepEqual(env.간곳, []);
+});
+
+test('올린 곳: /api 밖의 없는 주소는 빈 404가 아니라 우리 말 404, 있는 화면 파일은 그대로', async () => {
+  const env = 꾸민env();
+  assert.equal(await (await 부름(env, '/')).text(), '첫 화면');
+  const res = await 부름(env, '/maplestory/v1/id?character_name=a');
+  assert.equal(res.status, 404);
+  assert.equal((await res.json()).말, '없는 주소예요.');
+  assert.deepEqual(env.간곳, ['화면', '화면']);
+});
+
+test('올린 곳: 너무 잦은 부름은 책상에 보내지 않는다', async () => {
+  const env = 꾸민env(), ip = '198.51.100.20';
+  for (let i = 0; i < 20; i++) assert.equal((await 부름(env, '/api/climb?name=abc', { ip })).status, 200);
+  const res = await 부름(env, '/api/climb?name=abc', { ip });
+  assert.ok(Number(res.headers.get('retry-after')) >= 1);
+  assert.deepEqual(await 오류(res), [429, '너무많이']);
+  assert.equal(env.간곳.length, 20);
+});
+
+test('올린 곳: 손님 주소는 가려지는 머리글로만 책상에 넘기고, 꾸며 보낸 값은 버린다', async () => {
+  const env = 꾸민env();
+  await 부름(env, '/api/climb?name=abc', { ip: '198.51.100.30', headers: { ...우리, 'x-visitor-key': 'forged' } });
+  const [넘김] = env.받은;
+  assert.equal(넘김.headers.get('cf-connecting-ip'), null);
+  assert.equal(넘김.headers.get('x-visitor-key'), '198.51.100.30');
+});
+
+test('올린 곳: 책상은 넘겨받은 손님 주소로 한도를 센다', async () => {
+  const desk = new OreumDesk(null, { NEXON_API_KEY: 키, CLIENT_PER_MIN: '1' });
+  const 책상부름 = (손님) => desk.fetch(new Request(집 + '/api/climb', { headers: { ...우리, 'x-visitor-key': 손님 } }));
+  assert.equal((await 책상부름('a')).status, 400);
+  assert.equal((await 책상부름('a')).status, 429);
+  assert.equal((await 책상부름('b')).status, 400);
+});
+
+test('올린 곳: 키가 없으면 책상까지 가서 우리 말 설정 오류를 내고 기록을 남긴다', async (t) => {
+  const 찍힌 = [];
+  t.mock.method(console, 'warn', (m) => 찍힌.push(String(m)));
+  const env = 꾸민env({ NEXON_API_KEY: undefined });
+  env.DESK = { idFromName: (n) => n, get: () => new OreumDesk(null, {}) };
+  for (const p of ['/api/climb?name=abc', '/api/climb', '/api/climb?name=' + encodeURIComponent('눈 사람')]) {
+    const res = await 부름(env, p, { ip: '198.51.100.40' });
+    assert.equal(res.status, 500, p);
+    assert.deepEqual(await res.json(), { 오류: '설정', 말: '서버 설정에 문제가 있어요. 고치고 있어요.' });
+  }
+  assert.equal(찍힌.length, 3);
+  assert.match(찍힌[0], /NEXON_API_KEY가 없다/);
+  assert.equal(/abc|198\.51|눈 사람/.test(찍힌.join('\n')), false);
+});
+
+test('올린 곳: 책상이 무너져도 Cloudflare 오류 쪽이 아니라 우리 JSON으로 답한다', async (t) => {
+  const 찍힌 = [];
+  t.mock.method(console, 'error', (m) => 찍힌.push(String(m)));
+  const env = 꾸민env({ DESK: { idFromName: (n) => n, get: () => ({ fetch: async () => { throw new TypeError('속 사정 name=abc'); } }) } });
+  const res = await 부름(env, '/api/climb?name=abc', { ip: '198.51.100.50' });
+  assert.deepEqual(await 오류(res), [502, '고장']);
+  assert.deepEqual(찍힌, ['들머리 오류 TypeError']);
 });
 
 test('올릴 파일: web/ 바로 아래와 lib/*.js, 머리글 파일뿐이다', () => {

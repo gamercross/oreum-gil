@@ -400,3 +400,9 @@ for (const 지금 of ['2026-12-27T10:00:58.500+09:00', '2026-12-27T23:59:58.500+
     assert.ok(Number(res.headers.get('retry-after')) >= 57);
   });
 }
+
+test('모두의 하루 몫이 끝나면 기록에 남긴다(지켜보는 사람이 알 수 있게)', async () => {
+  const { 부르기, logs } = 차림({ env: { DAILY_BUDGET: '0' } });
+  assert.equal((await 부르기('가짜눈사람')).status, 503);
+  assert.match(logs.join('\n'), /하루 몫 끝/);
+});

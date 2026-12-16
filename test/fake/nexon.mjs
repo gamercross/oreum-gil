@@ -40,6 +40,12 @@ export function makeFakeNexon({ characters = loadCharacters(), key = FAKE_KEY, t
       // 공지 · 패치 · 이벤트는 캐릭터와 상관없다
       const 소식 = url.pathname.match(/^\/maplestory\/v1\/(notice|notice-update|notice-event)$/);
       if (소식) return json(200, fixture(소식[1]));
+      // 랭킹: test/fixtures의 줄을 월드 이름을 붙여 준다. 랭커는 식별자와 장비만 있다
+      if (url.pathname === '/maplestory/v1/ranking/overall') {
+        return json(200, { ranking: fixture('ranking-overall').ranking.map((x) => ({ ...x, date: p.date, world_name: p.world_name, character_name: x.character_name + (p.world_name.slice(4) || '1') })) });
+      }
+      if (url.pathname === '/maplestory/v1/id' && p.character_name.startsWith('가짜랭커')) return json(200, { ocid: 'rank-' + p.character_name });
+      if (url.pathname.endsWith('/item-equipment') && p.ocid?.startsWith('rank-')) return json(200, fixture('item-equipment'));
       if (url.pathname === '/maplestory/v1/id') {
         return characters[p.character_name] ? json(200, { ocid: ocidOf(p.character_name) }) : nexonError(400, 'OPENAPI00003');
       }

@@ -1,0 +1,88 @@
+{
+ "ranking": [
+  {
+   "date": "2026-12-26",
+   "ranking": 1,
+   "character_name": "가짜랭커A",
+   "world_name": "챌린저스",
+   "class_name": "전사",
+   "sub_class_name": "히어로",
+   "character_level": 278,
+   "character_exp": 1000000,
+   "character_popularity": 0,
+   "character_guildname": null
+  },
+  {
+   "date": "2026-12-26",
+   "ranking": 2,
+   "character_name": "가짜랭커B",
+   "world_name": "챌린저스",
+   "class_name": "전사",
+   "sub_class_name": "히어로",
+   "character_level": 277,
+   "character_exp": 999999,
+   "character_popularity": 0,
+   "character_guildname": null
+  },
+  {
+   "date": "2026-12-26",
+   "ranking": 3,
+   "character_name": "가짜랭커C",
+   "world_name": "챌린저스",
+   "class_name": "전사",
+   "sub_class_name": "히어로",
+   "character_level": 276,
+   "character_exp": 999998,
+   "character_popularity": 0,
+   "character_guildname": null
+  },
+  {
+   "date": "2026-12-26",
+   "ranking": 4,
+   "character_name": "가짜랭커D",
+   "world_name": "챌린저스",
+   "class_name": "전사",
+   "sub_class_name": "히어로",
+   "character_level": 275,
+   "character_exp": 999997,
+   "character_popularity": 0,
+   "character_guildname": null
+  },
+  {
+   "date": "2026-12-26",
+   "ranking": 5,
+   "character_name": "가짜랭커E",
+   "world_name": "챌린저스",
+   "class_name": "전사",
+   "sub_class_name": "히어로",
+   "character_level": 274,
+   "character_exp": 999996,
+   "character_popularity": 0,
+   "character_guildname": null
+  },
+  {
+   "date": "2026-12-26",
+   "ranking": 6,
+   "character_name": "가짜랭커F",
+   "world_name": "챌린저스",
+   "class_name": "전사",
+   "sub_class_name": "히어로",
+   "character_level": 273,
+   "character_exp": 999995,
+   "character_popularity": 0,
+   "character_guildname": null
+  },
+  {
+   "date": "2026-12-26",
+   "ranking": 7,
+   "character_name": "가짜랭커G",
+   "world_name": "챌린저스",
+   "class_name": "전사",
+   "sub_class_name": "히어로",
+   "character_level": 272,
+   "character_exp": 999994,
+   "character_popularity": 0,
+   "character_guildname": null
+  }
+ ]
+}

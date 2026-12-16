@@ -200,3 +200,20 @@ test('낄 템: 지금 낀 것과 목표가 나란히, 맨 위에 다음에 바�
   // 장비가 없으면(길 쪽 · 못 받음) 목표만
   assert.doesNotMatch(화면(묶음.템(맥락())).textContent, /지금 ·|다음에 바꿀/);
 });
+
+// ── 랭킹 통계 ──
+const 통계 = await (await createApp().fetch(new Request('https://x.test/api/stats?demo=1', { headers: { 'sec-fetch-site': 'same-origin' } }), {})).json();
+
+test('랭킹 상위와 유튜버 루트가 주차마다 나란히, 낄 템 줄에는 맞춘 사람 수', () => {
+  창고.clear();
+  const 표 = 화면(묶음.랭킹칸({ 통계, 루트들, 내: { 주: 1, 레벨: 272 } }));
+  assert.deepEqual(표.모두((e) => e.tag === 'th' && e.attrs.scope === 'col').map((e) => e.textContent), ['주차', '랭킹 상위 중앙값', '범위', '나', '지명 · 그랜드마스터', '지명 · 챌린저']);
+  assert.match(표.textContent, /1주차 .*레벨 \(20명\) .*272레벨 274레벨 276레벨/);
+  assert.match(표.textContent, /티어가 없어/);
+  assert.doesNotMatch(표.textContent, /랭커/);
+  assert.match(화면(묶음.템({ ...더맥락(), 통계 })).textContent, /랭킹 상위 20명 가운데 \d+명이 맞음/);
+  assert.doesNotMatch(화면(묶음.템(더맥락())).textContent, /랭킹 상위/);
+  assert.match(화면(묶음.랭킹칸({})).textContent, /받는 중/);
+  assert.match(화면(묶음.랭킹칸({ 통계: null })).textContent, /받지 못했어요/);
+  assert.match(화면(묶음.랭킹칸({ 통계: { 없음: true, 말: '시즌 첫 랭킹은 내일부터' } })).textContent, /내일부터/);
+});

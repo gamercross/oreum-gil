@@ -6,6 +6,7 @@ import { 주소, 공식, 목표, 목표들, 사람들, 다른곳, 낄템, 메소
 import { 환산, 올리면 } from '/lib/spec.js';
 import { 근거, 때말, 루트할것, 루트진도, 루트비교 } from '/lib/routes.js';
 import { 낀템비교, 다음강화, 새소식 } from '/lib/mine.js';
+import { 루트주레벨 } from '/lib/stats.js';
 import { h, s as 그림, 수, 월일, 링크, 출처줄, 단추, 접기, 세줄, 저장, 알림 } from '/view.js';
 
 const 출처말 = (a) => a.map((x) => x.말).join(' · ');
@@ -102,6 +103,29 @@ export function 비교표(카드들) {
     h('tbody', {}, ...루트비교(카드들).map((r) => h('tr', {}, h('th', { scope: 'row' }, h('span', { text: r.항목 }), h('span', { class: 'muted', text: r.같음 ? ' 같음' : ' 다름' })), ...r.값.map((v) => h('td', { text: v })))))))];
 }
 
+// ── 랭킹 상위와 유튜버 루트를 나란히 ──
+//   ctx = { 통계(받기 전 undefined, 못 받으면 null), 루트들, 내: { 주, 레벨 } | 없음 }
+export function 랭킹칸(ctx) {
+  const t = ctx.통계;
+  if (t === undefined) return [h('p', { text: '랭킹 통계를 받는 중이에요. 그날 처음이면 10초쯤 걸려요.' })];
+  if (!t || t.없음 || !t.주.length) return [h('p', { text: t?.말 ?? '랭킹 통계를 받지 못했어요.' })];
+  const 루트들 = (ctx.루트들 || []).filter((c) => t.주.some((w) => 루트주레벨(c, w.주) !== null));
+  const 칸들 = t.장비 ? Object.entries(t.장비.칸) : [];
+  return [
+    h('p', { class: 'muted', text: `챌린저스 월드 레벨 랭킹 위쪽 ${t.직업} ${t.표본}명 · ${월일(t.기준일)} 랭킹. 랭킹에는 티어가 없어 그랜드마스터 · 챌린저 달성자를 가려낸 것은 아니에요.` }),
+    h('div', { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': '주차별 레벨' }, h('table', { id: 'rank-weeks' },
+      h('thead', {}, h('tr', {}, ...['주차', '랭킹 상위 중앙값', '범위', ...(ctx.내 ? ['나'] : []), ...루트들.map((c) => c.이름)].map((말) => h('th', { scope: 'col', text: 말 })))),
+      h('tbody', {}, ...t.주.map((w) => h('tr', {}, h('th', { scope: 'row', text: `${w.주}주차` }),
+        h('td', { text: `${w.중앙}레벨 (${w.사람}명)` }), h('td', { text: `${w.최저} ~ ${w.최고}` }),
+        ctx.내 ? h('td', { text: ctx.내.주 === w.주 && ctx.내.레벨 ? `${ctx.내.레벨}레벨` : '—' }) : null,
+        ...루트들.map((c) => { const v = 루트주레벨(c, w.주); return h('td', { text: v === null ? '—' : `${v}레벨` }); })))))),
+    칸들.length ? h('h3', { text: `지금 많이 낀 것 (${t.장비.사람}명 가운데)` }) : null,
+    칸들.length ? h('ul', { class: 'items', id: 'rank-items' }, ...칸들.map(([칸, 목록]) => h('li', {}, h('p', { class: 'what', text: 칸 }), h('p', { class: 'why-line', text: 목록.map(([이름, n]) => `${이름} ${n}명`).join(' · ') })))) : null,
+    t.덜 ? h('p', { class: 'muted', text: '오늘 몫 안에서 다 받지 못해 일부만 보여요.' }) : null,
+    h('p', { class: 'muted', text: '남의 캐릭터 이름은 보여 주지도 남기지도 않아요.' }),
+  ];
+}
+
 // ── 사람마다 과정 ──
 const 사람줄 = (p) => h('li', {}, 접기('who ' + p.누구, 세줄(p.누구, p.결과, p.출처.말), [
   h('p', { text: p.이해 }),
@@ -164,9 +188,11 @@ export function 시간줄(ctx) {
 //   장비를 받아 왔으면 지금 낀 것과 목표를 나란히 놓고, 다음에 바꿀 부위 하나를 맨 위에 적는다
 export function 템(ctx) {
   const 견 = 낀템비교(ctx.목표id, ctx.장비, ctx.심볼), a = 견 ? 견.줄 : 낄템[ctx.목표id];
+  // 랭킹 위쪽에서 이 부위를 맞춘 사람 수
+  const 랭 = ctx.통계?.장비, 랭줄 = (x) => (랭 && x.부위 in 랭.부위[ctx.목표id] ? h('span', { class: 'why-line rank', text: `랭킹 상위 ${랭.사람}명 가운데 ${랭.부위[ctx.목표id][x.부위]}명이 맞음` }) : null);
   const 줄 = (x) => h('li', {}, 접기(`gear ${ctx.목표id} ${x.부위}`, 견
-    ? [h('span', { class: 'what', text: x.부위 + (x.됨 ? ' · 맞음' : '') }), h('span', { class: 'why-line now', text: `지금 · ${x.지금}` }), h('span', { class: 'why-line goal', text: `목표 · ${x.템}` }), h('span', { class: 'from', text: `${x.때} · ${출처말(x.출처)}` })]
-    : 세줄(`${x.부위} · ${x.템}`, x.때, 출처말(x.출처)), [h('p', { text: x.까닭 }), 출처줄(x.출처)]));
+    ? [h('span', { class: 'what', text: x.부위 + (x.됨 ? ' · 맞음' : '') }), h('span', { class: 'why-line now', text: `지금 · ${x.지금}` }), h('span', { class: 'why-line goal', text: `목표 · ${x.템}` }), 랭줄(x), h('span', { class: 'from', text: `${x.때} · ${출처말(x.출처)}` })]
+    : [...세줄(`${x.부위} · ${x.템}`, x.때, 출처말(x.출처)), 랭줄(x)], [h('p', { text: x.까닭 }), 출처줄(x.출처)]));
   return [
     견 ? h('p', { class: 'big', id: 'gear-next', text: 견.다음 ? `다음에 바꿀 부위 · ${견.다음.부위} → ${견.다음.템}` : '값으로 볼 수 있는 부위는 다 맞췄어요.' }) : null,
     견 ? h('p', { class: 'muted', text: '장비 이름 · 별 · 잠재 등급으로 가린 것이라 틀릴 수 있어요.' }) : null,

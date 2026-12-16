@@ -3,7 +3,7 @@ import { 이름들_읽기, 이름들_쓰기, 이름_더하기, 이름_빼기, �
 import * as 셈 from '/lib/next.js';
 import { 시험 } from '/nav.js';
 import { 산 } from '/mountain.js';
-import { 받기, 풀기, 못푼, 깬보스, 루트받기 } from '/climb-data.js';
+import { 받기, 풀기, 못푼, 깬보스, 루트받기, 통계받기 } from '/climb-data.js';
 import { $, h, s as 그림, 수, 그대로, 저장 } from '/view.js';
 import * as 묶음 from '/sections.js';
 import { 낀템비교 } from '/lib/mine.js';
@@ -12,6 +12,7 @@ const 이름 = 주소이름(location.pathname);
 const 받은 = new Map(); // 이름 → { 답 } | { 오류 } | null(받는 중)
 let 고른 = 이름;
 let 루트들 = null; // 받기 전에는 null
+let 통계; // 랭킹 통계. 받기 전 undefined, 못 받으면 null
 const 까닭말 = { 꼴: '이름은 한글 · 영문 · 숫자로 12자까지예요.', 있음: '이미 이 산에 있는 이름이에요.', 꽉참: '여섯 명까지 같이 볼 수 있어요.' };
 
 const 그리기 = 산($('#peak'), (n) => { 고른 = n; 다시(); });
@@ -50,7 +51,7 @@ function 다시() {
     if (!r) return;
 
     const s = 셈.상태(답, 답 ? 깬보스(이름) : []), ctx = { 이름, s, 목표id: 저장.목표(), 읽기만: false, 다시, 루트들: 루트들 ?? [], 루트: 루트들?.find((c) => c.id === 저장.루트(이름)) ?? null,
-      직업: 답?.직업 ?? null, 장비: 답?.장비 ?? null, 심볼: 답?.심볼 ?? null, 헥사: 답?.헥사 ?? null, 소식: 답?.소식 ?? null, 오늘: 답 ? 셈.한국때(답.받은때).slice(0, 10) : null };
+      직업: 답?.직업 ?? null, 장비: 답?.장비 ?? null, 심볼: 답?.심볼 ?? null, 헥사: 답?.헥사 ?? null, 소식: 답?.소식 ?? null, 오늘: 답 ? 셈.한국때(답.받은때).slice(0, 10) : null, 통계 };
     if (없는) {
       $('#line').textContent = `「${이름}」 캐릭터를 보여 드릴 수 없어요.`;
       $('#next').textContent = r.오류;
@@ -80,6 +81,9 @@ function 다시() {
     채움(속('hw'), 묶음.환산칸(ctx, 답?.능력치 ?? null));
     채움(속('goods'), 묶음.재화칸(ctx));
     채움(속('grow'), 묶음.성장그림(ctx, 답?.길 ?? []));
+    채움(속('rank'), 묶음.랭킹칸({ 통계, 루트들: 루트들 ?? [], 내: { 주: 셈.주차(s.지금.slice(0, 10)), 레벨: s.레벨 } }));
+    const 끝주 = 통계?.주?.at(-1);
+    요약('rank', 끝주 ? `${끝주.주}주차 랭킹 상위 중앙값 ${끝주.중앙}레벨` : '실제로 앞선 사람들의 레벨 · 장비');
     const w = 셈.시간줄(ctx.목표id)[셈.주차(s.지금.slice(0, 10)) - 1];
     요약('time', `${w.주}주차 · ${w.템}`);
     const 바꿀 = 낀템비교(ctx.목표id, ctx.장비, ctx.심볼)?.다음;
@@ -106,6 +110,7 @@ if (!이름) {
   addEventListener('hashchange', 불러오기);
   불러오기();
   루트받기().then((a) => { 루트들 = a; 다시(); });
+  통계받기().then((t) => { 통계 = t; 다시(); });
 }
 
 const 칸 = $('#name'), 말 = $('#say');

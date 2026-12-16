@@ -1,0 +1,356 @@
+<!doctype html>
+<!-- 오름길 화면 원칙의 그림 한 장. 「이름을 넣은 뒤의 첫 화면」을 지어낸 캐릭터(가짜눈사람)로 그렸다.
+     진짜 화면(web/)이 아니고 올라가지 않는다. 색 · 글꼴 · 산은 web/style.css · web/app.js의 것을 그대로 옮겼다.
+     서버를 부르지 않는다. 「했어요」와 목표는 이 쪽을 다시 열면 처음으로 돌아간다. -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>오름길 — 화면 원칙 목업 (이름을 넣은 뒤의 첫 화면)</title>
+  <style>
+    @font-face { font-family: "오름 글"; font-weight: 300; src: local("SB AggroOTF Light"), local("SB 어그로OTF Light"); }
+    @font-face { font-family: "오름 글"; font-weight: 700; src: local("SB AggroOTF Bold"), local("SB 어그로OTF Bold"); }
+
+    :root {
+      color-scheme: light;
+      --bg: #e3d5cf; --ink: #232b47; --muted: #4d5270; --action: #232b47; --action2: #303a61; --action3: #3b4673; --action-ink: #edf0f5; --hint: #c5cad8;
+      --lit: #f8f2ec; --mid: #ece2dc; --shade: #c9d2de; --deep: #aab6c9; --far: #d4c2c3; --rock: #8c97ab; --pine: #55706b; --sun: #f1ddb4; --flag: #b0463e;
+      --c0: #2f4a7a;
+      --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+      --step-head: 1.375rem;
+      --side: clamp(20px, 2.5vw, 32px);
+      --face: "오름 글", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+      --out: cubic-bezier(.16, 1, .3, 1);
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body { position: relative; margin: 0; min-height: 100svh; display: flex; flex-direction: column; color: var(--ink); font: 400 1rem/1.5 var(--face); word-break: keep-all; overflow-x: clip; }
+    ::selection { background: var(--ink); color: var(--lit); }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    button, input { font: inherit; color: inherit; border: 0; border-radius: 0; background: none; }
+    button { cursor: pointer; }
+    a { color: inherit; text-underline-offset: .3em; }
+    h1, h2, h3, p, ol, ul { margin: 0; }
+    ol, ul { list-style: none; padding: 0; }
+
+    /* 누르면 펼치는 것은 모두 같은 꼴: 밑줄 그은 글. 상자 · 화살표 · 칩을 쓰지 않는다 */
+    .link, summary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; font-weight: 700; text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 2px; transition: color .15s var(--out); }
+    .link:hover, summary:hover { color: var(--muted); }
+    summary { width: fit-content; cursor: pointer; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+
+    .top { position: absolute; inset: 0 0 auto 0; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; padding: calc(var(--side) - 10px) var(--side) 0; }
+    .top .link, .top summary { font-weight: 400; }
+    .sheet { position: absolute; left: var(--side); top: 100%; width: min(25rem, calc(100vw - 2 * var(--side))); padding: 1rem 1.25rem .5rem; background: var(--lit); text-align: left; }
+    .sheet p + p { margin-top: .5rem; }
+
+    /* 가운데 물건 하나(산), 왼쪽은 이 사람 것, 오른쪽은 남들 말. 폰에서는 산 → 이름 → 이 사람 것 → 남들 말 차례로 선다 */
+    main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 30vw) minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) auto auto auto;
+      grid-template-areas: "todo peak says" "name name name" "row row row" "who who who"; column-gap: clamp(24px, 3.5vw, 64px); padding: clamp(16px, 3svh, 32px) var(--side) clamp(12px, 2svh, 24px); text-align: center; }
+    .peakbox { grid-area: 1 / 1 / 2 / -1; position: relative; }
+    #peak { position: absolute; inset: 0; width: 100%; height: 100%; }
+    h1 { grid-area: name; display: flex; justify-content: space-between; width: min(72%, 58rem); margin: clamp(12px, 2.2svh, 28px) auto 0; font: 700 clamp(2rem, 4.8vw, 4rem)/1 var(--face); }
+    h1 span { display: block; transform: scaleX(1.6); }
+
+    .row { grid-area: row; display: flex; justify-content: center; align-items: center; gap: clamp(20px, 3.75vw, 48px); margin-top: clamp(16px, 2.8svh, 32px); }
+    .spec { flex: 1 1 0; font-weight: 700; font-variant-numeric: tabular-nums; text-wrap: balance; }
+    #now { text-align: right; } #when { text-align: left; }
+    form { flex: none; display: flex; width: min(22rem, 100%); background: var(--action); color: var(--action-ink); }
+    form input { flex: 1 1 0; min-width: 0; min-height: 3.25rem; padding: 0 1.1rem; caret-color: var(--sun); }
+    form input::placeholder { color: var(--hint); opacity: 1; }
+    form input:focus-visible { outline: none; }
+    form:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+    form button { flex: none; padding: 0 1.2rem; font-weight: 700; background: var(--action2); transition: background-color .15s var(--out); }
+    form button:hover { background: var(--action3); }
+    form button:focus-visible { outline-color: var(--action-ink); outline-offset: -5px; }
+
+    #who { grid-area: who; display: flex; justify-content: center; margin-top: clamp(4px, 1svh, 12px); }
+    #who li { display: flex; align-items: center; gap: .45rem; min-height: 2.75rem; font-weight: 700; }
+    #who .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c0); }
+
+    .side { position: relative; align-self: start; width: 100%; max-width: 25rem; margin-top: clamp(48px, 9svh, 96px); text-align: left; }
+    .todo { grid-area: todo; justify-self: end; }
+    .says { grid-area: says; justify-self: start; }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .side h2 { font: 700 var(--step-head)/1.3 var(--face); }
+    .basis { color: var(--muted); }
+    .basis .link { display: inline; min-height: 0; color: var(--ink); white-space: nowrap; }
+    .side li { margin-top: .75rem; }
+    .side h3 { font: 700 1rem/1.5 var(--face); }
+    .src { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; color: var(--muted); font-size: var(--step-small); }
+    .src .link { margin-left: auto; min-height: 2.25rem; color: var(--ink); font-size: 1rem; }
+    .says .src { margin-top: .15rem; }
+    .fold ul { padding-bottom: .5rem; }
+    .fold li { margin-top: .4rem; }
+    .toggle { display: none; }
+
+    /* 산 */
+    #peak .path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    #peak .path.todo { stroke-dasharray: 0 7; }
+    #peak .stop { fill: var(--lit); stroke: var(--ink); stroke-width: 2.5; }
+    #peak .stop.done { fill: var(--ink); }
+    #peak .stop.goal { fill: var(--flag); }
+    #peak .pin { fill: var(--c0); stroke: var(--lit); stroke-width: 3.5; transform-box: fill-box; transform-origin: center; animation: land .8s var(--out) .55s both; }
+    #peak .path.draw { stroke-dasharray: 1; animation: draw .9s var(--out) .55s both; }
+    #peak .rise { animation: rise .9s var(--out) both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+    @keyframes draw { from { stroke-dashoffset: 1; } }
+    @keyframes land { from, 35% { opacity: 0; transform: translateY(-10px); } }
+    #peak .pole { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+
+    footer { padding: 0 var(--side) calc(var(--side) - 12px); text-align: center; font-size: var(--step-small); }
+    footer p { text-wrap: balance; }
+    footer .en { white-space: nowrap; }
+    footer .en::before { content: "· "; }
+    footer .links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 1.5rem; }
+    footer .links > a, footer summary { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 400; text-decoration-thickness: 1px; }
+    footer details[open] { flex-basis: 100%; order: -1; }
+    footer details[open] summary { margin: 0 auto; }
+    footer details ul { padding-bottom: .5rem; }
+    footer details li { margin-top: .25rem; text-wrap: balance; }
+
+    /* 좁은 화면: 산 → 이름 → 이 사람 것 → 남들 말 차례로 한 줄로 선다 */
+    @media (max-width: 1099px) {
+      .top { position: static; padding-bottom: 0; }
+      main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(clamp(150px, 24svh, 240px), 1fr) repeat(5, auto);
+        grid-template-areas: "peak" "name" "row" "who" "todo" "says"; padding-top: 0; }
+      .peakbox { grid-area: peak; }
+      .side { justify-self: center; max-width: 34rem; margin-top: 0; }
+    }
+    /* 좁거나 낮아서 한 화면에 다 못 들어가면: 할 것 하나만 보이고 나머지는 접힌다 */
+    @media (max-width: 1099px), (max-height: 819px) {
+      .head { min-height: 2.75rem; }
+      .toggle { display: inline-flex; flex: none; }
+      .src .link { min-height: 2.75rem; }
+      #todo li:nth-child(n+2), .todo .fold, .says .body { display: none; }
+      #todo.open li:nth-child(n+2), .todo:has(#todo.open) .fold, .says .body.open { display: block; }
+      .side li:first-child { margin-top: .25rem; }
+    }
+    @media (max-width: 719px) {
+      h1 { width: calc(100% - 40px); margin-top: 8px; }
+      h1 span { transform: scaleX(1.45); }
+      .row { flex-direction: column; gap: 6px; margin-top: 12px; }
+      .spec { flex: none; }
+      #now, #when { text-align: center; }
+      form { width: 100%; }
+      #who { margin-top: 0; }
+      footer .en { display: block; }
+      footer .en::before { content: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <details class="why">
+      <summary>왜 만들었나</summary>
+      <div class="sheet">
+        <p>계산기와 통계표는 많은데, 내가 시즌 어디쯤인지 한 장으로 보여 주는 곳은 못 찾았어요.</p>
+        <p>그래서 산 하나에 길만 그리고, 모르는 값은 모른다고 써요.</p>
+        <p>받아 온 말에는 출처를 붙이고, 공식과 다르면 공식을 따라요.</p>
+        <p><a class="link" href="https://github.com/gamercross/oreum-gil/tree/main/%EA%B3%BC%EC%A0%95">만든 과정 여섯 장</a></p>
+      </div>
+    </details>
+    <button class="link" id="copy" type="button">주소 복사</button>
+  </header>
+
+  <main>
+    <div class="peakbox">
+      <svg id="peak" viewBox="0 0 400 500" role="img" aria-labelledby="peak-say"><title id="peak-say">가짜눈사람: 실버 · 11,200점. 다음 목표 골드</title>
+      <circle cx="322" cy="108" r="25" fill="var(--sun)"/>
+      <polygon points="8,446 58,330 92,282 124,318 150,290 200,440" fill="var(--far)"/>
+      <polygon points="250,440 296,300 334,252 362,300 396,446" fill="var(--far)"/>
+      <polygon points="205,64 224,150 214,214 236,318 224,440 380,440 340,350 316,300 288,226 262,190 240,120" fill="var(--shade)"/>
+      <polygon points="236,318 224,440 380,440 340,350 300,334" fill="var(--deep)"/>
+      <polygon points="205,64 168,128 140,150 112,214 84,250 58,330 24,440 224,440 236,318 214,214 224,150" fill="var(--lit)"/>
+      <polygon points="112,214 84,250 58,330 24,440 112,440 128,334 146,262" fill="var(--mid)"/>
+      <polygon points="262,190 288,226 268,238" fill="var(--rock)"/>
+      <polygon points="300,334 340,350 316,374" fill="var(--rock)"/>
+      <polygon points="140,150 112,214 134,204" fill="var(--rock)"/>
+      <polygon points="44,412 55,434 33,434" fill="var(--pine)"/>
+      <polygon points="44,424 58,446 30,446" fill="var(--pine)"/>
+      <polygon points="72,428.2 79.7,443.6 64.3,443.6" fill="var(--pine)"/>
+      <polygon points="72,436.6 81.8,452 62.2,452" fill="var(--pine)"/>
+      <polygon points="338,410.3 349.6,433.4 326.5,433.4" fill="var(--pine)"/>
+      <polygon points="338,422.9 352.7,446 323.3,446" fill="var(--pine)"/>
+      <polygon points="366,426.5 374.3,443 357.8,443" fill="var(--pine)"/>
+      <polygon points="366,435.5 376.5,452 355.5,452" fill="var(--pine)"/>
+      <polygon points="306,431.6 312.6,444.8 299.4,444.8" fill="var(--pine)"/>
+      <polygon points="306,438.8 314.4,452 297.6,452" fill="var(--pine)"/>
+      <path d="M6 450C60 428 140 424 200 426S350 430 394 448C360 474 280 488 200 488S50 476 6 450Z" fill="var(--lit)"/>
+      <polyline class="path todo" points="92,440 164,410 104,372 182,340 124,302 196,266 152,226 205,192 180,152 208,120 205,72"/>
+      <polyline class="path draw" pathLength="1" points="92,440 164,410 108.1,374.6"/>
+      <circle class="stop done" cx="92" cy="440" r="4.5"/>
+      <circle class="stop done" cx="151.4" cy="415.3" r="4.5"/>
+      <circle class="stop done" cx="121.2" cy="382.9" r="4.5"/>
+      <circle class="stop goal" cx="144.7" cy="355.3" r="4.5"/>
+      <circle class="stop" cx="161.9" cy="326.8" r="4.5"/>
+      <circle class="stop" cx="141" cy="293.5" r="4.5"/>
+      <circle class="stop" cx="193.9" cy="264.1" r="4.5"/>
+      <circle class="stop" cx="158.5" cy="221.8" r="4.5"/>
+      <circle class="stop" cx="200.2" cy="184.3" r="4.5"/>
+      <circle class="stop" cx="197.3" cy="132.2" r="4.5"/>
+      <path class="pole" d="M205 72v-36"/>
+      <path d="M206.5 36l24 8l-24 9Z" fill="var(--flag)"/>
+      <circle class="pin" cx="108.1" cy="374.6" r="10"/>
+      </svg>
+    </div>
+
+    <h1 aria-label="오름길"><span aria-hidden="true">오</span><span aria-hidden="true">름</span><span aria-hidden="true">길</span></h1>
+
+    <div class="row">
+      <p id="now" class="spec">실버 · 11,200점</p>
+      <form id="ask" novalidate>
+        <label class="sr" for="name">캐릭터 이름</label>
+        <input id="name" name="name" maxlength="12" placeholder="캐릭터 이름" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+        <button type="submit">산길 보기</button>
+      </form>
+      <p id="when" class="spec">이 속도면 골드 12/24쯤 (추정)</p>
+    </div>
+    <ul id="who" aria-label="지금 산에 있는 사람"><li><span class="dot"></span>가짜눈사람</li></ul>
+
+    <section class="side todo" aria-labelledby="h-todo">
+      <div class="head">
+        <h2 id="h-todo">오늘 할 것</h2>
+        <button class="link toggle" type="button" aria-expanded="false" aria-controls="todo" data-open="todo" data-off="둘 더 보기" data-on="하나만 보기">둘 더 보기</button>
+      </div>
+      <p class="basis"><span id="basis">268레벨 · 실버 · 골드까지 3,800점</span> <button class="link" id="goal" type="button">목표 바꾸기</button></p>
+      <ol id="todo" aria-live="polite">
+        <li>
+          <h3>270레벨까지 올리기</h3>
+          <p>270부터는 레벨마다 700점이에요.</p>
+          <p class="src"><a href="https://github.com/gamercross/oreum-gil/blob/main/lib/table.js">공식 점수표 (12/12 공지)</a><button class="link done" type="button">했어요</button></p>
+        </li>
+        <li>
+          <h3>몬스터 5만 마리 잡기</h3>
+          <p>솔 에르다 광산 표가 주마다 넉 장 나와요.</p>
+          <p class="src"><a href="https://maplestory.nexon.com/testworld/news/all/211">공식 211에서 확인</a><a href="https://youtu.be/Ue2HinHvG_w?t=582">영상 9:42</a><button class="link done" type="button">했어요</button></p>
+        </li>
+        <li>
+          <h3>일요일엔 익스트림 몬스터파크</h3>
+          <p>일요일 상자가 따로 나와요.</p>
+          <p class="src"><a href="https://youtu.be/Ue2HinHvG_w?t=692">영상 11:32</a><span>공식 확인 전</span><button class="link done" type="button">했어요</button></p>
+        </li>
+      </ol>
+      <details class="fold">
+        <summary id="left">열 개 더</summary>
+        <ul id="queue"></ul>
+      </details>
+    </section>
+
+    <section class="side says" aria-labelledby="h-says">
+      <div class="head">
+        <h2 id="h-says">같은 첫 주, 세 가지 길</h2>
+        <button class="link toggle" type="button" aria-expanded="false" aria-controls="says" data-open="says" data-off="펼치기" data-on="접기">펼치기</button>
+      </div>
+      <div class="body" id="says">
+        <ul>
+          <li>
+            <h3>그랜드마스터로 가는 영상</h3>
+            <p>첫 주 끝 274레벨 · 플래티넘. 하루 사냥 한 시간.</p>
+            <p class="src"><a href="https://youtu.be/Ue2HinHvG_w?t=1001">지명 「로드 투 그랜드마스터 1주차」 16:41</a></p>
+          </li>
+          <li>
+            <h3>챌린저로 가는 영상</h3>
+            <p>276레벨 · 에메랄드. 하루 두 시간, 예산 1,000억 이상.</p>
+            <p class="src"><a href="https://youtu.be/4Oeew0rcJOU?t=314">지명 「로드 투 챌린저 1주차」 5:14</a></p>
+          </li>
+          <li>
+            <h3>만든 사람</h3>
+            <p>271레벨 · 골드를 바닥으로, 돈 안 드는 것부터.</p>
+            <p class="src"><span>오름길 생각</span></p>
+          </li>
+        </ul>
+        <details class="fold">
+          <summary>서로 다른 곳 열다섯</summary>
+          <ul>
+            <li><b>제네시스 패스 PLUS</b> 영상은 「꼭 사기」, 공식은 해방 뒤에만 살 수 있어요.</li>
+            <li><b>블루베리</b> 영상은 270 되자마자, 공식은 때를 안 정했어요.</li>
+            <li><b>일일 보스</b> 영상은 첫날부터 매일, 만든 사람은 둘째 주부터.</li>
+            <li><b>첫 주 보스</b> 영상은 하드 데미안까지, 만든 사람은 노멀 메이린까지.</li>
+            <li><b>285레벨 닿는 때</b> 영상은 4 ~ 6주, 만든 사람은 9주.</li>
+            <li>나머지 열은 그 차례가 오면 보여요.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>데이터 출처: 넥슨 Open API · 넥슨 공식 사이트가 아님 <span class="en" lang="en">Data based on NEXON Open API</span></p>
+    <div class="links">
+      <details>
+        <summary>받아 온 곳 넷</summary>
+        <ul>
+          <li>넥슨 Open API — 레벨 · 전투력 · 날마다 오른 길</li>
+          <li><a href="https://maplestory.nexon.com/testworld/news/all/211">공식 테스트월드 공지 211</a> — 12/16에 읽음</li>
+          <li><a href="https://youtu.be/Ue2HinHvG_w">지명 「로드 투 그랜드마스터 1주차」</a> — 자막으로 읽어 틀린 낱말이 있을 수 있어요</li>
+          <li><a href="https://youtu.be/4Oeew0rcJOU">지명 「로드 투 챌린저 1주차」</a> — 자막으로 읽음</li>
+        </ul>
+      </details>
+      <a href="../../web/privacy.html">개인정보처리방침</a>
+      <a href="../../web/terms.html">이용약관</a>
+    </div>
+    <p>지어낸 캐릭터로 그린 목업이에요.</p>
+  </footer>
+
+  <script>
+    // 목업을 눌러 볼 수 있게 하는 만큼만. 서버를 부르지 않고, 아무것도 저장하지 않는다.
+    const $ = (q) => document.querySelector(q);
+    const 만들기 = (tag, 글, 속 = {}) => { const e = document.createElement(tag); if (글) e.textContent = 글; for (const [k, v] of Object.entries(속)) e.setAttribute(k, v); return e; };
+
+    // 지금 사이트처럼 산이 아래에서부터 선 뒤에 길을 긋는다
+    const 바탕 = [...$('#peak').children].filter((e) => e.matches('polygon, circle:not([class]), path:not([class])')).slice(0, 21);
+    바탕.forEach((e, i) => { e.classList.add('rise'); e.style.animationDelay = (i === 바탕.length - 1 ? 0 : 60 + i * 22) + 'ms'; });
+
+    // 펼치기 · 접기 (좁은 화면에서만 보이는 단추)
+    for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => {
+      const 켬 = document.getElementById(b.dataset.open).classList.toggle('open');
+      b.setAttribute('aria-expanded', String(켬)); b.textContent = 켬 ? b.dataset.on : b.dataset.off;
+    });
+
+    // 계속 추천: 「했어요」를 누르면 그 줄이 빠지고 다음 것이 올라온다. 한 번에 셋까지만 보인다
+    const 영상 = 'https://youtu.be/Ue2HinHvG_w?t=', 공식 = 'https://maplestory.nexon.com/testworld/news/all/211';
+    const 다음줄 = [
+      { 무엇: '길드 들기', 까닭: '다음 주부터 노블레스 스킬을 받아요.', 곳: [['영상 4:43', 영상 + 283], ['공식 211에 길드 있음', 공식]] },
+      { 무엇: '하이퍼 스탯을 사냥 · 보스로 나눠 두기', 까닭: '바꿔 끼우는 것만으로 사냥이 빨라져요.', 곳: [['영상 2:22', 영상 + 142], ['공식 확인 전']] },
+      { 무엇: '연합의 의지 받기', 까닭: '올스탯 5 · 공격력 5가 그냥 붙어요.', 곳: [['영상 4:23', 영상 + 263], ['공식 확인 전']] },
+      { 무엇: '얼어붙은 결정은 사냥에 쓰기', 까닭: '둘째 날 여덟 개, 셋째 날 두 개.', 곳: [['영상 7:14', 영상 + 434], ['공식 211에 결정 있음', 공식]] },
+      { 무엇: '어센틱 심볼 선택권 아껴 두기', 까닭: '뒤쪽 지역에서 써요.', 곳: [['영상 9:49', 'https://youtu.be/4Oeew0rcJOU?t=589'], ['공식 확인 전']] },
+    ];
+    const 셈말 = ['', '한', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+    let 남은 = 10;
+    const todo = $('#todo'), queue = $('#queue');
+    const 곳들 = (곳) => 곳.map(([글, 주소]) => 주소 ? 만들기('a', 글, { href: 주소 }) : 만들기('span', 글));
+    function 줄(o) {
+      const li = 만들기('li'), src = 만들기('p', '', { class: 'src' });
+      src.append(...곳들(o.곳), 만들기('button', '했어요', { class: 'link done', type: 'button' }));
+      li.append(만들기('h3', o.무엇), 만들기('p', o.까닭), src);
+      return li;
+    }
+    const 접힘 = $('.todo .fold');
+    const 줄세우기 = () => { queue.replaceChildren(...(접힘.open ? [...다음줄.map((o) => 만들기('li', o.무엇)), 만들기('li', '그 뒤 것은 하나 끝낼 때마다 올라와요.')] : [])); $('#left').textContent = 셈말[남은] + ' 개 더'; 접힘.hidden = 남은 === 0; };
+    접힘.addEventListener('toggle', 줄세우기);
+    todo.addEventListener('click', (e) => {
+      const b = e.target.closest('.done'); if (!b) return;
+      b.closest('li').remove();
+      const 다음 = 다음줄.shift();
+      if (다음) { todo.append(줄(다음)); 남은 -= 1; }
+      줄세우기();
+      (todo.querySelector('.done') || $('#goal')).focus();
+    });
+    줄세우기();
+
+    // 목표를 바꾸면 맞춘 까닭 줄과 「언제」가 따라 바뀐다 (값은 지어낸 것)
+    const 목표들 = [['골드', '3,800', '12/24'], ['플래티넘', '8,800', '12/29'], ['에메랄드', '18,800', '1/9']];
+    let 몇째 = 0;
+    $('#goal').addEventListener('click', () => {
+      몇째 = (몇째 + 1) % 목표들.length; const [티어, 점, 날] = 목표들[몇째];
+      $('#basis').textContent = `268레벨 · 실버 · ${티어}까지 ${점}점`; $('#when').textContent = `이 속도면 ${티어} ${날}쯤 (추정)`;
+    });
+    $('#ask').addEventListener('submit', (e) => e.preventDefault());
+  </script>
+</body>
+</html>

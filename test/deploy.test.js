@@ -156,6 +156,9 @@ test('올릴 파일: 첫 화면이 부르는 파일과 공유 그림이 모두 d
     const u = new URL(속(이름));
     assert.equal(u.protocol, 'https:');
     assert.ok(fs.existsSync(path.join(out, u.pathname)), u.pathname + ' 없음');
+    // 태그에 적은 크기가 실제 그림과 같다(PNG 머리의 너비 · 높이)
+    const 머리 = fs.readFileSync(path.join(out, u.pathname));
+    assert.deepEqual([머리.readUInt32BE(16), 머리.readUInt32BE(20)], [Number(속('og:image:width')), Number(속('og:image:height'))]);
     assert.equal(u.origin + '/', 속('og:url'));
   }
   // 화면이 부르는 우리 파일(/로 시작)은 모두 묶음에 있다

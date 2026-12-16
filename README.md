@@ -48,10 +48,10 @@
 | 화면 | 넥슨 Open API (`/maplestory/v1/`) | 다시 묻는 간격 |
 |---|---|---|
 | 맨 위 한 줄 · 산길 | `id` · `character/basic` · `character/stat` | 15분 |
-| 낄 템: 지금 낀 것과 목표, 다음에 바꿀 부위 | `character/item-equipment` | 15분 |
-| 오늘 할 것: 다음 강화 | `character/hexamatrix` · `character/hexamatrix-stat`(260레벨부터) · `character/symbol-equipment` | 15분 |
-| 계산판: HEXA 차례 (`&hexa=1`) | `character/hexamatrix` · `character/hexamatrix-stat` | 15분 |
-| 오늘 할 것: 새 이벤트 · 패치(이레 안) | `notice` · `notice-update` · `notice-event` | 1시간, 모두가 같이 씀 |
+| 낄 템: 지금 낀 것과 목표, 다음에 바꿀 부위 | `character/item-equipment` | 1시간 |
+| 오늘 할 것: 다음 강화 | `character/hexamatrix` · `character/hexamatrix-stat`(260레벨부터) · `character/symbol-equipment` | 1시간 |
+| 계산판: HEXA 차례 (`&hexa=1`) | `character/hexamatrix` · `character/hexamatrix-stat` | 1시간 |
+| 오늘 할 것: 새 이벤트 · 패치(이레 안) | `notice` · `notice-update` · `notice-event` | 6시간, 모두가 같이 씀 |
 
 - 응답 꼴은 넥슨 공개 OpenAPI 스펙의 칸 이름을 따른다. 시험용 가짜 응답은 `test/fixtures/`에 있다.
 - 새 길이 막혀도 산길은 나온다. 챌린저스 캐릭터가 아니면 장비 · 심볼 · HEXA는 묻지 않는다.
@@ -93,7 +93,7 @@
 | 브라우저(`web/seen.js`, localStorage `oreum:seen:v1`) | 캐릭터 조회 답 | 서버가 알려 준 `새것까지`(받은 지 15분). 한국 날짜가 바뀌면 다시 |
 | 〃 | 지난 날의 레벨 · 경험치 | 29일. 다시 물을 때 `have=날,날`로 알려 서버가 넥슨에 묻지 않게 한다 |
 | 〃 | 랭킹 통계 | 그날 하루(다 받은 것만) |
-| 서버(기억) | 식별자 24시간 · 지금 값 15분 · 지난 날 29일 · 소식 1시간 | 같은 것을 동시에 찾으면 넥슨은 한 번만 부른다 |
+| 서버(기억) | 식별자 24시간 · 지금 값(레벨 · 능력치) 15분 · 장비 · 심볼 · HEXA 1시간 · 지난 날 29일 · 소식 6시간 | 같은 것을 동시에 찾으면 넥슨은 한 번만 부른다 |
 | 브라우저(`web/history-data.js`) | 내 키의 강화 기록(날짜 · 종류별) | 지난 날 29일, 오늘 스타포스 5분 · 잠재 · 큐브 30분(넥슨이 적은 늦어짐). 「기억하기」를 껐으면 그 쪽이 열려 있는 동안만 |
 
 - 캐릭터 쪽 「새로 받기」가 브라우저에 받아 둔 것을 모두 지운다. 서버의 15분 캐시는 그대로라 누른다고 넥슨을 더 부르지는 않는다(서버 기억이 빈 뒤라면 처음처럼 부른다).

@@ -178,7 +178,7 @@ test('HEXA만 달라는 부름(계산판)은 HEXA 코어 · 스탯 코어 둘만
   assert.equal(서버부름.length, 앞서버);
 });
 
-test('HEXA 스탯 코어도 다른 값과 같은 캐시 규칙: 15분 뒤에 다시, 막히면 낡은 것, 못 받았으면 다음에 다시 묻는다', async () => {
+test('HEXA 스탯 코어도 장비와 같은 캐시 규칙: 1시간 뒤에 다시, 막히면 낡은 것, 못 받았으면 다음에 다시 묻는다', async () => {
   const { 보관, fake, 넥슨, 분뒤 } = 차림();
   const 스탯부름 = () => 넥슨().filter((x) => x === 'hexamatrix-stat').length;
   fake.가로채기 = (부름) => (부름.길.endsWith('/hexamatrix-stat') ? nexonError(400, 'OPENAPI00010') : null);
@@ -188,7 +188,7 @@ test('HEXA 스탯 코어도 다른 값과 같은 캐시 규칙: 15분 뒤에 다
   분뒤(1);
   assert.deepEqual((await 보관.받기('가짜눈사람', true)).답.헥사스탯, [10, false, false, false]);
   assert.equal(스탯부름(), 2);
-  분뒤(14);
+  분뒤(59);
   await 보관.받기('가짜눈사람', true);
   assert.equal(스탯부름(), 2);
   분뒤(2);

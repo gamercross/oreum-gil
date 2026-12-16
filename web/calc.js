@@ -7,6 +7,7 @@ import { 시험 } from '/nav.js';
 import { 받기, 깬보스 } from '/climb-data.js';
 import { $, h, 수, 그대로, 접기, 세줄, 저장 } from '/view.js';
 import * as 묶음 from '/sections.js';
+import { 풀이달기 } from '/words.js';
 
 const 칸들 = ['STR', 'DEX', 'INT', 'LUK', '공격력', '마력', '데미지', '보스 몬스터 데미지', '크리티컬 데미지', '방어율 무시', '최종 데미지', '크리티컬 확률'];
 const 폼 = $('#stats');
@@ -26,6 +27,7 @@ function 셈하기() {
     접기('c up', 세줄('무엇을 올리면 세지나', `1위 ${올[0].이름} · 약 +${올[0].오름퍼.toFixed(1)}%`, '보스 방어율 300% · 추정'), [h('ol', { class: 'steps' }, ...올.map((x) => h('li', { text: `${x.이름} +${x.오름퍼.toFixed(2)}% — ${x.비고}` })))], true),
     확 ? h('p', { text: 확.stat_value >= 100 ? '크리티컬 확률 100% 이상이에요.' : `크리티컬 확률이 ${100 - 확.stat_value}% 모자라요. 첫 주 끝 계획값은 ${크확({ 직업: '히어로', 주: 1 }).합}%예요.` }) : null,
   ]);
+  풀이달기($('#result'), 'result', $('#h-stat').textContent);
 }
 function 하이퍼() {
   const lv = Number($('#lv').value) || 270, r = 하이퍼추천(lv, 0, $('#use').value);
@@ -35,6 +37,7 @@ function 하이퍼() {
     h('ul', { class: 'pairs' }, ...줄.map(([k, v]) => h('li', {}, h('span', { text: k }), h('strong', { text: `${v}레벨` })))),
     h('p', { class: 'muted', text: '히어로의 어림 능력치로 셈한 추정이에요. 내 장비에 따라 달라져요.' }),
   ]);
+  풀이달기($('#hyper'), 'hyper', $('#h-hyper').textContent);
 }
 function 재화() {
   그대로(() => {
@@ -43,6 +46,7 @@ function 재화() {
     // 받아 온 코어 레벨이 있으면 거기서부터, 없으면(챌린저스가 아니거나 6차 전, 못 받음) 처음부터 센다
     const 받은헥사 = 답?.헥사?.length ? { 직업: 답.직업, 헥사: 답.헥사, 헥사스탯: 답.헥사스탯 ?? null } : {};
     채움($('#goods'), 묶음.재화칸({ 이름, s, 목표id: 저장.목표(), 다시: 재화, 시험: !!(시험 || 답?.가짜), ...받은헥사 }));
+    풀이달기($('#goods'), 'goods', $('#h-goods').textContent);
   });
 }
 폼.addEventListener('input', 셈하기);

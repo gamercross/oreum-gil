@@ -363,6 +363,28 @@ test('식별자가 바뀌었으면(저장한 것이 안 통하면) 이름으로 
   assert.deepEqual(fake.calls.slice(11).map((c) => c.길.split('/').pop()), ['basic', 'id', 'basic', 'stat']);
 });
 
+test('방금 받은 식별자도 안 통하면(OPENAPI00003) 502가 아니라 404 「못받음」이고, 받아 둔 값이 있으면 그것을 보여 준다', async () => {
+  const 막기 = (c) => (c.길.endsWith('/character/basic') ? nexonError(400, 'OPENAPI00003') : null);
+  const 처음 = 차림();
+  처음.fake.가로채기 = 막기;
+  const res = await 처음.부르기('가짜눈사람'), j = await res.json();
+  assert.equal(res.status, 404);
+  assert.equal(j.오류, '못받음');
+  assert.match(j.말, /넥슨이 이 캐릭터의 정보를 내주지 않아요/);
+  assert.deepEqual(처음.fake.calls.map((c) => c.길.split('/').pop()), ['id', 'basic']);
+  assert.equal((await 처음.부르기('가짜눈사람')).status, 404); // 10분 동안은 다시 묻지 않는다
+  assert.equal(처음.fake.calls.length, 2);
+
+  const 나중 = 차림();
+  await 나중.부르기('가짜눈사람');
+  나중.분뒤(16);
+  나중.fake.가로채기 = 막기;
+  const 묵은 = await 나중.부르기('가짜눈사람'), k = await 묵은.json();
+  assert.equal(묵은.status, 200);
+  assert.equal(k.묵은, true);
+  assert.match(k.알림.join(' '), /내주지 않아요.*마지막으로 받은 값/);
+});
+
 test('가짜 자료로 켠 서버는 답에 가짜라고 적는다', async () => {
   const { 부르기 } = 차림({ env: { FAKE: '1' } });
   assert.equal((await (await 부르기('가짜눈사람')).json()).가짜, true);

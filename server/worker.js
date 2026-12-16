@@ -29,6 +29,7 @@ const 말 = {
   우리화면아님: '이 주소는 우리 화면에서만 쓸 수 있어요.',
   없는이름: '그 이름의 캐릭터를 찾지 못했어요. 글자를 다시 확인해 주세요. 방금 만든 캐릭터는 조금 뒤에 보여요.',
   자료없음: '캐릭터는 있는데 아직 보여 줄 자료가 없어요. 게임에 접속하고 조금 뒤에 다시 봐 주세요.',
+  못받음: '이름은 찾았는데 넥슨이 이 캐릭터의 정보를 내주지 않아요. 게임에 한 번 접속하고 내일 다시 찾으면 나올 수 있어요.',
   없는길: '없는 주소예요.',
   방법: '이 주소는 읽기만 돼요.',
   너무많이: '잠깐 사이에 너무 많이 눌렀어요. 조금 뒤에 다시 눌러 주세요.',
@@ -39,7 +40,7 @@ const 말 = {
   붐빔: '지금 부름이 몰려서 받아 오지 못했어요. 1분쯤 뒤에 다시 눌러 주세요.',
   느림: '넥슨 쪽 답이 늦어서 기다리다 멈췄어요. 잠시 뒤 다시 눌러 주세요.',
 };
-const 상태 = { 이름꼴: 400, 우리화면아님: 403, 없는이름: 404, 자료없음: 404, 없는길: 404, 방법: 405, 너무많이: 429, 설정: 500, 고장: 502, 점검: 503, 하루몫: 503, 붐빔: 503, 느림: 504 };
+const 상태 = { 이름꼴: 400, 우리화면아님: 403, 없는이름: 404, 자료없음: 404, 못받음: 404, 없는길: 404, 방법: 405, 너무많이: 429, 설정: 500, 고장: 502, 점검: 503, 하루몫: 503, 붐빔: 503, 느림: 504 };
 const 머리 = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin', 'referrer-policy': 'same-origin' };
 
 const 답 = (body, status = 200, 덧머리 = {}) => new Response(JSON.stringify(body), { status, headers: { ...머리, ...덧머리 } });
@@ -47,8 +48,9 @@ export const 못함 = (kind, 덧머리 = {}) => 답({ 오류: kind, 말: 말[kin
 class 못봄 extends Error {
   constructor(kind) { super(kind); this.kind = kind; }
 }
-// 서버 안에서만 쓰는 종류는 밖으로 「고장」으로 내보낸다
-const 바깥종류 = (kind) => (kind in 상태 ? kind : '고장');
+// 서버 안에서만 쓰는 종류는 밖으로 「고장」으로 내보낸다. 「식별자」만은 따로다:
+//   OPENAPI00003(유효하지 않은 식별자)이 방금 이름으로 받은 식별자에도 오면, 그 캐릭터는 넥슨이 정보를 주지 않는 것이다 → 「못받음」
+const 바깥종류 = (kind) => (kind === '식별자' ? '못받음' : kind in 상태 ? kind : '고장');
 const 한도오류 = (e) => e instanceof NexonError || e instanceof LimitError;
 
 const 수 = (v, 기본값, 최소, 최대) => { const n = Number(v); return v !== undefined && v !== null && v !== '' && Number.isFinite(n) ? Math.min(최대, Math.max(최소, Math.floor(n))) : 기본값; };
@@ -148,9 +150,10 @@ export function createApp({
         지금 = await store.get('n/' + nk);
       } catch (e) {
         if (!한도오류(e)) throw e;
-        if (e.kind === '없는이름' || e.kind === '자료없음') {
-          await store.put('x/' + nk, e.kind, 기한.못찾음);
-          throw new 못봄(e.kind);
+        if (e.kind === '없는이름' || e.kind === '자료없음' || (e.kind === '식별자' && !지금)) {
+          const 종류 = 바깥종류(e.kind);
+          await store.put('x/' + nk, 종류, 기한.못찾음);
+          throw new 못봄(종류);
         }
         if (!지금) throw new 못봄(바깥종류(e.kind));
         막힘 = e.kind;

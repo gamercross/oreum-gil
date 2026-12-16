@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>오름길 — 이름을 넣으면 시즌이 산길 한 장</title>
+  <meta name="description" content="캐릭터 이름을 넣으면 이번 챌린저스 시즌에 어디까지 올랐는지, 이 속도면 다음 티어가 언제인지 능선 한 장으로 보여 줍니다.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/_시안/c/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="mark" href="/_시안/c/index.html">오름길</a>
+    <button id="copy" type="button">주소 복사</button>
+  </header>
+
+  <main>
+    <div class="col">
+      <h1>이름을 넣으면, 시즌이 <span>산길 한 장이 돼요.</span></h1>
+      <p class="lead">지금 어디쯤인지, 이 속도면 언제 닿는지.</p>
+      <form id="ask">
+        <label class="sr" for="name">캐릭터 이름</label>
+        <input id="name" name="name" maxlength="12" placeholder="캐릭터 이름" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <button type="submit">산길 보기</button>
+      </form>
+      <p id="say" role="status" aria-live="polite"></p>
+    </div>
+
+    <section class="panel" data-ui aria-labelledby="ridge-title">
+      <h2 id="ridge-title" class="sr">날마다 오른 능선</h2>
+      <svg id="ridge" role="img" aria-labelledby="ridge-say"><title id="ridge-say">능선</title></svg>
+      <ul id="who" aria-label="지금 산에 있는 사람"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>Data based on NEXON Open API · 넥슨이 만들거나 보증하는 사이트가 아니에요.</p>
+    <p class="fake">지금은 지어낸 자료로 보는 중이에요.</p>
+  </footer>
+
+  <script type="module" src="/_시안/c/face.js"></script>
+</body>
+</html>

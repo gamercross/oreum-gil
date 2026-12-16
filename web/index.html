@@ -3,32 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>오름길 — 챌린저스 시즌 산길</title>
-  <meta name="description" content="캐릭터 이름을 넣으면 이번 챌린저스 시즌에 어디까지 올랐는지, 이 속도면 다음 티어가 언제인지 보여 줍니다.">
-  <meta name="robots" content="noindex">
-  <link rel="icon" href="data:,">
+  <title>오름길 — 챌린저스 시즌이 산 하나로</title>
+  <meta name="description" content="캐릭터 이름을 넣으면 이번 챌린저스 시즌에 어디까지 올랐는지, 이 속도면 다음 티어가 언제인지 산 하나로 보여 줍니다.">
+  <link rel="canonical" href="https://oreum-gil.oreum-gil.workers.dev/">
+  <meta name="theme-color" content="#e3d5cf">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="오름길">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:url" content="https://oreum-gil.oreum-gil.workers.dev/">
+  <meta property="og:title" content="오름길 — 챌린저스 시즌이 산 하나로">
+  <meta property="og:description" content="캐릭터 이름을 넣으면 이번 챌린저스 시즌에 어디까지 올랐는지, 이 속도면 다음 티어가 언제인지 산 하나로 보여 줍니다.">
+  <meta property="og:image" content="https://oreum-gil.oreum-gil.workers.dev/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="502">
+  <meta property="og:image:height" content="267">
+  <meta property="og:image:alt" content="깃발이 선 돌계단 길이 언덕 위 별까지 이어지는 그림과 「오름길」 글자">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="오름길 — 챌린저스 시즌이 산 하나로">
+  <meta name="twitter:description" content="캐릭터 이름을 넣으면 이번 챌린저스 시즌에 어디까지 올랐는지, 이 속도면 다음 티어가 언제인지 산 하나로 보여 줍니다.">
+  <meta name="twitter:image" content="https://oreum-gil.oreum-gil.workers.dev/og.png">
+  <meta name="twitter:image:alt" content="깃발이 선 돌계단 길이 언덕 위 별까지 이어지는 그림과 「오름길」 글자">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.png">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <header class="top">
+    <button id="copy" type="button">주소 복사</button>
+  </header>
+
   <main>
-    <h1>오름길</h1>
-    <p>캐릭터 이름을 넣으면 이번 챌린저스 시즌에 어디까지 올랐는지 보여 줘요.</p>
-    <p id="fake" hidden>지금은 지어낸 자료로 보는 중이에요. 진짜 캐릭터가 아니에요.</p>
-
-    <form id="ask">
-      <label for="name">캐릭터 이름</label>
-      <input id="name" name="name" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-      <button type="submit">산길 보기</button>
-    </form>
-    <p id="say" role="status" aria-live="polite"></p>
-    <p class="hint">여섯 명까지 같이 볼 수 있어요. 이름은 주소의 # 뒤에 담겨서, 주소를 보내면 친구도 같은 산을 봐요.</p>
-
-    <section id="climbers" aria-label="같이 오르는 사람들"></section>
+    <svg id="peak" viewBox="0 0 400 500" role="img" aria-labelledby="peak-say"><title id="peak-say">시즌 산</title></svg>
+    <h1 aria-label="오름길"><span aria-hidden="true">오</span><span aria-hidden="true">름</span><span aria-hidden="true">길</span></h1>
+    <p class="line">이름을 넣으면 챌린저스 시즌이 산길 한 장이 돼요.</p>
+    <div class="row">
+      <p id="now" class="spec" aria-live="polite"></p>
+      <form id="ask" novalidate>
+        <label class="sr" for="name">캐릭터 이름</label>
+        <input id="name" name="name" maxlength="12" placeholder="캐릭터 이름" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="say" required>
+        <button type="submit">산길 보기</button>
+      </form>
+      <p id="when" class="spec" aria-live="polite"></p>
+    </div>
+    <p id="say" role="status"></p>
+    <ul id="who" aria-label="지금 산에 있는 사람"></ul>
   </main>
 
   <footer>
-    <p>Data based on NEXON Open API</p>
-    <p>보스 체크는 이 브라우저에만 남고 서버로 가지 않아요. 넥슨이 만들거나 보증하는 사이트가 아니에요.</p>
+    <p id="give" hidden><a rel="noopener noreferrer" target="_blank">후원하기</a></p>
+    <p>데이터 출처: 넥슨 Open API · 넥슨 공식 사이트가 아님 <span class="en" lang="en">Data based on NEXON Open API</span></p>
+    <p class="fake">지금은 지어낸 자료로 보는 중이에요.</p>
   </footer>
 
   <script type="module" src="/app.js"></script>

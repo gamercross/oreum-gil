@@ -1,0 +1,85 @@
+/* 얼굴 다 — 능선. 제품이 눈앞에서 일한다: 왼쪽에서 27% 들어온 한 줄에 모든 것이 걸리고, 나머지는 진짜 능선 그림이다. */
+:root {
+  --bg: #e8ebe4; --surface: #d9e1e1; --field: #f1f3ee; --ink: #1d2a40; --muted: #4d5a70; --accent: #2f5d50; --accent-ink: #eef2ec; --line: #aab6ba; --snow: #f6f7f3;
+  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-body: 1rem;
+  --step-head: 1.6875rem;
+  --side: 24px; --align: 24px;
+  --face: "Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --c0: #2f4a7a; --c1: #a4443c; --c2: #2f6b58; --c3: #8a6a1f; --c4: #5c4a3a; --c5: #1f6d7d;
+  --r0: #a9bdd6; --r1: #e3b7ae; --r2: #a9cdbd; --r3: #e2cf9c; --r4: #cdbba9; --r5: #a5cdd3;
+}
+@media (min-width: 900px) { :root { --align: 27vw; --side: 32px; } }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 400 var(--step-body)/1.5 var(--face); letter-spacing: -0.01em; word-break: keep-all; overflow-x: clip; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+
+.top { display: flex; justify-content: space-between; align-items: center; padding: clamp(20px, 5.5vh, 56px) var(--side) 0 var(--align); }
+.mark { color: var(--ink); font-weight: 800; letter-spacing: -0.03em; text-decoration: none; }
+#copy { min-height: 2.75rem; padding: 0; border: 0; background: none; font-weight: 600; font-size: var(--step-small); text-decoration: underline; text-underline-offset: .3em; }
+#copy:hover { color: var(--muted); }
+
+.col { margin: clamp(20px, 5vh, 72px) var(--side) 0 var(--align); max-width: 380px; }
+h1 { margin: 0; font-size: var(--step-head); font-weight: 800; line-height: 1.25; letter-spacing: -0.035em; }
+h1 span { display: block; }
+.lead { margin: .75rem 0 0; }
+form { display: flex; gap: 8px; margin-top: 1.5rem; }
+form input { flex: 1 1 0; min-width: 0; min-height: 3rem; padding: 0 .9rem; border: 1px solid var(--line); border-radius: 4px; background: var(--field); }
+form input::placeholder { color: var(--muted); opacity: 1; }
+form button { flex: none; min-height: 3rem; padding: 0 1.1rem; border: 0; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-weight: 600; transition: transform .12s ease; }
+form button:hover { background: #3a6e60; }
+form button:active { transform: translateY(1px); }
+#say:empty { display: none; }
+#say { margin: .5rem 0 0; font-size: var(--step-small); }
+
+.panel { margin: clamp(20px, 4.5vh, 48px) var(--side) 0; padding: 12px 0 8px; background: var(--surface); border-radius: 4px; }
+#ridge { display: block; width: 100%; height: auto; }
+#ridge text { font-family: var(--face); font-size: 13px; fill: var(--ink); letter-spacing: -0.01em; }
+#ridge .grid { stroke: var(--line); stroke-width: 1; }
+#ridge .ground { fill: var(--line); }
+#ridge .tier { font-weight: 600; }
+#ridge .soft { fill: var(--muted); font-variant-numeric: tabular-nums; }
+#ridge .ridge { fill: var(--r); }
+#ridge .cap { fill: none; stroke: var(--snow); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+#ridge .ahead { fill: none; stroke: var(--c); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 0 8; }
+#ridge .pin { fill: var(--c); stroke: var(--snow); stroke-width: 3; }
+#ridge .goal { fill: var(--c); }
+#ridge .name { font-weight: 800; fill: var(--c); stroke: var(--surface); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+#ridge .eta { font-weight: 600; fill: var(--c); stroke: var(--surface); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+#ridge .today { font-weight: 800; }
+[data-c="0"] { --c: var(--c0); --r: var(--r0); } [data-c="1"] { --c: var(--c1); --r: var(--r1); } [data-c="2"] { --c: var(--c2); --r: var(--r2); }
+[data-c="3"] { --c: var(--c3); --r: var(--r3); } [data-c="4"] { --c: var(--c4); --r: var(--r4); } [data-c="5"] { --c: var(--c5); --r: var(--r5); }
+
+#who { list-style: none; margin: 8px 0 0; padding: 0 12px 8px; display: grid; gap: 14px; }
+#who li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 0 10px; font-size: .9375rem; }
+#who .num, #who .when { grid-column: 2; }
+#who li button { grid-row: 1; grid-column: 3; }
+#who .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+#who b { font-weight: 800; }
+#who .num { font-variant-numeric: tabular-nums; }
+#who button { min-height: 2.25rem; padding: 0; border: 0; border-radius: 4px; background: none; font-size: var(--step-small); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+#who button:hover { color: var(--muted); }
+
+footer { margin: clamp(32px, 6vh, 64px) var(--side) 0 var(--align); padding-bottom: 32px; font-size: var(--step-small); }
+footer p { margin: 0; }
+footer .fake { display: none; font-weight: 600; }
+[data-fake="1"] footer .fake { display: block; }
+
+@media (max-width: 899px) {
+  :root { --step-head: 1.5rem; }
+}
+@media (min-width: 900px) {
+  .panel { display: grid; grid-template-columns: calc(var(--align) - var(--side) + 20px) 1fr; margin-inline: calc(var(--side) - 20px) var(--side); padding: 12px 0; }
+  #ridge { grid-column: 2; grid-row: 1; }
+  #who { grid-column: 1; grid-row: 1; align-content: start; margin: 0; padding: 30px 24px 0 20px; }
+  #who li { grid-template-columns: auto 12px 1fr auto; }
+  #who b { grid-column: 1; grid-row: 1; }
+  #who .dot { grid-column: 2; grid-row: 1; }
+  #who .num, #who .when { grid-column: 1 / 4; }
+  #who li button { grid-column: 4; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

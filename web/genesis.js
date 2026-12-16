@@ -1,0 +1,89 @@
+// 「제네시스 해방」 칸: 최단 해방 주차 한 줄, 누르면 주차표, 내 보스로 셈하기. 고른 것은 이 브라우저에만 남는다.
+import { h, 수, 월일, 링크, 출처줄, 접기, 세줄, 저장, 알림 } from '/view.js';
+import { 근거 } from '/lib/routes.js';
+import { 흔적값, 흔적출처, 월간, 필요, 끝주, 해방셈, 챌길, 기본보기, 결과말, 빈주예, 주날 } from '/lib/genesis.js';
+import { 주차 } from '/lib/next.js';
+
+export const 해방카드 = (루트들) => (루트들 || []).find((c) => c.흔적표) ?? null;
+
+// 접힌 머리의 한 줄
+function 한줄(루트들) {
+  const c = 해방카드(루트들);
+  if (!c) return '최단 해방 주차';
+  const [영상, 다] = 기본보기(c.흔적표);
+  return `보스를 다 깨면 ${다.해방주}주차 · 영상 최소컷 ${영상.해방주}주차`;
+}
+
+function 주차표(r, 이름) {
+  return h('div', { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': `${이름} 주차표` }, h('table', { class: 'fit' },
+    h('thead', {}, h('tr', {}, ...['주차', '얻음', `누적/${수(필요)}`, '다음'].map((말) => h('th', { scope: 'col', text: 말 })))),
+    h('tbody', {}, ...r.줄.map((x) => h('tr', {},
+      h('th', { scope: 'row', text: `${x.주}주 ${월일(x.날)}` }),
+      h('td', { text: x.빈 ? '비움' : 수(x.얻음) }),
+      h('td', { text: 수(x.누적) }),
+      h('td', { text: x.다음 ?? '해방' }))))));
+}
+
+const 설명 = {
+  video: (c) => ['영상이 말한 주차별 누적 그대로예요. 첫 주는 0으로 세요.', 링크(근거(c, '16:07'))],
+  all: () => ['챌린저 길의 보스를 그 주차부터 혼자 깨고 매주 돈다고 셈했어요. 검은 마법사는 넣지 않았어요.'],
+  blank: () => [`같은 보스로 ${빈주예}주차를 통째로 비운 때예요.`],
+};
+
+// 내 보스로: 이번 주부터 매주 도는 보스와 비는 주
+function 내셈(ctx) {
+  const 이번 = 주차(ctx.s.지금.slice(0, 10));
+  const 있던 = 저장.해방(ctx.이름);
+  const 값 = 있던 ?? { 보스: Object.fromEntries(챌길(이번).map((b) => [b.이름, b.난이도])), 빈주: [], 가진: '', 패스: true };
+  const 쓰기 = (바꿈) => {
+    const 새 = { ...값, ...바꿈 };
+    저장.해방쓰기(ctx.이름, 새);
+    ctx.다시();
+    알림(결과말(셈하기(새, 이번)));
+  };
+  const r = 셈하기(값, 이번);
+  const 보스칸 = Object.entries(흔적값).map(([이름, 난이도들]) => {
+    const id = 'gn-' + 이름.replaceAll(' ', '');
+    const s = h('select', { id, 'data-f': id }, h('option', { value: '', text: '안 함' }),
+      ...Object.entries(난이도들).map(([d, v]) => h('option', { value: d, selected: 값.보스[이름] === d, text: `${d} ${v}` })));
+    s.addEventListener('change', () => 쓰기({ 보스: { ...값.보스, [이름]: s.value } }));
+    return h('p', { class: 'field' }, h('label', { for: id, text: 이름 === 월간 ? `${이름}(달마다)` : 이름 }), s);
+  });
+  const 주칸 = Array.from({ length: 끝주 - 이번 + 1 }, (_, i) => 이번 + i).map((w) => {
+    const c = h('input', { type: 'checkbox', id: 'gn-w' + w, 'data-f': 'gn-w' + w, checked: 값.빈주.includes(w) });
+    c.addEventListener('change', () => 쓰기({ 빈주: c.checked ? [...값.빈주, w] : 값.빈주.filter((x) => x !== w) }));
+    return h('label', { class: 'keep' }, c, h('span', { text: `${w}주 ${월일(주날(w))}~` }));
+  });
+  const 가진 = h('input', { type: 'number', min: 0, max: 필요, inputmode: 'numeric', placeholder: '0', id: 'gn-have', 'data-f': 'gn-have', value: 값.가진 });
+  가진.addEventListener('change', () => 쓰기({ 가진: 가진.value }));
+  const 패스 = h('input', { type: 'checkbox', id: 'gn-pass', 'data-f': 'gn-pass', checked: 값.패스 });
+  패스.addEventListener('change', () => 쓰기({ 패스: 패스.checked }));
+  return [
+    h('h3', { text: '내 보스로 셈하기' }),
+    h('p', { class: 'muted', text: `${이번}주차부터 매주 혼자 깨는 보스를 골라요(숫자는 패스 전 흔적). 고른 보스를 13주까지 그대로 돈다고 쳐요. 더 센 보스를 깨게 되면 다시 고르세요. 이 브라우저에만 남아요.` }),
+    h('div', { class: 'fields' }, ...보스칸, h('p', { class: 'field' }, h('label', { for: 'gn-have', text: '지금 가진 흔적' }), 가진)),
+    h('p', {}, h('label', { class: 'keep' }, 패스, h('span', { text: '제네시스 패스(흔적 3배)' }))),
+    h('fieldset', { class: 'weeks' }, h('legend', { text: '보스를 못 도는 주' }), ...주칸),
+    h('p', { class: 'big', id: 'gn-result', text: 결과말(r) }),
+    r.줄.length ? 접기('gen mine', [h('span', { class: 'what', text: '내 주차표' })], [주차표(r, '내 보스')]) : null,
+  ];
+}
+const 셈하기 = (값, 이번) => 해방셈({ 보스: Object.entries(값.보스).filter(([, d]) => d).map(([이름, 난이도]) => ({ 이름, 난이도 })), 시작주: 이번, 빈주: 값.빈주, 가진: 값.가진, 패스: 값.패스 });
+
+export function 해방칸(ctx) {
+  const c = 해방카드(ctx.루트들);
+  if (!c) return [h('p', { text: '해방 루트 카드를 받지 못했어요. 새로 고쳐 주세요.' })];
+  const 보기 = 기본보기(c.흔적표);
+  return [
+    h('p', { class: 'big', id: 'gn-best', text: `가장 빠르면 ${보기[1].해방주}주차 해방(보스를 다 깨고 한 주도 안 비울 때)` }),
+    h('ul', { class: 'items' }, ...(c.경고 || []).map((w) => h('li', {}, h('p', { class: 'wins' }, h('strong', { text: w.말 + ' ' }), 링크(근거(c, w.시각)), w.공식 ? ' · ' : null, w.공식 ? 링크({ 말: '공식', 주소: w.공식 }) : null)))),
+    h('ul', { class: 'items', id: 'gn-views' }, ...보기.map((v) => h('li', {}, 접기('gen ' + v.id, 세줄(v.이름, 결과말(v), ''), [
+      h('p', {}, ...설명[v.id](c)),
+      v.영상 ? h('p', { text: `영상 최소컷도 ${빈주예}주차가 비면 ${결과말(v.영상)}이에요.` }) : null,
+      주차표(v, v.이름),
+    ])))),
+    ...내셈(ctx),
+    출처줄([흔적출처, { 말: `영상 · ${c.유튜버}`, 주소: c.주소 }], '흔적은 혼자 깰 때 값이에요. 해방 퀘스트 전투는 모이는 대로 깬다고 쳤어요'),
+  ];
+}
+해방칸.한줄 = 한줄;

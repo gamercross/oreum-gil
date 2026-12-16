@@ -141,8 +141,8 @@ test('올린 곳: 책상이 무너져도 우리 JSON으로 답하고, 들머리�
 test('올릴 파일: web/ 바로 아래와 lib/*.js, 머리글 파일뿐이다', () => {
   const out = build(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oreum-')), 'dist'));
   const 파일 = fs.readdirSync(out, { recursive: true }).map(String).sort();
-  assert.deepEqual(파일, ['404.html', '_headers', 'about.html', 'calc.html', 'calc.js', 'character.html', 'character.js', 'climb-data.js', 'config.js', 'data', 'data/routes', 'data/routes/daejang-hero.json', 'data/routes/jimyeong-ch.json', 'data/routes/jimyeong-gm.json', 'favicon.svg', 'history-data.js', 'history-demo.js', 'history.js', 'home.js', 'icon.png', 'index.html', 'lib',
-    'lib/climb.js', 'lib/guide.js', 'lib/hexa-table.js', 'lib/history.js', 'lib/mine.js', 'lib/next.js', 'lib/plan.js', 'lib/routes.js', 'lib/share.js', 'lib/spec-table.js', 'lib/spec.js', 'lib/stats.js', 'lib/table.js',
+  assert.deepEqual(파일, ['404.html', '_headers', 'about.html', 'calc.html', 'calc.js', 'character.html', 'character.js', 'climb-data.js', 'config.js', 'data', 'data/routes', 'data/routes/daejang-hero.json', 'data/routes/jimyeong-ch.json', 'data/routes/jimyeong-gm.json', 'data/routes/malgeum-genesis.json', 'favicon.svg', 'genesis.js', 'history-data.js', 'history-demo.js', 'history.js', 'home.js', 'icon.png', 'index.html', 'lib',
+    'lib/climb.js', 'lib/genesis.js', 'lib/guide.js', 'lib/hexa-table.js', 'lib/history.js', 'lib/mine.js', 'lib/next.js', 'lib/plan.js', 'lib/routes.js', 'lib/share.js', 'lib/spec-table.js', 'lib/spec.js', 'lib/stats.js', 'lib/table.js',
     'mountain.js', 'nav.js', 'og.png', 'page.js', 'privacy.html', 'road.html', 'road.js', 'robots.txt', 'sections.js', 'style.css', 'terms.html', 'view.js']);
   assert.match(fs.readFileSync(path.join(out, '_headers'), 'utf8'), /content-security-policy: default-src 'none'/);
 });

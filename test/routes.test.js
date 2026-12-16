@@ -10,7 +10,7 @@ const 곳 = new URL('../data/routes/', import.meta.url);
 const 읽기 = (f) => JSON.parse(fs.readFileSync(new URL(f, 곳), 'utf8'));
 const 스키마 = 읽기('route.schema.json');
 const 카드들 = 루트번호.map((id) => 읽기(id + '.json'));
-const [그마, 챌, 대장] = 카드들;
+const [그마, 챌, 대장, 해방] = 카드들;
 
 // 이 스키마가 쓰는 낱말만 아는 작은 검사기(바깥 패키지를 쓰지 않는다)
 function 검사(v, s, 길 = '$') {
@@ -37,7 +37,7 @@ function 검사(v, s, 길 = '$') {
   return 탈;
 }
 
-test('카드 파일은 세 장이고 모두 스키마에 맞는다', () => {
+test('카드 파일은 네 장이고 모두 스키마에 맞는다', () => {
   assert.deepEqual(fs.readdirSync(곳).filter((f) => !f.endsWith('.schema.json')).sort(), 루트번호.map((id) => id + '.json').sort());
   for (const c of 카드들) assert.deepEqual(검사(c, 스키마), [], c.id);
 });
@@ -96,7 +96,19 @@ test('진도: 영상이 말한 날의 레벨하고 견줘 앞섬 · 뒤짐을 �
 
 test('비교: 줄마다 같은지 다른지', () => {
   const 줄 = 루트비교(카드들);
-  assert.ok(줄.length >= 6 && 줄.every((r) => r.값.length === 3));
+  assert.ok(줄.length >= 6 && 줄.every((r) => r.값.length === 4));
+  assert.equal(줄.find((r) => r.항목 === '목표 티어').값[3], '제네시스 해방');
   assert.equal(줄.find((r) => r.항목 === '하루 시간').같음, false);
   assert.equal(루트비교([그마, 그마]).every((r) => r.같음), true);
+});
+
+test('해방 카드: 목표 값 · 경고 둘 · 주차별 누적표(영상 최소컷 13주차 6,582)', () => {
+  assert.equal(해방.목표.티어, '제네시스 해방');
+  assert.equal(해방.경고.length, 2);
+  assert.match(해방.경고[0].말, /6,582.*6,500/);
+  assert.match(해방.경고[1].말, /테스트월드 211.*본 서버 확인 전.*공식이 이김/);
+  assert.deepEqual(해방.흔적표.map((x) => x.주), Array.from({ length: 13 }, (_, i) => i + 1));
+  assert.ok(해방.흔적표.every((x, i, a) => !i || x.누적 >= a[i - 1].누적));
+  assert.equal(해방.흔적표.at(-1).누적, 6582);
+  assert.equal(루트진도(해방, s(272)).줄, `어둠의 흔적으로 해방하는 길이에요 · 할 것 ${해방.할것.length}개 가운데 0개 함`);
 });

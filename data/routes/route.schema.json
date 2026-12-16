@@ -16,7 +16,7 @@
     "목표": {
       "type": "object", "additionalProperties": false, "required": ["티어", "레벨", "환산", "첫주레벨", "첫주티어", "시각"],
       "properties": {
-        "티어": { "enum": ["그랜드마스터", "챌린저", null] },
+        "티어": { "enum": ["그랜드마스터", "챌린저", "제네시스 해방", null] },
         "레벨": { "type": ["integer", "null"] }, "환산": { "type": ["integer", "null"] },
         "첫주레벨": { "type": ["integer", "null"] }, "첫주티어": { "type": ["string", "null"] },
         "시각": { "$ref": "#/$defs/시각" }
@@ -26,6 +26,8 @@
       "type": "object", "additionalProperties": false, "required": ["하루시간", "메소", "돈"],
       "properties": { "하루시간": { "$ref": "#/$defs/전제줄" }, "메소": { "$ref": "#/$defs/전제줄" }, "돈": { "$ref": "#/$defs/전제줄" } }
     },
+    "경고": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["말", "시각"], "properties": { "말": { "type": "string", "maxLength": 80 }, "시각": { "$ref": "#/$defs/시각" }, "공식": { "type": "string", "pattern": "^https://maplestory\\.nexon\\.com/" } } } },
+    "흔적표": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["주", "누적", "시각"], "properties": { "주": { "type": "integer", "minimum": 1, "maximum": 13 }, "누적": { "type": "integer", "minimum": 0, "maximum": 20000 }, "시각": { "$ref": "#/$defs/시각" } } } },
     "레벨기준": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["일차", "레벨", "시각"], "properties": { "일차": { "type": "integer", "minimum": 1, "maximum": 91 }, "레벨": { "type": "integer", "minimum": 200, "maximum": 300 }, "시각": { "$ref": "#/$defs/시각" } } } },
     "매일": { "type": "array", "items": { "$ref": "#/$defs/줄" } },
     "이벤트차례": { "type": "array", "items": { "$ref": "#/$defs/줄" } },

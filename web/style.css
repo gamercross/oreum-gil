@@ -169,6 +169,9 @@ ul.checks > li.got summary, ul.checks > li.got > p { color: var(--muted); }
 .history h3 { margin: 1.25rem 0 .25rem; font-size: 1.0625rem; }
 .keep { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; }
 .keep input { margin: 0; }
+fieldset.weeks { display: flex; flex-wrap: wrap; gap: 0 1rem; border: 0; margin: .5rem 0; padding: 0; }
+fieldset.weeks legend { font-size: var(--step-small); padding: 0; }
+.field select { max-width: 16rem; }
 ul.pairs { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 4px; margin: .5rem 0; padding: 0; }
 ul.pairs li { display: flex; justify-content: space-between; gap: .5rem; padding: .4rem .75rem; background: var(--mid); }
 
@@ -268,4 +271,6 @@ main { font-variant-numeric: tabular-nums; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; min-width: 34rem; text-align: left; font-size: var(--step-small); }
 th, td { padding: .4rem .6rem; vertical-align: top; }
+table.fit { min-width: 0; width: 100%; max-width: 34rem; }
+.fit th, .fit td { padding-inline: .35rem; }
 tbody tr:nth-child(odd) { background: var(--mid); }

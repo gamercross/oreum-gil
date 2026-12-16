@@ -18,6 +18,8 @@ function 다시() {
     채움($('#sec-week .body'), 묶음.일주일(ctx));
     채움($('#sec-time .body'), 묶음.시간줄(ctx));
     채움($('#sec-gear .body'), 묶음.템(ctx));
+    채움($('#sec-genesis .body'), 묶음.해방칸({ ...ctx, 루트들 }));
+    $('#sec-genesis .sum').textContent = 묶음.해방칸.한줄(루트들);
     채움($('#people'), 묶음.길들());
     채움($('#differ'), 묶음.서로다름());
   });

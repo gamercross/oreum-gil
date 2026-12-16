@@ -31,6 +31,7 @@ const 말 = {
   자료없음: '캐릭터는 있는데 아직 보여 줄 자료가 없어요. 게임에 접속하고 조금 뒤에 다시 봐 주세요.',
   못받음: '이름은 찾았는데 넥슨이 이 캐릭터의 정보를 내주지 않아요. 게임에 한 번 접속하고 내일 다시 찾으면 나올 수 있어요.',
   없는길: '없는 주소예요.',
+  뺀이름: '요청이 있어 여기서는 보여 주지 않는 캐릭터예요.',
   방법: '이 주소는 읽기만 돼요.',
   너무많이: '잠깐 사이에 너무 많이 눌렀어요. 조금 뒤에 다시 눌러 주세요.',
   설정: '서버 설정에 문제가 있어요. 고치고 있어요.',
@@ -40,7 +41,7 @@ const 말 = {
   붐빔: '지금 부름이 몰려서 받아 오지 못했어요. 1분쯤 뒤에 다시 눌러 주세요.',
   느림: '넥슨 쪽 답이 늦어서 기다리다 멈췄어요. 잠시 뒤 다시 눌러 주세요.',
 };
-const 상태 = { 이름꼴: 400, 우리화면아님: 403, 없는이름: 404, 자료없음: 404, 못받음: 404, 없는길: 404, 방법: 405, 너무많이: 429, 설정: 500, 고장: 502, 점검: 503, 하루몫: 503, 붐빔: 503, 느림: 504 };
+const 상태 = { 이름꼴: 400, 우리화면아님: 403, 없는이름: 404, 자료없음: 404, 못받음: 404, 없는길: 404, 뺀이름: 404, 방법: 405, 너무많이: 429, 설정: 500, 고장: 502, 점검: 503, 하루몫: 503, 붐빔: 503, 느림: 504 };
 const 머리 = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin', 'referrer-policy': 'same-origin' };
 
 const 답 = (body, status = 200, 덧머리 = {}) => new Response(JSON.stringify(body), { status, headers: { ...머리, ...덧머리 } });
@@ -62,6 +63,14 @@ export function 이름읽기(raw) {
   if (typeof raw !== 'string') return null;
   const s = raw.normalize('NFC').trim();
   return /^[가-힣A-Za-z0-9]{1,12}$/.test(s) ? s : null;
+}
+
+// 「내 캐릭터 빼 주세요」로 뺀 이름인가. 목록은 비밀 칸 REMOVED_NAMES(쉼표 · 빈칸 · 줄바꿈으로 가름)에만 둔다 — 저장소에 이름을 남기지 않는다.
+//   영문 대소문자는 가리지 않는다(덜 가리는 것보다 더 가리는 쪽이 낫다).
+//   비밀 값을 넣으면 새 판이 올라가면서 책상이 다시 켜지므로, 기억에 있던 그 캐릭터의 값도 함께 사라진다.
+export function 뺀이름(env, 이름) {
+  const 꼴 = (s) => s.normalize('NFC').toLowerCase(), 찾는것 = 꼴(이름);
+  return String(env.REMOVED_NAMES || '').split(/[\s,]+/).some((s) => s && 꼴(s) === 찾는것);
 }
 
 // 우리 화면에서 온 부름인가. 브라우저가 붙이는 Sec-Fetch-Site를 먼저 보고, 없는 옛 브라우저는 Referer로 본다.
@@ -226,6 +235,7 @@ export function createApp({
       }
       const 이름 = 이름읽기(url.searchParams.get('name'));
       if (!이름) return 못함('이름꼴');
+      if (뺀이름(env, 이름)) return 못함('뺀이름'); // 저장해 둔 것도 넥슨도 보지 않는다
       try {
         const nk = await nameKey(이름);
         let 일 = 가는중.get(nk);

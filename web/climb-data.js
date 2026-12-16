@@ -45,5 +45,8 @@ export async function 받기(이름, 더 = false) {
   } catch { return { 오류: '서버에 닿지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', 종류: '못닿음', 상태: 0 }; }
 }
 
+// 랭킹 통계(수만 있다). 못 받으면 null
+export const 통계받기 = () => fetch('/api/stats' + (시험 ? '?demo=1' : '')).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
 // 루트 카드. 못 받은 카드는 빼고 준다
 export const 루트받기 = () => Promise.all(루트번호.map((id) => fetch(`/data/routes/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null))).then((a) => a.filter(Boolean));

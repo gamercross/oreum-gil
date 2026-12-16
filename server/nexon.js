@@ -119,6 +119,12 @@ export function createNexon(env, { fetchImpl, gate, sleep, random, log, timeoutM
       if (!Array.isArray(b?.character_hexa_core_equipment)) return null;
       return b.character_hexa_core_equipment.filter((x) => 글(x?.hexa_core_name) && 수(x.hexa_core_level) !== null).map((x) => ({ 이름: x.hexa_core_name, 레벨: 수(x.hexa_core_level), 이벤트: 수(x.hexa_core_event_level) ?? 0 }));
     },
+    // 종합 랭킹 첫 쪽(200명). 이름은 server/stats.js 안에서 식별자를 받는 데만 쓴다
+    async 랭킹(date, world, cls) {
+      const b = await call('/maplestory/v1/ranking/overall', { date, world_name: world, class: cls });
+      if (!Array.isArray(b?.ranking)) return null;
+      return b.ranking.filter((x) => 글(x?.character_name) && 수(x.character_level) !== null).map((x) => ({ 이름: x.character_name, 레벨: 수(x.character_level), 경험치: 수(x.character_exp) ?? 0 }));
+    },
     공지: () => 소식목록('/maplestory/v1/notice', 'notice'),
     패치: () => 소식목록('/maplestory/v1/notice-update', 'update_notice'),
     이벤트: () => 소식목록('/maplestory/v1/notice-event', 'event_notice'),

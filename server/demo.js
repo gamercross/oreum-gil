@@ -29,11 +29,34 @@ const 소식 = {
   '/maplestory/v1/notice-event': { event_notice: [소식글('[시험용] 겨울 출석 이벤트', 3, '2026-12-17', { date_event_start: '2026-12-17T00:00+09:00', date_event_end: '2027-01-06T23:59+09:00' })] },
 };
 
+// 지어낸 랭커: 월드마다 8명. 레벨은 날이 지날수록 오른다
+const 랭커 = (월드, n) => `시험랭커${월드}${n}`;
+function 시험랭킹(date, world) {
+  const d = Math.round((Date.parse(date) - Date.parse(만든날)) / 86400000) + 1, w = Number(world?.slice(4) || 1);
+  if (d < 1) return { ranking: [] };
+  return { ranking: Array.from({ length: 8 }, (_, i) => ({ date, ranking: i + 1, character_name: 랭커(w, i), world_name: world, class_name: '전사', sub_class_name: '히어로',
+    character_level: Math.min(285, 262 + d * 3 - i - (w - 1)), character_exp: 1000 - i, character_popularity: 0, character_guildname: null })) };
+}
+// 랭커마다 조금씩 다른 장비: 몇 명은 방어구 · 무기 · 모자를 갖췄다
+function 랭커장비(n) {
+  return 장비.map(([칸, 이름, 별, 잠재 = null, 특수 = 0, 첫줄 = null]) => {
+    if (n % 4 !== 0 && (칸 === '신발' || 칸 === '망토')) return [칸, '도전자 ' + 칸, 17, null, 0, null];
+    if (n % 3 === 0 && 칸 === '무기') return [칸, '제네시스 두손검', 22, '레전드리', 0, null];
+    if (n % 2 === 0 && 칸 === '모자') return [칸, 이름, 별, 잠재, 특수, '모든 스킬의 재사용 대기시간 : -2초'];
+    return [칸, 이름, 별, 잠재, 특수, 첫줄];
+  });
+}
+
 export async function 시험넥슨(input) {
   const url = new URL(String(input)), p = url.searchParams;
   if (소식[url.pathname]) return 답(소식[url.pathname]);
-  if (url.pathname === '/maplestory/v1/id') return p.get('character_name') === 시험이름 ? 답({ ocid: 식별자 }) : 오류('OPENAPI00003');
-  if (p.get('ocid') !== 식별자) return 오류('OPENAPI00003');
+  if (url.pathname === '/maplestory/v1/ranking/overall') return 답(시험랭킹(p.get('date'), p.get('world_name')));
+  if (url.pathname === '/maplestory/v1/id') {
+    const 이름 = p.get('character_name'), m = 이름?.match(/^시험랭커(\d)(\d)$/);
+    return 이름 === 시험이름 ? 답({ ocid: 식별자 }) : m ? 답({ ocid: `랭커 ${m[1]}${m[2]}` }) : 오류('OPENAPI00003');
+  }
+  const 랭 = p.get('ocid')?.match(/^랭커 (\d\d)$/);
+  if (p.get('ocid') !== 식별자 && !(랭 && url.pathname.endsWith('/item-equipment'))) return 오류('OPENAPI00003');
   if (url.pathname === '/maplestory/v1/character/basic') {
     const date = p.get('date'), 날 = date ?? '2026-12-21';
     if (!길[날]) return 오류('OPENAPI00004');
@@ -48,7 +71,7 @@ export async function 시험넥슨(input) {
     return 답({ date: null, character_class: 직업, final_stat: 능력치.map(([stat_name, stat_value]) => ({ stat_name, stat_value })), remain_ap: 0 });
   }
   if (url.pathname === '/maplestory/v1/character/item-equipment') {
-    return 답({ date: null, character_gender: '남', character_class: 직업, preset_no: 1, item_equipment: 장비.map(([칸, 이름, 별, 잠재 = null, 특수 = 0, 첫줄 = null]) => ({
+    return 답({ date: null, character_gender: '남', character_class: 직업, preset_no: 1, item_equipment: (랭 ? 랭커장비(Number(랭[1])) : 장비).map(([칸, 이름, 별, 잠재 = null, 특수 = 0, 첫줄 = null]) => ({
       item_equipment_part: 칸.replace(/\d$/, ''), item_equipment_slot: 칸, item_name: 이름, starforce: String(별), potential_option_grade: 잠재, potential_option_1: 첫줄, special_ring_level: 특수,
     })) });
   }

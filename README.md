@@ -40,6 +40,17 @@
 - 낄 템은 장비 이름 · 별 · 잠재 등급으로 가린다(`lib/mine.js`). 진짜 응답으로는 아직 맞춰 보지 않았다.
 - 환산은 사람이 적은 값만 컷에서 뺀다. 능력치로 낸 추정은 환산 사이트 값과 크기가 다르다.
 
+## 랭킹 통계 (`GET /api/stats`)
+
+챌린저스 월드 넷의 레벨 랭킹을 합쳐 위쪽 히어로 20명을 본다. 캐릭터 쪽 「랭킹 상위와 견주기」와 `/road`의 루트 비교에서 주차별 레벨(중앙값 · 범위)을 유튜버 루트와 나란히 놓고, 지금 낀 장비는 「몇 명이 맞음」으로 낸다.
+
+- **랭킹에는 티어가 없다.** 그랜드마스터 · 챌린저 달성자를 가려낸 것이 아니라 랭킹 위쪽이다.
+- 남의 캐릭터 이름과 식별자는 `server/stats.js` 안에서 잠깐 쓰고 버린다. 저장 · 기록 · 답에는 수만 있다. 뺀 이름(`REMOVED_NAMES`)은 표본에 넣지 않는다.
+- 다섯 명이 안 되면 내지 않고, 장비 이름은 셋 이상이 같이 낀 것만 센다.
+- **부름 수:** 하루 한 번 44번(랭킹 4 + 식별자 20 + 장비 20). 지난 주가 비어 있으면 주마다 4번 더. 하루 상한 60번(`STATS_DAILY_CALLS`)이고 조회의 하루 몫(`DAILY_BUDGET`)에도 같이 센다.
+- 같은 날은 다시 부르지 않는다. 올린 곳에서는 통계와 부른 수만 Durable Object의 저장 장치에 두고 29일 안에 지운다.
+- 그날 처음 연 사람이 모으므로 10초쯤 걸린다. 화면의 다른 부분은 먼저 그려진다.
+
 ## 켜기
 
 Node 22 이상만 있으면 된다. 깔 것이 없다.
@@ -171,13 +182,14 @@ Worker에 닿은 부름은 거르더라도 Cloudflare 무료 하루 100,000건�
 
 | 곳 | 무엇 |
 |---|---|
-| `server/worker.js` | 서버. `GET /api/climb?name=` 한 길. Cloudflare Workers에 그대로 올라가는 꼴 |
+| `server/worker.js` | 서버. `GET /api/climb?name=` · `GET /api/stats` 두 길. Cloudflare Workers에 그대로 올라가는 꼴 |
 | `server/cloudflare.js` · `server/build.mjs` · `wrangler.jsonc` | Cloudflare에 올릴 때의 들머리와 화면 파일 모으기 |
 | `server/nexon.js` | 넥슨 Open API를 부르는 유일한 곳 |
+| `server/stats.js` | 랭킹 통계를 모으는 곳(하루 상한 · 캐시) |
 | `server/demo.js` | `?demo=1`의 지어낸 캐릭터. 넥슨 자리에 끼우며 밖으로 나가지 않는다 |
 | `server/limit.js` · `server/cache.js` | 한도와 저장 |
 | `server/local.mjs` | 이 컴퓨터에서 켜는 껍데기(127.0.0.1만) |
-| `lib/` | 산길 셈과 점수표(`climb` · `table` · `share`, 서버와 화면이 같이 쓴다), 다음 할 것(`next`) · 길 안내와 출처(`guide`) · 계획(`plan`), 환산 · 하이퍼 셈(`spec` · `spec-table`), HEXA 차례(`hexa-table`), 루트 카드 셈(`routes`), 받아 온 장비 · HEXA · 심볼 · 소식 셈(`mine`) |
+| `lib/` | 산길 셈과 점수표(`climb` · `table` · `share`, 서버와 화면이 같이 쓴다), 다음 할 것(`next`) · 길 안내와 출처(`guide`) · 계획(`plan`), 환산 · 하이퍼 셈(`spec` · `spec-table`), HEXA 차례(`hexa-table`), 루트 카드 셈(`routes`), 받아 온 장비 · HEXA · 심볼 · 소식 셈(`mine`), 랭킹 통계 셈(`stats`) |
 | `data/routes/` | 루트 카드(JSON)와 칸 정의. 카드만 `dist`에 올라간다 |
 | `web/` | 쪽마다 HTML 하나와 스크립트 하나(`index`·`home`, `character`, `road`, `calc`, `about`·`page`), 같이 쓰는 `nav` · `view` · `sections` · `mountain` · `climb-data`, `style.css`, 공유 그림 · 파비콘. 바로 아래 파일만 올라간다 |
 | `web/privacy.html` · `terms.html` · `404.html` | 개인정보처리방침 · 이용약관 · 없는 주소 쪽. 한국어 + 영어 |

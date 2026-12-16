@@ -1,6 +1,7 @@
 // 오름길 서버. 표준 fetch(request, env) 꼴이라 Cloudflare Workers에 그대로 올라간다. 바깥 패키지 없음.
 //   길은 GET /api/climb?name= 하나. 이름 → 레벨 · 전투력 · 시즌 시작부터의 레벨 길을 화면에 줄 값만 골라 준다.
 //   &more=1이면(캐릭터 쪽의 주인공만) 장착 장비 · 심볼 · HEXA와 공지 · 패치 · 이벤트도 같이 준다.
+//   GET /api/stats는 랭킹 통계(server/stats.js). 수만 나가고 남의 이름은 없다.
 //   넥슨은 server/nexon.js만 부른다. 키는 env에서만 읽는다.
 //   우리 화면이 아닌 곳에서 온 부름에는 답하지 않는다(받은 자료를 API로 다시 나눠 주지 않는다 — 넥슨 약관 5조 5항).
 import { 표 } from '../lib/table.js';
@@ -10,6 +11,7 @@ import { createNexon, NexonError } from './nexon.js';
 import { 시험넥슨, 시험때, 시험env } from './demo.js';
 import { createGate, createClientLimit, createClientBudget, LimitError } from './limit.js';
 import { createMemoryStore, nameKey } from './cache.js';
+import { 랭킹통계, 통계몫, 하루상한 } from './stats.js';
 import { kstDate, kstHour } from './time.js';
 
 const 분 = 60, 시간 = 3600, 하루 = 86400;
@@ -111,9 +113,10 @@ export function createApp({
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
   random = Math.random,
   store = createMemoryStore({ now }),
+  통계함 = store, // 랭킹 통계와 그 부른 수를 두는 곳. 올린 곳에서는 저장 장치(server/cloudflare.js)
   log = (...a) => console.warn(...a),
 } = {}) {
-  let 줄 = null, 손님 = null, 손님몫 = null, 한번에 = 기본.NEXON_PER_SEC;
+  let 줄 = null, 손님 = null, 손님몫 = null, 통계손님 = null, 통계셈 = null, 통계중 = null, 한번에 = 기본.NEXON_PER_SEC;
   const 가는중 = new Map(); // 같은 이름이 동시에 오면 한 벌만 받는다
 
   function 차리기(env) {
@@ -122,6 +125,16 @@ export function createApp({
     줄 = createGate({ perSec: 한번에, perDay: 수(env.DAILY_BUDGET, 기본.DAILY_BUDGET, 0, 20000000), now, sleep });
     손님 = createClientLimit({ perMin: 손님분당(env), now });
     손님몫 = createClientBudget({ perDay: 수(env.CLIENT_DAILY_CALLS, 기본.CLIENT_DAILY_CALLS, 1, 20000000), now });
+    통계손님 = createClientLimit({ perMin: 손님분당(env), now });
+    통계셈 = 통계몫({ 함: 통계함, 상한: 수(env.STATS_DAILY_CALLS, 하루상한, 0, 20000000), now });
+  }
+
+  // 랭킹 통계는 손님의 하루 몫에서 덜지 않고 통계의 하루 상한과 모두의 줄만 거친다. 동시에 오면 한 벌만 모은다
+  function 통계(env) {
+    const gate = { take: async () => { await 통계셈.take(); return 줄.take(); } };
+    const nexon = createNexon(env, { fetchImpl, gate, sleep, random, log, timeoutMs: 수(env.NEXON_TIMEOUT_MS, 기본.NEXON_TIMEOUT_MS, 1, 30000) });
+    통계중 ??= 랭킹통계({ nexon, 함: 통계함, now, 뺀: (n) => 뺀이름(env, n), 뺀표지: String(env.REMOVED_NAMES || ''), log }).finally(() => { 통계중 = null; });
+    return 통계중;
   }
 
   async function 오르기(이름, env, 누구, 더) {
@@ -259,7 +272,7 @@ export function createApp({
   //   키(env)도 진짜 fetch도 넘기지 않으므로 넥슨에 나갈 길이 없다.
   function 시험답(url) {
     const 벌 = createApp({ fetchImpl: 시험넥슨, now: () => 시험때, sleep, log: () => {} });
-    const 안 = new URL('/api/climb', url), 이름 = url.searchParams.get('name');
+    const 안 = new URL(url.pathname, url), 이름 = url.searchParams.get('name');
     if (이름 !== null) 안.searchParams.set('name', 이름);
     if (url.searchParams.get('more') === '1') 안.searchParams.set('more', '1');
     return 벌.fetch(new Request(안, { headers: { 'sec-fetch-site': 'same-origin' } }), 시험env);
@@ -269,17 +282,21 @@ export function createApp({
     async fetch(request, env = {}) {
       const url = new URL(request.url);
       if (!url.pathname.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(쪽요청(request, url)) : 못함('없는길'); // 화면 파일은 서버 밖이 준다
-      if (url.pathname !== '/api/climb') return 못함('없는길');
+      const 통계길 = url.pathname === '/api/stats';
+      if (url.pathname !== '/api/climb' && !통계길) return 못함('없는길');
       if (request.method !== 'GET') return 못함('방법', { allow: 'GET' });
       if (!우리화면(request, url)) return 못함('우리화면아님');
       차리기(env);
       const 누구 = request.headers.get('cf-connecting-ip') || '모름'; // Cloudflare가 붙이는 손님 주소. 기억에만 두고 적지 않는다
-      const 기다릴초 = 손님.hit(누구);
+      const 기다릴초 = (통계길 ? 통계손님 : 손님).hit(누구);
       if (기다릴초) return 못함('너무많이', { 'retry-after': String(기다릴초) });
       if (시험인가(url.search)) return 시험답(url);
       if (typeof env.NEXON_API_KEY !== 'string' || !env.NEXON_API_KEY) {
         log('서버 설정: NEXON_API_KEY가 없다. 키를 넣기 전 판으로 되돌렸는지 본다');
         return 못함('설정');
+      }
+      if (통계길) {
+        try { return 답(await 통계(env)); } catch (e) { log(`서버 오류 ${e?.name ?? '모름'}`); return 못함('고장'); }
       }
       const 이름 = 이름읽기(url.searchParams.get('name'));
       if (!이름) return 못함('이름꼴');

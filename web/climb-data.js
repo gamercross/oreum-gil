@@ -6,6 +6,7 @@ import { 자리 } from '/mountain.js';
 import { 저장, 수, 월일 } from '/view.js';
 import { 보스키 } from '/lib/next.js';
 import { 루트번호 } from '/lib/routes.js';
+import { 만든보관 } from '/seen.js';
 
 export const 깬보스 = (이름) => { const a = 저장.보스(이름); return 표.점수표.보스.filter((b) => a.includes(보스키(b))); };
 
@@ -35,18 +36,11 @@ export const 예시사람 = () => 풀기({
   길: 예시길.map(([레벨, 경험치], i) => ({ 날: 날글(날수(표.시즌.시작) + i), 일차: i + 1, 레벨, 경험치, 레벨점수: 레벨점수(표, 레벨, 경험치) })),
 }, true);
 
-// { 답 } 또는 { 오류: 말, 종류, 상태 }
-// 더 = 장비 · 심볼 · HEXA · 소식까지(캐릭터 쪽의 주인공만)
-export async function 받기(이름, 더 = false) {
-  try {
-    const res = await fetch('/api/climb?name=' + encodeURIComponent(이름) + (더 ? '&more=1' : '') + (시험 ? '&demo=1' : ''));
-    const j = await res.json();
-    return res.ok ? { 답: j } : { 오류: typeof j.말 === 'string' ? j.말 : '받아 오지 못했어요.', 종류: j.오류, 상태: res.status };
-  } catch { return { 오류: '서버에 닿지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', 종류: '못닿음', 상태: 0 }; }
-}
-
-// 랭킹 통계(수만 있다). 못 받으면 null
-export const 통계받기 = () => fetch('/api/stats' + (시험 ? '?demo=1' : '')).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+// 받아 둔 것이 새로우면 서버에 묻지 않는다(web/seen.js). 시험용 데이터는 남기지 않는다
+const 보관 = 만든보관(시험 ? { 저장소: () => null, 덧: '&demo=1' } : {});
+export const 받기 = (이름, 더 = false) => 보관.받기(이름, 더); // { 답 } 또는 { 오류: 말, 종류, 상태 }
+export const 통계받기 = () => 보관.통계(); // 랭킹 통계(수만 있다). 못 받으면 null
+export const 비우기 = () => 보관.비우기();
 
 // 루트 카드. 못 받은 카드는 빼고 준다
 export const 루트받기 = () => Promise.all(루트번호.map((id) => fetch(`/data/routes/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null))).then((a) => a.filter(Boolean));

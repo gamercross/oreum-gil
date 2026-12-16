@@ -1,6 +1,8 @@
 // 오름길 서버. 표준 fetch(request, env) 꼴이라 Cloudflare Workers에 그대로 올라간다. 바깥 패키지 없음.
 //   길은 GET /api/climb?name= 하나. 이름 → 레벨 · 전투력 · 시즌 시작부터의 레벨 길을 화면에 줄 값만 골라 준다.
 //   &more=1이면(캐릭터 쪽의 주인공만) 장착 장비 · 심볼 · HEXA와 공지 · 패치 · 이벤트도 같이 준다.
+//   &have=날,날은 브라우저가 이미 가진 지난 날이다. 그 날은 넥슨에 새로 묻지 않는다(받은 것을 저장에 넣지는 않는다).
+//   같은 것(식별자 · 지금 값 · 지난 하루 · 장비 · 소식)을 여럿이 동시에 찾으면 넥슨은 한 번만 부른다.
 //   GET /api/stats는 랭킹 통계(server/stats.js). 수만 나가고 남의 이름은 없다.
 //   넥슨은 server/nexon.js만 부른다. 키는 env에서만 읽는다.
 //   우리 화면이 아닌 곳에서 온 부름에는 답하지 않는다(받은 자료를 API로 다시 나눠 주지 않는다 — 넥슨 약관 5조 5항).
@@ -117,7 +119,18 @@ export function createApp({
   log = (...a) => console.warn(...a),
 } = {}) {
   let 줄 = null, 손님 = null, 손님몫 = null, 통계손님 = null, 통계셈 = null, 통계중 = null, 한번에 = 기본.NEXON_PER_SEC;
-  const 가는중 = new Map(); // 같은 이름이 동시에 오면 한 벌만 받는다
+  const 가는중 = new Map(); // 저장 이름 → 지금 받는 중인 약속
+
+  // 같은 것을 동시에 찾으면 한 번만 받는다(산길만 받는 부름과 more=1 부름, 서로 다른 캐릭터의 공지까지 겹친다).
+  //   먼저 온 손님의 하루 몫이 끝나 멈춘 것이면, 뒤에 온 손님은 자기 몫으로 다시 받는다
+  async function 한번만(키, 일) {
+    for (let 있던 = 가는중.get(키); 있던; 있던 = 가는중.get(키)) {
+      try { return await 있던; } catch (e) { if (!(e instanceof LimitError)) throw e; }
+    }
+    const 약속 = 일().finally(() => 가는중.delete(키));
+    가는중.set(키, 약속);
+    return 약속;
+  }
 
   function 차리기(env) {
     if (줄) return;
@@ -137,7 +150,7 @@ export function createApp({
     return 통계중;
   }
 
-  async function 오르기(이름, env, 누구, 더) {
+  async function 오르기(이름, env, 누구, 더, 가진) {
     const nk = await nameKey(이름), 시작한때 = now();
     const 못찾음 = await store.get('x/' + nk);
     if (못찾음) throw new 못봄(못찾음.값);
@@ -156,9 +169,14 @@ export function createApp({
       if (ocid) return ocid;
       const e = await store.get('i/' + nk);
       if (e) return (ocid = e.값);
-      ocid = await nexon.id(이름);
+      ocid = await 한번만('i/' + nk, async () => {
+        const 있던 = await store.get('i/' + nk);
+        if (있던) return 있던.값;
+        const 받은 = await nexon.id(이름);
+        await store.put('i/' + nk, 받은, 기한.식별자);
+        return 받은;
+      });
       방금받음 = true;
-      await store.put('i/' + nk, ocid, 기한.식별자);
       return ocid;
     };
     const 지금받기 = async () => {
@@ -174,11 +192,16 @@ export function createApp({
     };
 
     // ① 지금 값: 15분 안에 받은 것이 있으면 그대로, 없으면 새로. 못 받았는데 낡은 것이 있으면 그것을 보여 준다
+    const 새것 = (e, 초) => !!e && 시작한때 - e.받은때 < 초 * 1000;
     let 지금 = await store.get('n/' + nk), 막힘 = null;
-    if (!지금 || 시작한때 - 지금.받은때 >= 기한.오늘값_새것 * 1000) {
+    if (!새것(지금, 기한.오늘값_새것)) {
       try {
-        await store.put('n/' + nk, await 지금받기(), 기한.오늘값_보관);
-        지금 = await store.get('n/' + nk);
+        지금 = await 한번만('n/' + nk, async () => {
+          const 있던 = await store.get('n/' + nk);
+          if (새것(있던, 기한.오늘값_새것)) return 있던;
+          await store.put('n/' + nk, await 지금받기(), 기한.오늘값_보관);
+          return store.get('n/' + nk);
+        });
       } catch (e) {
         if (!한도오류(e)) throw e;
         if (e.kind === '없는이름' || e.kind === '자료없음' || (e.kind === '식별자' && !지금)) {
@@ -192,28 +215,38 @@ export function createApp({
     }
 
     // ② 지난 날: 저장된 날은 그대로 쓰고, 없는 날만 가까운 날부터 받는다. 막히면 받은 데까지만.
+    //    브라우저가 이미 가진 날(have)은 새로 묻지 않는다.
     //    시즌 점수는 챌린저스 월드에서만 쌓이므로 다른 월드 캐릭터는 묻지 않는다
     const 챌린저스 = typeof 지금.값.월드 === 'string' && 지금.값.월드.startsWith('챌린저스');
     const 날들 = 챌린저스 ? 물을날들(표.시즌, 시작한때) : [], 날값 = new Map(), 받을날 = [];
+    const 적기 = (d, e) => 날값.set(d, { ...e.값, 받은때: e.받은때 });
     for (const d of 날들) {
       const e = await store.get(`d/${nk}/${d}`);
-      if (e) 날값.set(d, e.값); else 받을날.push(d);
+      if (e) 적기(d, e); else if (!가진.has(d)) 받을날.push(d);
     }
     let 멈춤 = 막힘;
     if (!멈춤 && 받을날.length) {
       let id = null;
       try { id = await 식별자(); } catch (e) { if (!한도오류(e)) throw e; 멈춤 = e.kind; }
+      const 하루치 = (d, 키) => 한번만(키, async () => {
+        const 있던 = await store.get(키);
+        if (있던) return 있던;
+        try {
+          const b = await nexon.basic(id, d);
+          await store.put(키, b ? { 레벨: b.레벨, 경험치: b.경험치 } : { 없음: true }, 기한.지난날);
+        } catch (e) {
+          if (!(한도오류(e) && e.kind === '준비중')) throw e;
+          await store.put(키, { 없음: true, 준비중: true }, 기한.준비중); // 곧 생기는 날이라 브라우저에는 「본 날」로 주지 않는다
+        }
+        return store.get(키);
+      });
       let i = 0;
       const 일꾼 = async () => {
         while (id && !멈춤 && i < 받을날.length) {
           const d = 받을날[i++];
-          try {
-            const b = await nexon.basic(id, d), 값 = b ? { 레벨: b.레벨, 경험치: b.경험치 } : { 없음: true };
-            날값.set(d, 값);
-            await store.put(`d/${nk}/${d}`, 값, 기한.지난날);
-          } catch (e) {
+          try { 적기(d, await 하루치(d, `d/${nk}/${d}`)); } catch (e) {
             if (!한도오류(e)) throw e;
-            if (e.kind === '준비중') { 날값.set(d, { 없음: true }); await store.put(`d/${nk}/${d}`, { 없음: true }, 기한.준비중); } else 멈춤 = 멈춤 || e.kind;
+            멈춤 = 멈춤 || e.kind;
           }
         }
       };
@@ -222,29 +255,33 @@ export function createApp({
 
     // ③ 더 달라고 하면: 장비 · 심볼 · HEXA(15분)와 소식(1시간). 못 받아도 산길은 그대로 나간다(낡은 것이 있으면 그것, 없으면 null)
     let 덧 = null;
+    const 받은때들 = [지금.받은때]; // 「새것까지」는 가장 먼저 낡는 것에 맞춘다
     if (더) {
-      const 하나 = async (키, 새것, 받는) => {
+      const 하나 = async (키, 초, 받는) => {
         const e = await store.get(키);
-        if (e && 시작한때 - e.받은때 < 새것 * 1000) return e.값;
-        if (멈춤) return e?.값 ?? null;
+        if (새것(e, 초) || 멈춤) return e;
         try {
-          const 값 = await 받는();
-          if (값 === null) return e?.값 ?? null;
-          await store.put(키, 값, 기한.오늘값_보관);
-          return 값;
+          return await 한번만(키, async () => {
+            const 있던 = await store.get(키);
+            if (새것(있던, 초)) return 있던;
+            const 값 = await 받는();
+            if (값 === null) return 있던;
+            await store.put(키, 값, 기한.오늘값_보관);
+            return store.get(키);
+          });
         } catch (err) {
           if (!한도오류(err)) throw err;
-          return e?.값 ?? null;
+          return e;
         }
       };
-      let id = null;
-      if (챌린저스 && !멈춤) try { id = await 식별자(); } catch (e) { if (!한도오류(e)) throw e; }
-      const 내것 = (앞, 받는) => (챌린저스 ? 하나(앞 + nk, 기한.오늘값_새것, async () => (id ? 받는(id) : null)) : null);
+      const 내것 = (앞, 받는) => (챌린저스 ? 하나(앞 + nk, 기한.오늘값_새것, async () => 받는(await 식별자())) : null);
       const [장비, 심볼, 헥사, 공지, 패치, 이벤트] = await Promise.all([
         내것('g/', nexon.장비), 내것('s/', nexon.심볼), 내것('h/', nexon.헥사),
         하나('news/notice', 기한.소식_새것, nexon.공지), 하나('news/update', 기한.소식_새것, nexon.패치), 하나('news/event', 기한.소식_새것, nexon.이벤트),
       ]);
-      덧 = { 장비, 심볼, 헥사, 소식: { 공지, 패치, 이벤트 } };
+      for (const e of [장비, 심볼, 헥사]) if (e) 받은때들.push(e.받은때);
+      const 값 = (e) => e?.값 ?? null;
+      덧 = { 장비: 값(장비), 심볼: 값(심볼), 헥사: 값(헥사), 소식: { 공지: 값(공지), 패치: 값(패치), 이벤트: 값(이벤트) } };
     }
 
     // ④ 화면에 줄 값만 고른다. 식별자는 여기에 넣지 않는다
@@ -254,7 +291,7 @@ export function createApp({
     const 받은날 = kstDate(지금.받은때); // 지금 값은 받은 날의 점으로 놓는다. 그날의 끝 값이 이미 있으면 그쪽이 맞다
     if (챌린저스 && 받은날 >= 표.시즌.시작 && 받은날 <= 표.시즌.끝 && !길.some((p) => p.날 === 받은날)) 길.push({ ...점(받은날, v), 지금: true });
     길.sort((a, b) => (a.날 < b.날 ? -1 : 1));
-    const 빠진날 = 날들.filter((d) => !날값.has(d)).length, 알림 = [];
+    const 빠진날 = 날들.filter((d) => !날값.has(d) && !가진.has(d)).length, 알림 = [];
     if (막힘) 알림.push(`${말[바깥종류(막힘)]} 마지막으로 받은 값을 보여 드려요.`);
     if (빠진날) 알림.push(`지난 날 가운데 ${빠진날}일은 아직 못 받았어요.${막힘 ? '' : ' ' + 말[바깥종류(멈춤)]}`);
     return {
@@ -263,6 +300,9 @@ export function createApp({
       받은때: new Date(지금.받은때).toISOString(), 묵은: !!막힘,
       시즌: { 이름: 표.시즌.이름, 시작: 표.시즌.시작, 끝: 표.시즌.끝, 일차: 일차(오늘, 표.시즌.시작), 때 },
       길, 빠진날, 알림, 출처,
+      // 브라우저가 두고 다시 묻지 않는 데 쓰는 것: 지난 날(값이 없는 날까지)과 받은 때, 지금 값이 새것인 끝
+      본날: [...날값].filter(([, p]) => !p.준비중).map(([날, p]) => [날, p.받은때]),
+      새것까지: new Date(Math.min(...받은때들) + 기한.오늘값_새것 * 1000).toISOString(),
       ...덧,
       ...(env.FAKE === '1' ? { 가짜: true } : {}),
     };
@@ -302,13 +342,9 @@ export function createApp({
       if (!이름) return 못함('이름꼴');
       if (뺀이름(env, 이름)) return 못함('뺀이름'); // 저장해 둔 것도 넥슨도 보지 않는다
       try {
-        const 더 = url.searchParams.get('more') === '1', nk = await nameKey(이름), 줄이름 = nk + (더 ? '+' : '');
-        let 일 = 가는중.get(줄이름);
-        if (!일) {
-          일 = 오르기(이름, env, 누구, 더).finally(() => 가는중.delete(줄이름));
-          가는중.set(줄이름, 일);
-        }
-        return 답(await 일);
+        const 더 = url.searchParams.get('more') === '1';
+        const 가진 = new Set(String(url.searchParams.get('have') || '').split(',').slice(0, 100));
+        return 답(await 오르기(이름, env, 누구, 더, 가진));
       } catch (e) {
         if (e instanceof 못봄) return 못함(e.kind);
         log(`서버 오류 ${e?.name ?? '모름'}`); // 오류 글에는 이름이나 주소가 섞일 수 있어 종류만 적는다

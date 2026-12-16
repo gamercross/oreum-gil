@@ -2,6 +2,7 @@
 //   랭킹에는 티어가 없다. 그래서 「그랜드마스터 · 챌린저 달성자」가 아니라 「랭킹 위쪽」이다.
 //   남의 캐릭터 이름과 식별자는 이 파일 안에서만 잠깐 쓰고 버린다: 저장 · 기록 · 답에는 수만 남긴다.
 //   부름 수: 하루 한 번 랭킹 4번(월드 넷) + 표본 20명 × 2번 = 44번. 지난 주가 비어 있으면 주마다 4번 더. 하루 상한 안에서만.
+//   덜 받은 날 다시 모을 때는 그날 이미 받은 주 · 장비는 다시 부르지 않는다.
 import { 표 } from '../lib/table.js';
 import { 날수, 날글, 일차 } from '../lib/climb.js';
 import { 레벨묶음, 장비묶음 } from '../lib/stats.js';
@@ -60,31 +61,42 @@ export async function 랭킹통계({ nexon, 함, now, 뺀, 뺀표지 = '', log }
     return 목록.flat().filter((x) => !뺀(x.이름)).sort((a, b) => b.레벨 - a.레벨 || b.경험치 - a.경험치).slice(0, 표본);
   };
 
-  const 지금 = await 위쪽(어제);
-  if (!지금) {
-    // 못 받았으면 낡은 것을 보여 주고, 한 시간 안에는 다시 묻지 않는다
-    const 답 = 있던 && 있던.표지 === 표지 ? 있던.답 : { 없음: true, 말: '랭킹을 아직 받지 못했어요. 조금 뒤에 다시 봐 주세요.' };
-    await 함.put('stats/day', { 날: 어제, 표지, 다됨: false, 때: now(), 답 }, 보관);
-    return 답;
+  const 전 = 같은 ? 있던 : null; // 같은 날 덜 받은 답
+  const 전주 = new Map((전?.답.주 ?? []).map((z) => [z.날, z]));
+  let 지금 = null;
+  if (!전?.장비됨 || !전주.has(어제)) {
+    지금 = await 위쪽(어제);
+    if (!지금) {
+      // 못 받았으면 낡은 것을 보여 주고, 한 시간 안에는 다시 묻지 않는다
+      const 답 = 있던 && 있던.표지 === 표지 ? 있던.답 : { 없음: true, 말: '랭킹을 아직 받지 못했어요. 조금 뒤에 다시 봐 주세요.' };
+      await 함.put('stats/day', { 날: 어제, 표지, 다됨: false, 장비됨: !!전?.장비됨, 때: now(), 답 }, 보관);
+      return 답;
+    }
   }
 
   // 지금 낀 장비: 표본마다 식별자 → 장비. 못 받는 사람은 건너뛴다
-  const 장비들 = [];
-  let 자리 = 0;
-  const 일꾼 = async () => {
-    while (!막힘 && 자리 < 지금.length) {
-      const { 이름 } = 지금[자리++];
-      const 장비 = await 부름(async () => nexon.장비(await nexon.id(이름)));
-      if (장비?.length) 장비들.push(장비);
-    }
-  };
-  await Promise.all(Array.from({ length: 4 }, 일꾼));
+  let 장비 = 전?.답.장비 ?? null, 장비됨 = !!전?.장비됨;
+  if (!장비됨) {
+    const 장비들 = [];
+    let 자리 = 0;
+    const 일꾼 = async () => {
+      while (!막힘 && 자리 < 지금.length) {
+        const { 이름 } = 지금[자리++];
+        const 낀 = await 부름(async () => nexon.장비(await nexon.id(이름)));
+        if (낀?.length) 장비들.push(낀);
+      }
+    };
+    await Promise.all(Array.from({ length: 4 }, 일꾼));
+    장비 = 장비묶음(장비들) ?? 장비;
+    장비됨 = !막힘;
+  }
 
   // 주마다 끝 날의 랭킹. 끝난 주는 한 번 받으면 함에 둔다
   const 주 = [], 이번주 = Math.ceil(일차(어제, 표.시즌.시작) / 7);
   let 빠짐 = 0;
   for (let w = 이번주; w >= 1; w--) {
     const 끝날 = 날글(날수(표.시즌.시작) + 7 * w - 1), date = 끝날 < 어제 ? 끝날 : 어제, 키 = `stats/week/${date}`;
+    if (전주.has(date)) { 주.unshift(전주.get(date)); continue; }
     let 줄 = (await 함.get(키))?.값;
     if (!줄 || 줄.표지 !== 표지) {
       const a = date === 어제 ? 지금 : await 위쪽(date);
@@ -96,8 +108,8 @@ export async function 랭킹통계({ nexon, 함, now, 뺀, 뺀표지 = '', log }
   }
 
   const 다됨 = !막힘 && !빠짐;
-  const 답 = { 기준일: 어제, 직업: '히어로', 표본, 주, 장비: 장비묶음(장비들) ?? (같은 ? 있던.답.장비 ?? null : null), 덜: !다됨, 출처: 'Data based on NEXON Open API' };
-  await 함.put('stats/day', { 날: 어제, 표지, 다됨, 때: now(), 답 }, 보관);
+  const 답 = { 기준일: 어제, 직업: '히어로', 표본, 주, 장비, 덜: !다됨, 출처: 'Data based on NEXON Open API' };
+  await 함.put('stats/day', { 날: 어제, 표지, 다됨, 장비됨, 때: now(), 답 }, 보관);
   if (!다됨) log('랭킹 통계: 다 받지 못했다');
   return 답;
 }

@@ -174,3 +174,20 @@ test('진짜 응답에서 본 것: 데스티니 무기 · 컴플리트 언더컨
   }
   assert.equal(낀템비교('ch', 장비.slice(0, 3)).줄.find((x) => x.부위 === '특수 반지').됨, false);
 });
+
+test('장비 · 심볼 · HEXA는 1시간, 소식은 6시간 동안 다시 부르지 않고, 「새것까지」는 먼저 낡는 지금 값(15분)을 따른다', async () => {
+  const { 부르기, 길들, 분뒤 } = 차림();
+  const 수 = (p) => 길들().filter((x) => x === p).length;
+  const 첫 = (await 부르기('가짜눈사람')).j;
+  assert.equal(Date.parse(첫.새것까지) - Date.parse(첫.받은때), 15 * 60000);
+  분뒤(59);
+  const 둘 = (await 부르기('가짜눈사람')).j;
+  assert.deepEqual([수('character/basic') > 1, 수('character/item-equipment'), 수('character/hexamatrix'), 수('notice')], [true, 1, 1, 1]);
+  assert.ok(Math.abs(Date.parse(둘.새것까지) - Date.parse(첫.받은때) - 3600000) < 10000); // 지금 값은 새로 받았으니 먼저 낡는 것은 장비
+  분뒤(2);
+  await 부르기('가짜눈사람');
+  assert.deepEqual([수('character/item-equipment'), 수('character/symbol-equipment'), 수('character/hexamatrix'), 수('notice')], [2, 2, 2, 1]);
+  분뒤(5 * 60);
+  await 부르기('가짜눈사람');
+  assert.deepEqual([수('notice'), 수('notice-update'), 수('notice-event')], [2, 2, 2]);
+});

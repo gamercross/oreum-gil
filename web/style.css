@@ -30,6 +30,10 @@ button { cursor: pointer; }
 #copy, #who button { transition: color .15s var(--out); }
 #copy:hover { color: var(--muted); }
 
+/* 시험용 데이터(?demo=1) 표시: 왼쪽 위의 붉은 이름표 */
+#demo { position: absolute; top: var(--side); left: var(--side); z-index: 1; margin: 0; padding: .4rem .8rem; background: var(--flag); color: var(--lit); font-size: var(--step-small); }
+#demo strong { margin-right: .4rem; font-size: 1rem; }
+
 /* 산이 남는 높이를 다 쓴다: 글과 칸은 제 높이만, 나머지는 산 */
 main { flex: 1; display: flex; flex-direction: column; padding: clamp(16px, 3svh, 32px) var(--side) clamp(16px, 3svh, 40px); text-align: center; }
 #peak { flex: 1 1 0; width: 100%; min-height: 300px; max-height: 58svh; }
@@ -106,6 +110,7 @@ footer .links a, .doc .nav a { display: inline-flex; align-items: center; min-he
 .doc section[lang="en"] h3 { margin: 2.25rem 0 .5rem; font-size: 1.125rem; }
 
 @media (max-width: 719px) {
+  #demo { position: static; align-self: center; margin-top: 12px; }
   .top { position: static; display: flex; justify-content: flex-end; padding-bottom: 0; }
   main { padding-top: 0; }
   #peak { flex: none; width: min(70vw, 42svh); min-height: 0; max-height: none; aspect-ratio: 4 / 5; margin: 0 auto; }

@@ -4,8 +4,10 @@
 //   서버에서 온 글은 모두 textContent로 넣는다(HTML로 풀지 않는다).
 import { 표 } from '/lib/table.js';
 import { 오름셈, 레벨점수, 날수, 날글 } from '/lib/climb.js';
-import { 이름들_읽기, 이름들_쓰기, 이름_더하기, 이름_빼기 } from '/lib/share.js';
+import { 이름들_읽기, 이름들_쓰기, 이름_더하기, 이름_빼기, 시험이름, 시험인가 } from '/lib/share.js';
 import { 후원주소 } from '/config.js';
+
+const 시험 = 시험인가(location.search); // 주소의 ?demo=1 — 지어낸 캐릭터로 보는 중
 
 const $ = (q) => document.querySelector(q);
 const 티어들 = 표.티어.filter((t) => t.이름 !== '슈퍼챌린저'); // 열 개
@@ -81,7 +83,7 @@ const 예시사람 = 풀기({
 
 async function 받기(이름) {
   try {
-    const res = await fetch('/api/climb?name=' + encodeURIComponent(이름));
+    const res = await fetch('/api/climb?name=' + encodeURIComponent(이름) + (시험 ? '&demo=1' : ''));
     const j = await res.json();
     return res.ok ? { 답: j } : { 오류: typeof j.말 === 'string' ? j.말 : '받아 오지 못했어요.' };
   } catch { return { 오류: '서버에 닿지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.' }; }
@@ -164,7 +166,7 @@ const 까닭말 = { 꼴: '이름은 한글 · 영문 · 숫자로 12자까지예
 const 받은 = new Map(), 칸 = $('#name'), 말 = $('#say');
 function 내보내기() {
   const 사람들 = 이름들_읽기(location.hash).map((n) => 받은.get(n)).filter(Boolean);
-  document.documentElement.dataset.fake = 사람들.some((p) => p.가짜) ? '1' : '0';
+  document.documentElement.dataset.fake = 시험 || 사람들.some((p) => p.가짜) ? '1' : '0';
   그리기(사람들.length ? 사람들 : [예시사람]);
 }
 function 다시() {
@@ -192,6 +194,11 @@ $('#ask').addEventListener('submit', (e) => {
 });
 칸.addEventListener('input', () => { 칸.removeAttribute('aria-invalid'); 말.textContent = ''; });
 addEventListener('hashchange', 다시);
+if (시험) {
+  $('#demo').hidden = false;
+  document.title = '[시험용] ' + document.title;
+  if (!이름들_읽기(location.hash).length) 칸.value = 시험이름; // 「산길 보기」만 누르면 된다
+}
 다시();
 
 const 복사 = $('#copy');

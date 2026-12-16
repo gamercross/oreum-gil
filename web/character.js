@@ -3,13 +3,14 @@ import { 이름들_읽기, 이름들_쓰기, 이름_더하기, 이름_빼기, �
 import * as 셈 from '/lib/next.js';
 import { 시험 } from '/nav.js';
 import { 산 } from '/mountain.js';
-import { 받기, 풀기, 못푼, 깬보스 } from '/climb-data.js';
+import { 받기, 풀기, 못푼, 깬보스, 루트받기 } from '/climb-data.js';
 import { $, h, s as 그림, 수, 그대로, 저장 } from '/view.js';
 import * as 묶음 from '/sections.js';
 
 const 이름 = 주소이름(location.pathname);
 const 받은 = new Map(); // 이름 → { 답 } | { 오류 } | null(받는 중)
 let 고른 = 이름;
+let 루트들 = null; // 받기 전에는 null
 const 까닭말 = { 꼴: '이름은 한글 · 영문 · 숫자로 12자까지예요.', 있음: '이미 이 산에 있는 이름이에요.', 꽉참: '여섯 명까지 같이 볼 수 있어요.' };
 
 const 그리기 = 산($('#peak'), (n) => { 고른 = n; 다시(); });
@@ -47,7 +48,7 @@ function 다시() {
     $('#retry').hidden = !(r && !답 && !없는);
     if (!r) return;
 
-    const s = 셈.상태(답, 답 ? 깬보스(이름) : []), ctx = { 이름, s, 목표id: 저장.목표(), 읽기만: false, 다시 };
+    const s = 셈.상태(답, 답 ? 깬보스(이름) : []), ctx = { 이름, s, 목표id: 저장.목표(), 읽기만: false, 다시, 루트들: 루트들 ?? [], 루트: 루트들?.find((c) => c.id === 저장.루트(이름)) ?? null };
     if (없는) {
       $('#line').textContent = `「${이름}」 캐릭터를 보여 드릴 수 없어요.`;
       $('#next').textContent = r.오류;
@@ -62,13 +63,15 @@ function 다시() {
     } else {
       const 줄 = 셈.한줄(s, ctx.목표id, 저장.했음(이름));
       $('#line').textContent = 줄.앞;
-      $('#next').textContent = 줄.뒤;
+      // 루트를 골랐으면 「다음」도 그 길의 것
+      const 다음 = ctx.루트 ? 묶음.할목록(ctx)[0] : null;
+      $('#next').textContent = ctx.루트 ? (다음 ? `다음: ${다음.말}` : '') : 줄.뒤;
     }
     $('#say').textContent = 답 ? (답.알림 || []).join(' ') : '';
     $('#who-name').textContent = 이름;
 
     채움($('#todo'), [답?.챌린저스 ? h('p', { class: 'basis', text: `${s.레벨}레벨 · ${수(s.점수)}점${답.직업 && 답.직업 !== '히어로' ? ' · 계획은 히어로 기준이에요' : ''}` }) : null, 묶음.할일(ctx)]);
-    채움($('#ways'), 묶음.길들(3));
+    채움($('#ways'), 루트들 ? 묶음.루트카드들(ctx) : [h('p', { text: '루트 카드를 받는 중이에요.' })]);
     채움(속('week'), 묶음.일주일(ctx));
     채움(속('gear'), 묶음.템(ctx));
     채움(속('time'), 묶음.시간줄(ctx));
@@ -98,6 +101,7 @@ if (!이름) {
   $('#who-name').textContent = 이름;
   addEventListener('hashchange', 불러오기);
   불러오기();
+  루트받기().then((a) => { 루트들 = a; 다시(); });
 }
 
 const 칸 = $('#name'), 말 = $('#say');

@@ -3,6 +3,7 @@ import * as 셈 from '/lib/next.js';
 import { 시험 } from '/nav.js';
 import { $, 그대로, 저장 } from '/view.js';
 import * as 묶음 from '/sections.js';
+import { 루트받기 } from '/climb-data.js';
 
 const 지금 = 시험 ? '2026-12-21T12:00' : 셈.한국때(new Date().toISOString());
 const 채움 = (e, 것) => e.replaceChildren(...것.flat().filter(Boolean));
@@ -19,4 +20,7 @@ function 다시() {
   });
 }
 다시();
+const 루트들 = await 루트받기();
+채움($('#compare'), 묶음.비교표(루트들));
+채움($('#cards'), 묶음.루트카드들({ 루트들, 루트: null, 읽기만: true }));
 if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();

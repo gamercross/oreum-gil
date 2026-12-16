@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
+import fs from 'node:fs';
 
 // 화면이 쓰는 「/lib/…」 「/view.js」 주소를 저장소 파일로 잇는다
 registerHooks({
@@ -36,6 +37,8 @@ const 묶음 = await import('../web/sections.js');
 const { 저장 } = await import('../web/view.js');
 const 셈 = await import('../lib/next.js');
 const { 시험이름 } = await import('../lib/share.js');
+const { 루트번호 } = await import('../lib/routes.js');
+const 루트들 = 루트번호.map((id) => JSON.parse(fs.readFileSync(new URL(`../data/routes/${id}.json`, import.meta.url), 'utf8')));
 
 const res = await createApp().fetch(new Request('https://x.test/api/climb?demo=1&name=' + encodeURIComponent(시험이름), { headers: { 'sec-fetch-site': 'same-origin' } }), {});
 const 답 = await res.json();
@@ -113,6 +116,48 @@ test('환산: 내 값을 적으면 목표 컷까지 남은 것이 나온다. 능
   assert.match(칸글(), /내 값을 적으면/);
   const i = 찾기(화면(묶음.환산칸(맥락(), 답.능력치)), 'id', 'hw'); i.value = '42000'; i.바꿈();
   assert.match(칸글(), /컷까지 8,000 모자라요/);
+});
+
+test('「이 루트로 해 볼래요」: 누르면 오늘 할 것이 그 길 차례로 바뀌고, 진도 한 줄이 나오고, 브라우저에 남는다', () => {
+  창고.clear();
+  // 화면과 같이: 저장된 것을 읽어 맥락을 새로 만든다
+  const 루트맥락 = () => ({ ...맥락(), 루트들, 루트: 루트들.find((c) => c.id === 저장.루트(답.이름)) ?? null });
+  const 누름 = (이름표) => 찾기(화면(묶음.루트카드들({ ...루트맥락(), 다시: () => {} })), 'data-f', 이름표).누름();
+  const 할일글 = () => 화면(묶음.할일(루트맥락())).textContent;
+  const 첫 = () => 화면(묶음.할일(루트맥락())).모두((e) => e.attrs?.class === 'what' && e.tag === 'span')[0].textContent;
+  const 처음 = 첫();
+
+  누름('route jimyeong-gm');
+  assert.equal(저장.루트(답.이름), 'jimyeong-gm');
+  assert.match(할일글(), /「지명 · 그랜드마스터」 길을 따르는 중/);
+  assert.match(할일글(), /5일차 270레벨보다 2레벨 앞서요/);
+  assert.equal(첫(), '하이퍼 스탯 사냥 · 보스 프리셋, 어빌리티 맞추기');
+
+  // 그 길의 「했어요」도 남고 다음 것이 올라온다
+  화면(묶음.할일(루트맥락())).모두((e) => e.attrs?.class === 'link done')[0].누름();
+  assert.equal(첫(), '이벤트 링 옵션 맞추고 핑크빛 성배 사기');
+
+  // 다른 길로 바꾸면 그 길의 차례, 목표도 따라간다
+  누름('route jimyeong-ch');
+  assert.equal(저장.목표(), 'ch');
+  assert.equal(첫(), '보조무기 · 엠블렘부터 갖추기');
+
+  // 티어 목표가 없는 길은 목표를 그대로 둔다
+  누름('route daejang-hero');
+  assert.equal(저장.목표(), 'ch');
+  assert.equal(첫(), '펫 버프를 셋에 둘씩 걸기');
+
+  // 같은 버튼을 다시 누르면 원래 계획
+  누름('route daejang-hero');
+  assert.equal(저장.루트(답.이름), null);
+  assert.equal(첫(), 처음);
+  assert.doesNotMatch(할일글(), /따르는 중/);
+});
+
+test('루트 비교표: 길 셋이 나란히, 줄마다 같음 · 다름', () => {
+  const 표 = 화면(묶음.비교표(루트들));
+  assert.deepEqual(표.모두((e) => e.tag === 'th' && e.attrs.scope === 'col').map((e) => e.textContent), ['견줄 것', ...루트들.map((c) => c.이름)]);
+  assert.match(표.textContent, /다름/);
 });
 
 test('자세히: 줄은 <details>이고 짧은 쪽에 무엇 · 까닭 · 출처 이름, 펼친 안에 링크가 있다', () => {

@@ -18,7 +18,7 @@ import { 화면머리 } from './headers.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const 가짜오늘_기본 = '2026-12-27'; // 시즌 11일차. 가짜 자료에 길이 보이는 날
 const 한도이름 = ['NEXON_PER_SEC', 'DAILY_BUDGET', 'CLIENT_PER_MIN', 'CLIENT_DAILY_CALLS', 'NEXON_TIMEOUT_MS'];
-const 꼴 = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
+const 꼴 = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json; charset=utf-8' };
 export class KeyFileError extends Error {
   constructor(message) { super(message); this.name = 'KeyFileError'; }
 }
@@ -34,7 +34,7 @@ function 키읽기(home, env) {
   return 키;
 }
 
-// 화면 파일 내주기. web/ 과 lib/*.js 만, 아는 꼴만. 그 밖은 모두 404
+// 화면 파일 내주기. web/ 과 lib/*.js, 루트 카드 만, 아는 꼴만. 그 밖은 모두 404
 function 화면파일(pathname) {
   let p;
   try { p = decodeURIComponent(pathname); } catch { return null; }
@@ -45,6 +45,9 @@ function 화면파일(pathname) {
   if (p === '/') { 바탕 = path.join(ROOT, 'web'); 파일 = path.join(바탕, 'index.html'); } else if (칸[0] === 'lib') {
     if (칸.length !== 2 || !칸[1].endsWith('.js')) return null;
     바탕 = path.join(ROOT, 'lib'); 파일 = path.join(바탕, 칸[1]);
+  } else if (칸[0] === 'data') {
+    if (칸.length !== 3 || 칸[1] !== 'routes' || !/^[a-z0-9-]+\.json$/.test(칸[2])) return null;
+    바탕 = path.join(ROOT, 'data', 'routes'); 파일 = path.join(바탕, 칸[2]);
   } else { 바탕 = path.join(ROOT, 'web'); 파일 = path.join(바탕, ...칸); if (!path.extname(파일)) 파일 += '.html'; } // /road → road.html (올린 곳과 같게)
   if (!꼴[path.extname(파일)] || !파일.startsWith(바탕 + path.sep)) return null;
   try { return fs.statSync(파일).isFile() ? 파일 : null; } catch { return null; }

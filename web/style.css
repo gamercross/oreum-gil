@@ -260,3 +260,9 @@ ul.cards span { color: var(--muted); font-size: var(--step-small); }
 h1, h2, h3 { text-wrap: balance; }
 p, li { text-wrap: pretty; }
 main { font-variant-numeric: tabular-nums; }
+
+/* 루트 비교표: 좁으면 표만 옆으로 넘긴다 */
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; min-width: 34rem; text-align: left; font-size: var(--step-small); }
+th, td { padding: .4rem .6rem; vertical-align: top; }
+tbody tr:nth-child(odd) { background: var(--mid); }

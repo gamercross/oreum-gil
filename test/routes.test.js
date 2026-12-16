@@ -1,0 +1,102 @@
+// 루트 카드: 칸의 꼴(data/routes/route.schema.json)과 그 길의 할 것 · 진도 · 비교를 본다. 넥슨은 부르지 않는다.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { 루트번호, 시각초, 근거, 루트할것, 루트진도, 루트비교 } from '../lib/routes.js';
+import { 상태 } from '../lib/next.js';
+import { 표 } from '../lib/table.js';
+
+const 곳 = new URL('../data/routes/', import.meta.url);
+const 읽기 = (f) => JSON.parse(fs.readFileSync(new URL(f, 곳), 'utf8'));
+const 스키마 = 읽기('route.schema.json');
+const 카드들 = 루트번호.map((id) => 읽기(id + '.json'));
+const [그마, 챌, 대장] = 카드들;
+
+// 이 스키마가 쓰는 낱말만 아는 작은 검사기(바깥 패키지를 쓰지 않는다)
+function 검사(v, s, 길 = '$') {
+  if (s.$ref) return 검사(v, 스키마.$defs[s.$ref.split('/').at(-1)], 길);
+  const 탈 = [], 꼴 = v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v;
+  if (s.enum && !s.enum.includes(v)) 탈.push(`${길}: 고를 수 없는 값 ${v}`);
+  if (s.type && ![s.type].flat().includes(꼴)) return [`${길}: ${꼴}`];
+  if (꼴 === 'string') {
+    if (s.pattern && !new RegExp(s.pattern, 'u').test(v)) 탈.push(`${길}: 꼴 ${v}`);
+    if (s.maxLength && [...v].length > s.maxLength) 탈.push(`${길}: 너무 길다`);
+  }
+  if (꼴 === 'integer' && (v < (s.minimum ?? -Infinity) || v > (s.maximum ?? Infinity))) 탈.push(`${길}: 범위 ${v}`);
+  if (꼴 === 'array') {
+    if (v.length < (s.minItems ?? 0) || v.length > (s.maxItems ?? Infinity)) 탈.push(`${길}: 개수 ${v.length}`);
+    if (s.items) v.forEach((x, i) => 탈.push(...검사(x, s.items, `${길}[${i}]`)));
+  }
+  if (꼴 === 'object') {
+    for (const k of s.required ?? []) if (!Object.hasOwn(v, k)) 탈.push(`${길}.${k}: 없음`);
+    for (const [k, x] of Object.entries(v)) {
+      if (s.properties?.[k]) 탈.push(...검사(x, s.properties[k], `${길}.${k}`));
+      else if (s.additionalProperties === false) 탈.push(`${길}.${k}: 모르는 칸`);
+    }
+  }
+  return 탈;
+}
+
+test('카드 파일은 세 장이고 모두 스키마에 맞는다', () => {
+  assert.deepEqual(fs.readdirSync(곳).filter((f) => !f.endsWith('.schema.json')).sort(), 루트번호.map((id) => id + '.json').sort());
+  for (const c of 카드들) assert.deepEqual(검사(c, 스키마), [], c.id);
+});
+
+test('스키마는 빠진 칸 · 모르는 칸 · 근거 시각 없는 줄 · 긴 글을 거른다', () => {
+  const 나쁜 = structuredClone(그마);
+  delete 나쁜.올린날;
+  나쁜.자막 = '통째로';
+  delete 나쁜.할것[0].시각;
+  나쁜.할것[1].말 = '가'.repeat(61);
+  나쁜.이벤트차례[0].시각 = '1:99';
+  assert.equal(검사(나쁜, 스키마).length, 5);
+});
+
+test('카드: id가 파일 이름과 같고, 할 것 번호가 겹치지 않고, 보스 이름이 점수표에 있다', () => {
+  const 보스 = new Set(표.점수표.보스.map((b) => b.난이도 + ' ' + b.이름));
+  카드들.forEach((c, i) => {
+    assert.equal(c.id, 루트번호[i]);
+    assert.equal(new Set(c.할것.map((x) => x.id)).size, c.할것.length, c.id);
+    for (const x of c.할것) for (const [이름, 난이도] of x.보스 ?? []) assert.ok(보스.has(난이도 + ' ' + 이름), `${c.id} ${난이도} ${이름}`);
+  });
+});
+
+test('근거 시각은 영상의 그 자리 주소가 된다', () => {
+  assert.equal(시각초('16:41'), 1001);
+  assert.deepEqual(근거(그마, '1:52'), { 말: '영상 1:52', 주소: 'https://youtu.be/Ue2HinHvG_w?t=112' });
+});
+
+const s = (레벨, 날 = '2026-12-21', 깬 = []) => 상태({ 챌린저스: true, 레벨, 경험치: 0, 받은때: 날 + 'T03:00:00.000Z', 시즌: { 때: '중' } }, 깬);
+
+test('할 것: 그 길 차례대로. 눌렀거나 레벨 · 격파로 알 수 있는 것은 빠진다', () => {
+  const 모두 = 루트할것(그마, s(200));
+  assert.equal(모두.length, 그마.할것.length);
+  assert.equal(모두[0].말, 그마.할것[0].말);
+  assert.equal(모두[0].왜, '1일차');
+  assert.ok(모두.every((x) => x.출처[0].주소.startsWith(그마.주소 + '?t=')));
+
+  const 뒤 = 루트할것(그마, s(272, '2026-12-21', [{ 이름: '스우', 난이도: '노멀' }]), { '루트 jimyeong-gm hyper': true });
+  const 번호 = 뒤.map((x) => x.id.split(' ').at(-1));
+  for (const id of ['260', '270', 'hyper']) assert.ok(!번호.includes(id), id);
+  assert.ok(번호.includes('274'));
+  const 첫보스 = 뒤.find((x) => x.id.endsWith(' boss1'));
+  assert.equal(첫보스.말, 그마.할것.find((x) => x.id === 'boss1').말);
+  assert.deepEqual(첫보스.보스, [{ 이름: '벨룸', 난이도: '카오스' }]);
+  assert.match(첫보스.왜, /1일차 · 처음 깨면 250점/);
+});
+
+test('진도: 영상이 말한 날의 레벨하고 견줘 앞섬 · 뒤짐을 한 줄로', () => {
+  assert.equal(루트진도(그마, s(272)).줄, '5일차 270레벨보다 2레벨 앞서요 · 할 것 26개 가운데 2개 함');
+  assert.match(루트진도(그마, s(268)).줄, /2레벨 뒤져요/);
+  assert.match(루트진도(그마, s(270)).줄, /딱 맞아요/);
+  assert.match(루트진도(챌, s(272)).줄, /아직 견줄 레벨이 없어요 \(첫 기준은 7일차 276레벨\)/);
+  assert.match(루트진도(대장, s(272)).줄, /레벨 차례가 없어요/);
+  assert.match(루트진도(그마, 상태(null)).줄, /캐릭터 값을 받으면/);
+});
+
+test('비교: 줄마다 같은지 다른지', () => {
+  const 줄 = 루트비교(카드들);
+  assert.ok(줄.length >= 6 && 줄.every((r) => r.값.length === 3));
+  assert.equal(줄.find((r) => r.항목 === '하루 시간').같음, false);
+  assert.equal(루트비교([그마, 그마]).every((r) => r.같음), true);
+});

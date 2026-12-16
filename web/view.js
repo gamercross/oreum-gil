@@ -50,6 +50,8 @@ export const 저장 = {
   했음쓰기: (이름, v) => 내것쓰기('oreum:done:v1', 이름, v),
   보스: (이름) => { const a = 내것('oreum:boss:v1', 이름); return Array.isArray(a) ? a : []; },
   보스쓰기: (이름, a) => 내것쓰기('oreum:boss:v1', 이름, a),
+  루트: (이름) => { const v = 내것('oreum:route:v1', 이름); return typeof v === 'string' ? v : null; },
+  루트쓰기: (이름, id) => 내것쓰기('oreum:route:v1', 이름, id),
   재화: (이름) => ({ ...(내것('oreum:goods:v1', 이름) || {}) }),
   재화쓰기: (이름, v) => 내것쓰기('oreum:goods:v1', 이름, v),
 };

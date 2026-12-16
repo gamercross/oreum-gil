@@ -431,3 +431,17 @@ test('모두의 하루 몫이 끝나면 기록에 남긴다(지켜보는 사람�
   assert.equal((await 부르기('가짜눈사람')).status, 503);
   assert.match(logs.join('\n'), /하루 몫 끝/);
 });
+
+// ── 내 캐릭터 빼 주세요 ──
+test('뺀 이름은 저장해 둔 것도 넥슨도 보지 않고 「보여 주지 않는다」고 답한다. 영문 대소문자는 가리지 않는다', async () => {
+  const { 부르기, fake } = 차림({ env: { REMOVED_NAMES: '가짜눈사람,\ntestclimber\n' } });
+  for (const 이름 of ['가짜눈사람', '가짜눈사람'.normalize('NFD'), 'TestClimber', 'TESTCLIMBER']) {
+    const res = await 부르기(이름);
+    assert.equal(res.status, 404, 이름);
+    assert.deepEqual(await res.json(), { 오류: '뺀이름', 말: '요청이 있어 여기서는 보여 주지 않는 캐릭터예요.' });
+  }
+  assert.equal(fake.calls.length, 0);
+  assert.equal((await 부르기('시험용토끼')).status, 200); // 다른 이름은 그대로
+  assert.equal((await 부르기('가짜눈')).status, 404); // 이름의 일부만 같은 것은 뺀 것이 아니다(가짜 넥슨에 없는 이름)
+  assert.equal(fake.calls.at(-1).이름, '가짜눈');
+});

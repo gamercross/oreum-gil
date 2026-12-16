@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import entry, { OreumDesk } from '../server/cloudflare.js';
 import { build } from '../server/build.mjs';
+import { 기한 } from '../server/worker.js';
 
 const 집 = 'https://x.test';
 const 키 = 'test_key_not_real';
@@ -140,7 +141,7 @@ test('올린 곳: 책상이 무너져도 우리 JSON으로 답하고, 들머리�
 test('올릴 파일: web/ 바로 아래와 lib/*.js, 머리글 파일뿐이다', () => {
   const out = build(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oreum-')), 'dist'));
   const 파일 = fs.readdirSync(out, { recursive: true }).map(String).sort();
-  assert.deepEqual(파일, ['_headers', 'app.js', 'config.js', 'favicon.svg', 'icon.png', 'index.html', 'lib', 'lib/climb.js', 'lib/share.js', 'lib/table.js', 'og.png', 'robots.txt', 'style.css']);
+  assert.deepEqual(파일, ['404.html', '_headers', 'app.js', 'config.js', 'favicon.svg', 'icon.png', 'index.html', 'lib', 'lib/climb.js', 'lib/share.js', 'lib/table.js', 'og.png', 'privacy.html', 'robots.txt', 'style.css', 'terms.html']);
   assert.match(fs.readFileSync(path.join(out, '_headers'), 'utf8'), /content-security-policy: default-src 'none'/);
 });
 
@@ -155,6 +156,9 @@ test('올릴 파일: 첫 화면이 부르는 파일과 공유 그림이 모두 d
     const u = new URL(속(이름));
     assert.equal(u.protocol, 'https:');
     assert.ok(fs.existsSync(path.join(out, u.pathname)), u.pathname + ' 없음');
+    // 태그에 적은 크기가 실제 그림과 같다(PNG 머리의 너비 · 높이)
+    const 머리 = fs.readFileSync(path.join(out, u.pathname));
+    assert.deepEqual([머리.readUInt32BE(16), 머리.readUInt32BE(20)], [Number(속('og:image:width')), Number(속('og:image:height'))]);
     assert.equal(u.origin + '/', 속('og:url'));
   }
   // 화면이 부르는 우리 파일(/로 시작)은 모두 묶음에 있다
@@ -184,4 +188,42 @@ test('후원 칸은 주소가 비어 있는 동안 숨어 있고, 꼬리말에 �
   assert.match(html, /<p id="give" hidden><a rel="noopener noreferrer" target="_blank">후원하기<\/a><\/p>/);
   assert.match(html, /데이터 출처: 넥슨 Open API · 넥슨 공식 사이트가 아님/);
   assert.match(html, /Data based on NEXON Open API/);
+});
+
+test('올린 곳: 브라우저로 없는 주소를 열면 맞춤 404 쪽, 404.html이 없으면 우리 말 JSON', async () => {
+  const 간곳 = [];
+  const env = 꾸민env({ ASSETS: { fetch: async (req) => { const p = new URL(req.url).pathname; 간곳.push(p); return p === '/404' ? new Response('길을 잘못', { headers: { 'content-type': 'text/html; charset=utf-8' } }) : new Response(null, { status: 404 }); } } });
+  const res = await 부름(env, '/nope/x', { headers: { accept: 'text/html,application/xhtml+xml' } });
+  assert.equal(res.status, 404);
+  assert.match(res.headers.get('content-type'), /^text\/html/);
+  assert.equal(await res.text(), '길을 잘못');
+  assert.deepEqual(간곳, ['/nope/x', '/404']);
+  const 없음 = 꾸민env({ ASSETS: { fetch: async () => new Response(null, { status: 404 }) } });
+  assert.deepEqual(await 오류(await 부름(없음, '/nope', { headers: { accept: 'text/html' } })), [404, '없는길']);
+});
+
+test('글 쪽(처리방침 · 약관 · 404): 꼬리말에서 갈 수 있고, 링크가 살아 있고, 약속한 말이 있다', () => {
+  const out = build(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'oreum-')), 'dist'));
+  const 읽기 = (f) => fs.readFileSync(path.join(out, f), 'utf8');
+  const 첫 = 읽기('index.html'), 방침 = 읽기('privacy.html'), 약관 = 읽기('terms.html');
+  assert.match(첫, /<a href="\/privacy\.html">개인정보처리방침<\/a>/);
+  assert.match(첫, /<a href="\/terms\.html">이용약관<\/a>/);
+  for (const f of ['index.html', 'privacy.html', 'terms.html', '404.html']) {
+    const html = 읽기(f);
+    for (const [, p] of html.matchAll(/(?:href|src)="(\/[^"#]*)"/g)) assert.ok(p === '/' || fs.existsSync(path.join(out, p)), `${f} → ${p} 없음`);
+    for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${id}"`), `${f} → #${id} 없음`);
+    for (const [img] of html.matchAll(/<img\b[^>]*>/g)) assert.match(img, /\balt="/, f);
+    assert.doesNotMatch(html, /<script[^>]+src="https?:|\sstyle="/, f); // 바깥 스크립트 · 줄 안 모양 없음(CSP)
+  }
+  // 저장 기한은 코드의 값과 같아야 한다
+  const 일 = 기한.오늘값_보관 / 86400;
+  assert.equal(일, 기한.지난날 / 86400);
+  assert.ok(방침.includes(`길어도 ${일}일`) && 방침.includes(`at most ${일} days`));
+  for (const 말 of [/쿠키를 쓰지 않아요/, /13세 미만/, /children under 13/, /있는 그대로/, /"as is"/, /m\.nexon\.com\/terms\/1000/]) assert.match(방침, 말);
+  for (const 말 of [/추정/, /estimate/, /13세 미만/, /넥슨 공식 서비스가 아니고/, /href="\/privacy\.html"/]) assert.match(약관, 말);
+  // 빼기 요청 링크가 가리키는 양식이 저장소에 있다
+  const 양식 = 방침.match(/issues\/new\?template=([a-z-]+\.yml)/)?.[1];
+  assert.ok(양식 && fs.existsSync(new URL(`../.github/ISSUE_TEMPLATE/${양식}`, import.meta.url)));
+  // 개인 메일 · 전화를 적지 않는다
+  for (const html of [방침, 약관]) assert.doesNotMatch(html, /mailto:|tel:|[\w.+-]+@[\w-]+\.[a-z]{2,}|01[016789][- ]?\d{3,4}[- ]?\d{4}/i);
 });

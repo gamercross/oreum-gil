@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>개인정보처리방침 — 오름길</title>
+  <meta name="description" content="오름길이 무엇을 받고, 어디에 얼마나 두고, 누구에게 보내는지, 내 캐릭터를 빼 달라고 하는 길.">
+  <meta name="theme-color" content="#e3d5cf">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="doc">
+  <main>
+    <nav class="nav" aria-label="쪽 이동"><a href="/">오름길 첫 화면</a> <a href="#en" lang="en">English</a></nav>
+
+    <h1>개인정보처리방침</h1>
+    <p>시행일: 2026년 12월 16일</p>
+    <p>오름길은 캐릭터 이름으로 메이플스토리 챌린저스 시즌을 산길로 보여 주는 무료 · 비공식 서비스예요. 넥슨이 운영하거나 보증하는 곳이 아니에요. 운영하는 사람은 GitHub의 <code>gamercross</code>예요. 회원 가입과 로그인은 없어요.</p>
+
+    <h2>받는 것과 쓰는 까닭</h2>
+    <ul>
+      <li><strong>캐릭터 이름</strong> — 이름 칸에 넣었거나 주소의 <code>#</code> 뒤에 담긴 이름이에요. 조회하려고 서버로 보내요.</li>
+      <li><strong>넥슨이 공개하는 캐릭터 정보</strong> — 그 이름으로 넥슨 Open API에서 받아 와요: 식별자, 월드, 직업, 레벨, 경험치, 전투력, 시즌 지난 날의 레벨과 경험치. 산길을 그리는 데만 써요. 식별자는 화면에 보이지 않아요.</li>
+      <li><strong>접속 주소(IP)와 브라우저가 붙이는 머리글 몇 줄</strong> — 너무 많이 부르는 것을 막고, 우리 화면에서 온 부름인지 보는 데만 써요.</li>
+    </ul>
+    <p>넥슨 아이디, 비밀번호, API 키, 실명, 전화번호, 메일 주소는 묻지 않아요.</p>
+
+    <h2>어디에, 얼마나 두나</h2>
+    <p>캐릭터 값은 서버(Cloudflare Durable Object)의 <strong>기억에만</strong> 둬요. 디스크나 데이터베이스에 저장하지 않고, 서버가 쉬거나 새로 켜지면 사라져요. 기억에 남아 있는 동안에도 기한이 있어요.</p>
+    <ul>
+      <li>레벨 · 전투력: 15분 동안 다시 쓰고, 넥슨이 막혔을 때 보여 주려고 길어도 29일</li>
+      <li>시즌 지난 날의 값: 길어도 29일</li>
+      <li>식별자: 24시간</li>
+      <li>「없는 이름」 같은 답: 15분 안</li>
+    </ul>
+    <p>기한이 지난 것은 다시 찾는 사람이 없어도 지워요. 넥슨에서 받은 자료를 30일 넘게 두지 않아요.</p>
+    <p>접속 주소는 횟수를 세는 기억에만 두고 저장 장치에 쓰지 않아요.</p>
+    <p><strong>고장 기록</strong>: 문제가 생기면 서버가 짧은 줄(넥슨 오류 번호 따위)을 적어요. 이 줄에는 접속 주소와 캐릭터 이름을 넣지 않고, 길어도 7일 뒤 지워져요. 고장을 살필 때 운영자가 들어오는 부름을 실시간으로 보면 접속 주소가 보일 수 있지만 저장하지 않아요.</p>
+
+    <h2>쿠키와 브라우저에 남는 것</h2>
+    <ul>
+      <li>쿠키를 쓰지 않아요. 광고, 방문 분석, 추적 스크립트도 없어요.</li>
+      <li>보스 체크 값은 <strong>이 브라우저에만</strong> 있고 서버로 보내지 않아요.</li>
+      <li>같이 보는 이름은 주소의 <code>#</code> 뒤에 남아요. 방문 기록에 남고, 주소를 복사해 주면 받은 사람도 봐요.</li>
+      <li>지우려면 브라우저에서 이 사이트의 데이터와 방문 기록을 지우면 돼요.</li>
+    </ul>
+
+    <h2>함께 쓰는 곳</h2>
+    <ul>
+      <li><strong>넥슨 Open API</strong> — 캐릭터 이름과 식별자를 보내 정보를 받아요. 우리 프로그램은 접속 주소를 담아 보내지 않아요. <a href="https://m.nexon.com/terms/1000" rel="noopener noreferrer">넥슨의 Open API 개발자 개인정보처리방침</a></li>
+      <li><strong>Cloudflare</strong> — 이 사이트가 돌아가는 곳이에요. 모든 접속이 거쳐 가서 접속 주소 같은 정보를 처리하고, 세계 여러 곳의 서버를 써서 한국 밖에서 처리될 수 있어요. 접속에 실패하면 브라우저가 Cloudflare에 오류 보고를 보낼 수 있어요. 운영자는 부름 수 같은 합계를 볼 수 있어요. <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare 개인정보 방침</a></li>
+      <li><strong>GitHub</strong> — 아래 요청이나 문의 글을 남길 때만 써요. GitHub의 방침을 따라요.</li>
+    </ul>
+    <p>받은 자료를 팔지 않고, 광고나 홍보에 쓰지 않고, 광고 회사에 넘기지 않아요.</p>
+
+    <h2 id="remove">내 캐릭터 빼 주세요</h2>
+    <p>내 캐릭터가 여기서 조회되지 않기를 바라면 <a href="https://github.com/gamercross/oreum-gil/issues/new?template=remove-character.yml" rel="noopener noreferrer">캐릭터 빼기 요청 글</a>을 써 주세요(GitHub 계정이 필요해요).</p>
+    <ul>
+      <li><strong>그 글은 누구나 볼 수 있어요.</strong> 캐릭터 이름만 적고 실명, 전화번호, 메일 주소는 적지 마세요. 처리한 뒤 글을 지워 달라고 적으면 지워요.</li>
+      <li>처리하면 그 이름은 넥슨에 묻지도 보여 주지도 않고, 서버 기억에 있던 값도 사라져요.</li>
+      <li>공개 정보만으로는 누가 캐릭터 주인인지 확인할 길이 없어요. 그래서 바로 지우는 단추를 두지 않고 <strong>사람이 글을 보고</strong> 처리해요. 운영자가 주인인지 되물을 수 있어요.</li>
+      <li>남의 캐릭터는 요청하지 마세요. 잘못 빠졌으면 같은 곳에서 다시 보이게 해 달라고 하면 돼요.</li>
+    </ul>
+    <p>저장된 것을 보거나 바로잡거나 지우고, 동의를 거두고 싶을 때도 같은 곳에 적어 주세요. 보이는 값은 넥슨이 주는 값이라, 틀렸다면 넥슨 쪽 값이 바뀐 뒤에 따라 바뀌어요.</p>
+
+    <h2>자료는 있는 그대로예요</h2>
+    <p>넥슨 게임 자료는 「있는 그대로」 보여 드려요. 정확함, 빠짐없음, 늘 받아짐을 보증하지 않아요. <span lang="en">Data based on NEXON Open API</span></p>
+
+    <h2>어린이</h2>
+    <p>오름길은 13세 미만을 대상으로 만들거나 알리지 않아요.</p>
+
+    <h2>바뀌면, 그리고 문의</h2>
+    <p>내용이 바뀌면 이 쪽을 고치고 시행일을 새로 적어요. 고친 내력은 GitHub에 남아요. 문의는 <a href="https://github.com/gamercross/oreum-gil/issues" rel="noopener noreferrer">GitHub 이슈</a>에 남겨 주세요. 함께 보기: <a href="/terms.html">이용약관</a></p>
+
+    <section id="en" lang="en">
+      <h2>Privacy Policy</h2>
+      <p>Effective date: December 16, 2026</p>
+      <p>Oreum-gil (오름길) is a free, unofficial service that draws your MapleStory Challengers season as a mountain path from a character name. It is not operated or endorsed by Nexon. It is run by GitHub user <code>gamercross</code>. There is no sign-up or login.</p>
+
+      <h3>What we collect and why</h3>
+      <ul>
+        <li><strong>Character name</strong> — typed into the box or listed after <code>#</code> in the address. It is sent to our server to look the character up.</li>
+        <li><strong>Public character data from Nexon Open API</strong> — identifier, world, class, level, experience, combat power, and past level and experience in the season. Used only to draw the path. The identifier is never shown.</li>
+        <li><strong>IP address and a few request headers</strong> — used only to limit excessive requests and to check that a request comes from our own page.</li>
+      </ul>
+      <p>We never ask for your Nexon ID, password, API key, real name, phone number or email address.</p>
+
+      <h3>Where and how long</h3>
+      <p>Character data is kept <strong>only in the memory</strong> of our server (a Cloudflare Durable Object), not on disk or in a database. It is lost when the server sleeps or restarts. While in memory it also expires:</p>
+      <ul>
+        <li>Level and combat power: reused for 15 minutes, kept at most 29 days to show when Nexon is unavailable</li>
+        <li>Past days of the season: at most 29 days</li>
+        <li>Identifier: 24 hours</li>
+        <li>Answers such as "no such name": up to 15 minutes</li>
+      </ul>
+      <p>Expired entries are removed even if nobody asks for them again. Nexon data is never kept longer than 30 days. IP addresses are held only in the in-memory request counters.</p>
+      <p><strong>Error logs</strong>: when something fails, the server writes a short line (for example a Nexon error code) without IP address or character name. These are deleted within 7 days. While troubleshooting, the operator may see IP addresses in a live view of incoming requests, which is not saved.</p>
+
+      <h3>Cookies and your browser</h3>
+      <ul>
+        <li>No cookies, ads, analytics or tracking scripts.</li>
+        <li>Boss check marks stay <strong>in your browser only</strong> and are not sent to the server.</li>
+        <li>Names you compare stay after <code>#</code> in the address. They remain in your browser history and are visible to anyone you send the address to.</li>
+        <li>To remove them, clear this site's data and history in your browser.</li>
+      </ul>
+
+      <h3>Third parties</h3>
+      <ul>
+        <li><strong>Nexon Open API</strong> — receives the character name and identifier. Our program does not attach your IP address. <a href="https://m.nexon.com/terms/1000" rel="noopener noreferrer">Nexon Korea Open API Developer Privacy Policy</a></li>
+        <li><strong>Cloudflare</strong> — hosts this site. All traffic passes through it, including IP addresses, and may be processed on servers outside Korea. If a connection fails, your browser may send an error report to Cloudflare. The operator can see totals such as request counts. <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare Privacy Policy</a></li>
+        <li><strong>GitHub</strong> — only if you post a request or question there; GitHub's policy applies.</li>
+      </ul>
+      <p>We do not sell the data, use it for advertising or promotion, or pass it to advertising companies.</p>
+
+      <h3>Remove my character</h3>
+      <p>Post a <a href="https://github.com/gamercross/oreum-gil/issues/new?template=remove-character.yml" rel="noopener noreferrer">removal request</a> (a GitHub account is needed). <strong>The post is public</strong>: write only the character name. We delete the post afterwards if you ask. Once handled, the name is no longer looked up or shown, and data held in memory is gone.</p>
+      <p>Public data gives no way to verify who owns a character, so there is no instant delete button: a person reads each request and may ask you to confirm. Please request only your own character. A character removed by mistake can be restored the same way.</p>
+      <p>You can also ask there to access, correct, delete or withdraw data. Displayed values come from Nexon and change when Nexon's data changes.</p>
+
+      <h3>As is</h3>
+      <p>Nexon game data is provided "as is". We do not guarantee that it is accurate, complete or always available. Data based on NEXON Open API.</p>
+
+      <h3>Children</h3>
+      <p>This service is not designed for or marketed to children under 13.</p>
+
+      <h3>Changes and contact</h3>
+      <p>Changes are posted on this page with a new effective date. Questions: <a href="https://github.com/gamercross/oreum-gil/issues" rel="noopener noreferrer">GitHub issues</a>. See also the <a href="/terms.html">Terms of Use</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>데이터 출처: 넥슨 Open API · 넥슨 공식 사이트가 아님 <span class="en" lang="en">Data based on NEXON Open API</span></p>
+  </footer>
+</body>
+</html>

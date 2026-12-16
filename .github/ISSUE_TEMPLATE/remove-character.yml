@@ -1,0 +1,33 @@
+# 처리방침의 「내 캐릭터 빼 주세요」 링크가 여는 양식. 파일 이름을 바꾸면 web/privacy.html의 링크도 바꾼다(시험이 본다).
+name: 내 캐릭터 빼 주세요 (Remove my character)
+description: 오름길에서 내 캐릭터가 조회되지 않게 하거나, 뺀 것을 다시 보이게 해 달라는 요청
+title: "캐릭터 빼기 요청"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **이 글은 누구나 볼 수 있어요.** 캐릭터 이름만 적고 실명 · 전화번호 · 메일 주소 · 게임 계정 정보는 적지 마세요.
+        Anyone can read this post. Write only the character name.
+  - type: input
+    id: name
+    attributes:
+      label: 캐릭터 이름 (Character name)
+    validations:
+      required: true
+  - type: dropdown
+    id: what
+    attributes:
+      label: 무엇을 (Request)
+      options:
+        - 빼 주세요 (Remove)
+        - 다시 보이게 해 주세요 (Restore)
+    validations:
+      required: true
+  - type: checkboxes
+    id: mine
+    attributes:
+      label: 확인 (Confirm)
+      options:
+        - label: 이 캐릭터의 주인이에요 (I own this character)
+          required: true
+        - label: 처리한 뒤 이 글을 지워 주세요 (Delete this post afterwards)

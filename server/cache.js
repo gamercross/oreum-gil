@@ -3,14 +3,24 @@
 //   저장 이름에는 식별자도 캐릭터 이름도 그대로 넣지 않는다. 이름은 nameKey로 바꿔서 쓴다.
 export function createMemoryStore({ now = Date.now, max = 20000 } = {}) {
   const 칸 = new Map(); // 이름 → {값, 받은때, 끝}
+  // 기한이 지난 것은 아무도 다시 찾지 않아도 지운다. 부름이 있을 때 한 시간에 한 번 — 29일 + 한 시간이라 30일을 넘지 않는다
+  let 치운때 = now();
+  const 치우기 = () => {
+    const t = now();
+    if (t - 치운때 < 3600000) return;
+    치운때 = t;
+    for (const [k, e] of 칸) if (t >= e.끝) 칸.delete(k);
+  };
   return {
     async get(k) {
+      치우기();
       const e = 칸.get(k);
       if (!e) return null;
       if (now() >= e.끝) { 칸.delete(k); return null; }
       return { 값: e.값, 받은때: e.받은때 };
     },
     async put(k, 값, 초) {
+      치우기();
       const t = now();
       칸.delete(k);
       칸.set(k, { 값, 받은때: t, 끝: t + 초 * 1000 });

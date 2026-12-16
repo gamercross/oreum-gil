@@ -29,3 +29,18 @@ test('저장 이름: 이름을 그대로 쓰지 않고, 같은 이름은 늘 같
   assert.equal(a.includes('가짜눈사람'), false);
   assert.equal(await nameKey('가짜눈사람'.normalize('NFD')), a); // 맥이 풀어 쓴 한글도 같은 칸
 });
+
+test('저장: 기한이 지난 것은 다시 찾는 사람이 없어도 한 시간 안팎에 지운다', async () => {
+  const c = { t: 0 }, store = createMemoryStore({ now: () => c.t });
+  await store.put('곧끝', 1, 60);
+  await store.put('오래', 2, 29 * 86400);
+  c.t += 30 * 60000; // 청소 때가 아직 아니다
+  await store.put('a', 3, 60);
+  assert.equal(store.keys().includes('곧끝'), true);
+  c.t += 31 * 60000;
+  await store.get('아무거나');
+  assert.deepEqual(store.keys(), ['오래']);
+  c.t += 29 * 86400000;
+  await store.get('아무거나');
+  assert.equal(store.size(), 0);
+});

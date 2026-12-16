@@ -57,7 +57,11 @@ export default {
       const url = new URL(request.url);
       if (!url.pathname.startsWith('/api/')) {
         const 화면 = await env.ASSETS.fetch(request);
-        return 화면.status === 404 ? 못함('없는길') : 화면;
+        if (화면.status !== 404) return 화면;
+        // 사람이 주소를 잘못 연 것이면 맞춤 404 쪽, 그 밖(프로그램 · 그림 따위)은 우리 말 JSON
+        if (!request.headers.get('accept')?.includes('text/html')) return 못함('없는길');
+        const 쪽 = await env.ASSETS.fetch(new Request(new URL('/404', url))); // 올린 곳은 /404.html을 /404로 내준다
+        return 쪽.ok ? new Response(쪽.body, { status: 404, headers: 쪽.headers }) : 못함('없는길');
       }
       return 문앞(request, url, env) ?? await 책상으로(request, env);
     } catch {

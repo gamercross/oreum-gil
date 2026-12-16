@@ -89,6 +89,21 @@ footer .en::before { content: "· "; }
 #give a:hover { color: var(--muted); }
 footer .fake { display: none; }
 [data-fake="1"] footer .fake { display: block; }
+footer .links { display: flex; justify-content: center; gap: 1.5rem; }
+footer:has(.links) { padding-bottom: calc(var(--side) - 12px); }
+footer .links a, .doc .nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; text-underline-offset: .3em; }
+
+/* 글만 있는 쪽: 처리방침 · 이용약관 · 없는 주소. 같은 바탕 · 같은 글꼴에 읽는 너비만 좁힌다 */
+.doc main { display: block; width: min(100%, 44rem); margin: 0 auto; padding-top: clamp(16px, 4svh, 40px); text-align: left; }
+.doc .nav { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1.5rem; margin: 0 0 clamp(12px, 4svh, 40px); font-size: var(--step-small); }
+.doc h1 { display: block; width: auto; margin: 0 0 .5rem; font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem); line-height: 1.2; }
+.doc h2 { margin: 2.25rem 0 .5rem; font-size: 1.25rem; line-height: 1.35; }
+.doc p, .doc ul { margin: .5rem 0; line-height: 1.7; }
+.doc ul { padding-left: 1.2rem; }
+.doc main a { color: inherit; text-underline-offset: .25em; overflow-wrap: anywhere; }
+.doc section[lang="en"] { margin-top: 4rem; word-break: normal; }
+.doc section[lang="en"] h2:first-child { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem); }
+.doc section[lang="en"] h3 { margin: 2.25rem 0 .5rem; font-size: 1.125rem; }
 
 @media (max-width: 719px) {
   .top { position: static; display: flex; justify-content: flex-end; padding-bottom: 0; }

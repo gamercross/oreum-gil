@@ -35,17 +35,72 @@ node --test
 OREUM_TEST_START=2026-06-01T23:59:58.500+09:00 node --test   # 분과 날이 바뀌는 순간
 ```
 
+PR과 main에 올린 커밋마다 GitHub Actions(`.github/workflows/test.yml`)가 문법 검사와 `node --test`를 돌린다. 키를 쓰지 않고, 올리기는 하지 않는다.
+
 ## 올리기 (Cloudflare Workers 무료)
 
-`wrangler`와 Cloudflare 로그인이 필요하다. 키는 명령 줄에 적지 않고 파일에서 표준 입력으로만 넣는다.
+`wrangler`가 필요하다. 올리기 · 되돌리기 · 비밀 값 넣기는 **이 Worker 하나만 만질 수 있는 API 토큰**으로 한다.
+`wrangler login`은 계정의 결제 · 메일 · 인증서까지 쓸 수 있어 올리기에는 넘친다.
+
+### 토큰 (한 번만)
+
+1. Cloudflare 대시보드 → **Manage account** → **Account API tokens** → **Create token**
+2. 이름 `oreum-gil-deploy`, **Start from scratch**
+3. 범위(scope) **Specified Workers** → `oreum-gil` 하나, 권한 **Editor**
+4. 만료 90일 → **Review token** → **Create token** → 값 복사(한 번만 보인다)
+5. 맥 키체인에 넣는다. 명령을 치면 값을 물어보니 거기에 붙여 넣는다(명령 기록에 남지 않는다).
 
 ```sh
-wrangler login                                                                 # 브라우저에서 Allow
+security add-generic-password -U -a "$USER" -s oreum-gil-deploy -w
+```
+
+### 올리기
+
+`<계정 ID>`는 대시보드의 Workers & Pages 화면에 있는 Account ID다.
+
+```sh
+export CLOUDFLARE_ACCOUNT_ID=<계정 ID>
+export CLOUDFLARE_API_TOKEN="$(security find-generic-password -s oreum-gil-deploy -w)"
 wrangler deploy                                                                # dist/를 만들고 올린다
+```
+
+비밀 값(넥슨 키)은 판을 따라간다. 처음 올릴 때와 키를 바꿀 때만 넣고, 명령 줄에 적지 않고 파일에서 표준 입력으로 넣는다.
+
+```sh
 head -n1 ~/.config/nexon/oreum_key | tr -d '\r\n' | wrangler secret put NEXON_API_KEY
 ```
 
-끄기: `wrangler delete`(Worker · 비밀 값 · 저장 칸이 함께 지워진다). 앞 판으로 되돌리기: `wrangler rollback`.
+토큰으로 올리기가 되는 것을 본 뒤 `wrangler logout`으로 넓은 로그인을 지운다(`CLOUDFLARE_API_TOKEN`을 비운 터미널에서).
+Worker를 처음 만들거나 지우는 일은 이 토큰으로 안 된다. 그때만 `wrangler login`을 다시 한다.
+
+끄기: `wrangler delete`(Worker · 비밀 값 · 저장 칸이 함께 지워진다).
+
+### 되돌리기
+
+**판 id를 꼭 적는다.** 비밀 값을 넣으면 판이 하나 더 생겨서, 그냥 `wrangler rollback`은 키를 넣기 전 판으로 갈 수 있다.
+
+```sh
+wrangler deployments list --name oreum-gil                  # 판 id 보기
+wrangler versions view <판-id> --name oreum-gil             # 「Secrets: NEXON_API_KEY」가 보여야 한다
+wrangler rollback <판-id> --name oreum-gil -m "까닭"        # 되돌리기
+```
+
+키가 없는 판: `8b89e5fb-a79d-4365-a270-91d359718d2a` — 여기로는 되돌리지 않는다.
+키가 없는 판이 돌면 조회가 500 「서버 설정에 문제가 있어요」로 답한다.
+
+## 고장 보기
+
+- **기록:** 대시보드 → Workers & Pages → `oreum-gil` → **Observability**. 무료 몫은 하루 0.5GB · 7일 보관이고, 넘으면 돈이 아니라 그날 기록이 멈춘다.
+  부름마다의 기록은 끄고 서버가 적는 줄만 남긴다. 캐릭터 이름은 적지 않고, 주소의 `?` 뒤는 지우게 해 두었다.
+- **「이상」의 기준:** 기록에 `NEXON_API_KEY가 없다` · `넥슨 … OPENAPI00002/5/6`(키 · 권한) · `하루 몫 끝` · `들머리 오류` · `서버 오류`가 뜨면 이상이다.
+- **알림:** `.github/workflows/watch.yml`이 세 시간마다 첫 화면과 이름 없는 조회를 보고(넥슨은 부르지 않는다), 실패하면 GitHub이 메일을 보낸다.
+  GitHub → Settings → Notifications → Actions의 메일 알림이 켜져 있어야 온다. 키가 틀렸거나 하루 몫이 끝난 것은 이 길로는 모른다.
+  `17 */3 * * *`의 시간은 늦어질 수 있고, 비공개 저장소의 Actions 무료 분을 한 달에 250분쯤 쓴다.
+
+## 거르는 것
+
+`server/cloudflare.js`가 엉뚱한 길 · GET이 아닌 방법 · 우리 화면이 아닌 부름 · 이상한 이름 · 너무 잦은 부름을 책상(Durable Object)과 넥슨에 가기 전에 우리 말 JSON(`{ 오류, 말 }`)으로 돌려보낸다.
+Worker에 닿은 부름은 거르더라도 Cloudflare 무료 하루 100,000건에는 든다. 그 몫이 끝나면 Cloudflare의 오류 쪽(1027)이 나온다.
 
 ## 어디에 무엇이
 

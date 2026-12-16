@@ -1,5 +1,6 @@
 // 오름길 서버. 표준 fetch(request, env) 꼴이라 Cloudflare Workers에 그대로 올라간다. 바깥 패키지 없음.
 //   길은 GET /api/climb?name= 하나. 이름 → 레벨 · 전투력 · 시즌 시작부터의 레벨 길을 화면에 줄 값만 골라 준다.
+//   &more=1이면(캐릭터 쪽의 주인공만) 장착 장비 · 심볼 · HEXA와 공지 · 패치 · 이벤트도 같이 준다.
 //   넥슨은 server/nexon.js만 부른다. 키는 env에서만 읽는다.
 //   우리 화면이 아닌 곳에서 온 부름에는 답하지 않는다(받은 자료를 API로 다시 나눠 주지 않는다 — 넥슨 약관 5조 5항).
 import { 표 } from '../lib/table.js';
@@ -18,6 +19,7 @@ export const 기한 = {
   오늘값_보관: 29 * 하루, // 낡은 뒤에도 넥슨이 막혔을 때 보여 주려고 들고 있는 기한
   지난날: 29 * 하루, // 지난 날짜의 값은 바뀌지 않는다
   식별자: 24 * 시간, // 식별자는 바뀔 수 있어 오래 두지 않는다
+  소식_새것: 1 * 시간, // 공지 · 패치 · 이벤트는 모두가 같이 쓴다
   못찾음: 10 * 분, // 없는 이름을 되풀이해 묻지 않게
   준비중: 15 * 분,
 };
@@ -122,7 +124,7 @@ export function createApp({
     손님몫 = createClientBudget({ perDay: 수(env.CLIENT_DAILY_CALLS, 기본.CLIENT_DAILY_CALLS, 1, 20000000), now });
   }
 
-  async function 오르기(이름, env, 누구) {
+  async function 오르기(이름, env, 누구, 더) {
     const nk = await nameKey(이름), 시작한때 = now();
     const 못찾음 = await store.get('x/' + nk);
     if (못찾음) throw new 못봄(못찾음.값);
@@ -205,7 +207,34 @@ export function createApp({
       await Promise.all(Array.from({ length: Math.min(한번에, 받을날.length) }, 일꾼));
     }
 
-    // ③ 화면에 줄 값만 고른다. 식별자는 여기에 넣지 않는다
+    // ③ 더 달라고 하면: 장비 · 심볼 · HEXA(15분)와 소식(1시간). 못 받아도 산길은 그대로 나간다(낡은 것이 있으면 그것, 없으면 null)
+    let 덧 = null;
+    if (더) {
+      const 하나 = async (키, 새것, 받는) => {
+        const e = await store.get(키);
+        if (e && 시작한때 - e.받은때 < 새것 * 1000) return e.값;
+        if (멈춤) return e?.값 ?? null;
+        try {
+          const 값 = await 받는();
+          if (값 === null) return e?.값 ?? null;
+          await store.put(키, 값, 기한.오늘값_보관);
+          return 값;
+        } catch (err) {
+          if (!한도오류(err)) throw err;
+          return e?.값 ?? null;
+        }
+      };
+      let id = null;
+      if (챌린저스 && !멈춤) try { id = await 식별자(); } catch (e) { if (!한도오류(e)) throw e; }
+      const 내것 = (앞, 받는) => (챌린저스 ? 하나(앞 + nk, 기한.오늘값_새것, async () => (id ? 받는(id) : null)) : null);
+      const [장비, 심볼, 헥사, 공지, 패치, 이벤트] = await Promise.all([
+        내것('g/', nexon.장비), 내것('s/', nexon.심볼), 내것('h/', nexon.헥사),
+        하나('news/notice', 기한.소식_새것, nexon.공지), 하나('news/update', 기한.소식_새것, nexon.패치), 하나('news/event', 기한.소식_새것, nexon.이벤트),
+      ]);
+      덧 = { 장비, 심볼, 헥사, 소식: { 공지, 패치, 이벤트 } };
+    }
+
+    // ④ 화면에 줄 값만 고른다. 식별자는 여기에 넣지 않는다
     const v = 지금.값, 오늘 = kstDate(시작한때), 때 = 오늘 < 표.시즌.시작 ? '전' : 오늘 > 표.시즌.끝 ? '뒤' : '중';
     const 점 = (날, p) => ({ 날, 일차: 일차(날, 표.시즌.시작), 레벨: p.레벨, 경험치: p.경험치, 레벨점수: 레벨점수(표, p.레벨, p.경험치) });
     const 길 = [...날값].filter(([, p]) => !p.없음).map(([날, p]) => 점(날, p)).sort((a, b) => (a.날 < b.날 ? -1 : 1));
@@ -221,6 +250,7 @@ export function createApp({
       받은때: new Date(지금.받은때).toISOString(), 묵은: !!막힘,
       시즌: { 이름: 표.시즌.이름, 시작: 표.시즌.시작, 끝: 표.시즌.끝, 일차: 일차(오늘, 표.시즌.시작), 때 },
       길, 빠진날, 알림, 출처,
+      ...덧,
       ...(env.FAKE === '1' ? { 가짜: true } : {}),
     };
   }
@@ -231,6 +261,7 @@ export function createApp({
     const 벌 = createApp({ fetchImpl: 시험넥슨, now: () => 시험때, sleep, log: () => {} });
     const 안 = new URL('/api/climb', url), 이름 = url.searchParams.get('name');
     if (이름 !== null) 안.searchParams.set('name', 이름);
+    if (url.searchParams.get('more') === '1') 안.searchParams.set('more', '1');
     return 벌.fetch(new Request(안, { headers: { 'sec-fetch-site': 'same-origin' } }), 시험env);
   }
 
@@ -254,11 +285,11 @@ export function createApp({
       if (!이름) return 못함('이름꼴');
       if (뺀이름(env, 이름)) return 못함('뺀이름'); // 저장해 둔 것도 넥슨도 보지 않는다
       try {
-        const nk = await nameKey(이름);
-        let 일 = 가는중.get(nk);
+        const 더 = url.searchParams.get('more') === '1', nk = await nameKey(이름), 줄이름 = nk + (더 ? '+' : '');
+        let 일 = 가는중.get(줄이름);
         if (!일) {
-          일 = 오르기(이름, env, 누구).finally(() => 가는중.delete(nk));
-          가는중.set(nk, 일);
+          일 = 오르기(이름, env, 누구, 더).finally(() => 가는중.delete(줄이름));
+          가는중.set(줄이름, 일);
         }
         return 답(await 일);
       } catch (e) {

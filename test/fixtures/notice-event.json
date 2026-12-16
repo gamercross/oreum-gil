@@ -1,0 +1,20 @@
+{
+ "event_notice": [
+  {
+   "title": "[가짜] 겨울 출석 이벤트",
+   "url": "https://maplestory.nexon.com/",
+   "notice_id": 900201,
+   "date": "2026-12-24T00:00+09:00",
+   "date_event_start": "2026-12-24T00:00+09:00",
+   "date_event_end": "2027-01-07T23:59+09:00"
+  },
+  {
+   "title": "[가짜] 끝난 이벤트",
+   "url": "https://maplestory.nexon.com/",
+   "notice_id": 900202,
+   "date": "2026-12-17T00:00+09:00",
+   "date_event_start": "2026-12-17T00:00+09:00",
+   "date_event_end": "2026-12-23T23:59+09:00"
+  }
+ ]
+}

@@ -36,9 +36,10 @@ export const 예시사람 = () => 풀기({
 }, true);
 
 // { 답 } 또는 { 오류: 말, 종류, 상태 }
-export async function 받기(이름) {
+// 더 = 장비 · 심볼 · HEXA · 소식까지(캐릭터 쪽의 주인공만)
+export async function 받기(이름, 더 = false) {
   try {
-    const res = await fetch('/api/climb?name=' + encodeURIComponent(이름) + (시험 ? '&demo=1' : ''));
+    const res = await fetch('/api/climb?name=' + encodeURIComponent(이름) + (더 ? '&more=1' : '') + (시험 ? '&demo=1' : ''));
     const j = await res.json();
     return res.ok ? { 답: j } : { 오류: typeof j.말 === 'string' ? j.말 : '받아 오지 못했어요.', 종류: j.오류, 상태: res.status };
   } catch { return { 오류: '서버에 닿지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.', 종류: '못닿음', 상태: 0 }; }

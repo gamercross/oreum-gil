@@ -67,7 +67,7 @@ test('목표 버튼: 「챌린저」를 누르면 고른 것이 남고, 맨 위 
   const 챌 = 보기();
   assert.equal(저장.목표(), 'ch');
   assert.deepEqual(상자.kids.map((b) => b.getAttribute('aria-pressed')), ['false', 'true']);
-  assert.deepEqual([그마.한줄, 챌.한줄], ['그랜드마스터까지 102,200점 + 하드 힐데', '챌린저까지 142,200점 + 익스트림 힐데']);
+  assert.deepEqual([그마.한줄, 챌.한줄], ['그랜드마스터까지 13레벨 · 102,200점 + 하드 힐데 · 환산 컷 50,000', '챌린저까지 13레벨 · 142,200점 + 익스트림 힐데 · 환산 컷 63,000']);
   assert.deepEqual([그마.첫주, 챌.첫주], ['첫 주 끝 274레벨 · 플래티넘', '첫 주 끝 276레벨 · 에메랄드']);
   assert.deepEqual([그마.컷, 챌.컷], ['컷: 헥사 환산 50,000', '컷: 헥사 환산 63,000']);
   assert.notEqual(그마.템, 챌.템);
@@ -172,4 +172,31 @@ test('자세히: 줄은 <details>이고 짧은 쪽에 무엇 · 까닭 · 출처
   assert.equal(머리.tag, 'summary');
   assert.deepEqual(머리.kids.map((e) => e.attrs.class), ['what', 'why-line', 'from']);
   assert.ok(속.모두((e) => e.tag === 'a' && /^https:\/\//.test(e.attrs.href)).length >= 1);
+});
+
+// ── 받아 온 장비 · HEXA · 심볼 · 소식 ──
+const 더답 = await (await createApp().fetch(new Request('https://x.test/api/climb?demo=1&more=1&name=' + encodeURIComponent(시험이름), { headers: { 'sec-fetch-site': 'same-origin' } }), {})).json();
+const 더맥락 = () => ({ ...맥락(), 직업: 더답.직업, 장비: 더답.장비, 심볼: 더답.심볼, 헥사: 더답.헥사, 소식: 더답.소식, 오늘: '2026-12-21' });
+
+test('오늘 할 것에 다음 강화와 새 소식이 들어가고, 「봤어요」를 누르면 그 소식이 빠진다', () => {
+  창고.clear();
+  const 보기 = () => 화면(묶음.할일(더맥락()));
+  assert.match(보기().textContent, /다음 강화/);
+  assert.match(보기().textContent, /HEXA · .+ 솔 에르다 \d+ · 조각 \d+/);
+  assert.match(보기().textContent, /심볼 · 츄츄 아일랜드 11 → 12 .*132개 모임/);
+  assert.match(보기().textContent, /새 이벤트 · 패치 .*\[시험용\] 겨울 출석 이벤트 .*이벤트 · 12\/17 ~ 1\/6까지/);
+  찾기(보기(), 'data-f', 'news 이벤트 3').누름();
+  assert.doesNotMatch(보기().textContent, /겨울 출석/);
+  assert.match(보기().textContent, /클라이언트 패치/);
+});
+
+test('낄 템: 지금 낀 것과 목표가 나란히, 맨 위에 다음에 바꿀 부위 하나. 목표를 바꾸면 따라 바뀐다', () => {
+  창고.clear();
+  const 보기 = () => 화면(묶음.템(더맥락())).textContent;
+  assert.match(보기(), /다음에 바꿀 부위 · 방어구 → 도전자 장비/);
+  assert.match(보기(), /지금 · 지어낸 메달 · 에픽 .*목표 · 첫 주는 공짜 블랙 보조/);
+  저장.목표쓰기('ch');
+  assert.match(보기(), /목표 · 레전드리 2줄/);
+  // 장비가 없으면(길 쪽 · 못 받음) 목표만
+  assert.doesNotMatch(화면(묶음.템(맥락())).textContent, /지금 ·|다음에 바꿀/);
 });

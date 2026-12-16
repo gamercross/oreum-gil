@@ -95,6 +95,18 @@ test('--진짜: 키 파일을 읽되 어디에도 찍지 않는다', async (t) =
   assert.match(찍힌.join('\n'), /진짜 넥슨/);
 });
 
+test('--진짜: oreum_key가 있으면 api_key보다 먼저 읽는다', async (t) => {
+  const 집 = 빈집();
+  const 키집 = path.join(집, '.config', 'nexon');
+  fs.mkdirSync(키집, { recursive: true });
+  // 옛 파일은 남도 읽을 수 있게 둔다: 이 파일을 고르면 chmod 오류로 켜지지 않는다
+  fs.writeFileSync(path.join(키집, 'api_key'), 'local_old_' + 'o'.repeat(40), { mode: 0o644 });
+  fs.writeFileSync(path.join(키집, 'oreum_key'), 'local_new_' + 'n'.repeat(40), { mode: 0o600 });
+  const s = await startLocal({ port: 0, now: 흐르는시계(), 진짜: true, home: 집, env: {}, log: () => {} });
+  t.after(() => s.close());
+  assert.equal((await 받기(s.port, '/')).status, 200);
+});
+
 test('--진짜: 남도 읽을 수 있는 키 파일은 쓰지 않는다', async () => {
   const 집 = 빈집();
   fs.mkdirSync(path.join(집, '.config', 'nexon'), { recursive: true });

@@ -25,8 +25,11 @@ export class KeyFileError extends Error {
 
 // 키 파일에서 키를 읽는다. 키는 돌려주기만 하고 찍지 않는다.
 function 키읽기(home, env) {
-  const 파일 = env.NEXON_KEY_FILE || path.join(home, '.config', 'nexon', 'api_key');
-  const 어디 = env.NEXON_KEY_FILE ? 'NEXON_KEY_FILE이 가리키는 파일' : '~/.config/nexon/api_key';
+  const 키집 = path.join(home, '.config', 'nexon');
+  // 새 키(oreum_key, 서비스 단계 앱)를 먼저 쓰고, 그 파일이 없을 때만 옛 api_key
+  const 이름 = ['oreum_key', 'api_key'].find((f) => fs.existsSync(path.join(키집, f))) || 'oreum_key';
+  const 파일 = env.NEXON_KEY_FILE || path.join(키집, 이름);
+  const 어디 = env.NEXON_KEY_FILE ? 'NEXON_KEY_FILE이 가리키는 파일' : `~/.config/nexon/${이름}`;
   if (!fs.existsSync(파일)) throw new KeyFileError(`키 파일이 없어요(${어디}). 넥슨 Open API에서 받은 키를 그 파일에 한 줄로 넣고 chmod 600 해 주세요. 키 없이 보려면 --진짜를 빼고 켜면 돼요.`);
   if (fs.statSync(파일).mode & 0o077) throw new KeyFileError(`키 파일을 다른 사람도 읽을 수 있어요(${어디}). chmod 600 한 뒤 다시 켜 주세요.`);
   const 키 = fs.readFileSync(파일, 'utf8').split(/\r?\n/)[0].trim();

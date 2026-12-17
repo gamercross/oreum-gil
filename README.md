@@ -229,6 +229,7 @@ wrangler secret put REMOVED_NAMES < ~/.config/nexon/oreum_removed
 - 다시 보이게 하려면 그 줄을 지우고 다시 넣는다. 목록이 비면 `wrangler secret delete REMOVED_NAMES`.
 - 비밀 값은 판을 따라간다. **되돌렸으면 다시 넣는다.**
 - 파일을 잃으면 비밀 칸에서 다시 읽어 올 수 없다.
+- 비공개 연락 길: `web/config.js`의 `CONTACT_EMAIL`에 오름길 전용 메일 주소를 넣으면 방침 · 약관 · 소개에 메일 줄이 나온다. 메일로 온 빼기 요청도 같은 방법으로 처리한다. 비어 있으면 GitHub 이슈만 보인다. 처음 넣는 날에는 방침 · 약관의 시행일을 같이 고친다.
 
 ## 고장 보기
 
@@ -265,7 +266,8 @@ Worker에 닿은 부름은 거르더라도 Cloudflare 무료 하루 100,000건�
 | `web/` | 쪽마다 HTML 하나와 스크립트 하나(`index`·`home`, `character`, `road`, `calc`, `about`·`page`), 같이 쓰는 `nav` · `view` · `sections` · `mountain` · `climb-data` · `genesis` · `history`(`-data` · `-demo`), `style.css`, 공유 그림 · 파비콘. 바로 아래 파일만 올라간다 |
 | `web/privacy.html` · `terms.html` · `404.html` | 개인정보처리방침 · 이용약관 · 없는 주소 쪽. 한국어 + 영어 |
 | `.github/ISSUE_TEMPLATE/` | 「캐릭터 빼기 요청」 양식 |
-| `web/config.js` | 화면 설정 한 곳. `후원주소`가 비어 있으면 후원 칸이 나오지 않는다 |
+| `web/config.js` | 화면 설정 한 곳. `후원주소`가 비어 있으면 후원 칸이, `CONTACT_EMAIL`이 비어 있으면 메일 줄이 나오지 않는다 |
+| `web/contact.js` | `CONTACT_EMAIL`이 있을 때 메일 줄을 보이고 `mailto:` 링크를 채운다 |
 | `web/_시안/` | 고르지 않은 얼굴 시안(가 `a` · 다 `c`)과 글자만 있던 옛 화면(`뼈대`). 올라가지 않고, 이 컴퓨터에서만 `/_시안/a/index.html`처럼 연다 |
 | `test/` | 시험과 가짜 넥슨 |
 | `과정/` | 걸음마다 정한 것 · 버린 것 · 잰 숫자 |

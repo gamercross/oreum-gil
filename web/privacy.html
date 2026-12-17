@@ -42,6 +42,7 @@
       <li><strong>넥슨이 공개하는 캐릭터 정보</strong> — 그 이름으로 넥슨 Open API에서 받아 와요: 식별자, 월드, 직업, 레벨, 경험치, 전투력, 능력치 일부(주스탯, 공격력, 마력, 데미지, 크리티컬, 방어율 무시), 시즌 지난 날의 레벨과 경험치. 캐릭터 쪽에서는 장착 장비(이름, 칸, 별, 잠재 등급, 특수 반지 레벨), 심볼 레벨, HEXA 코어 레벨과 HEXA 스탯 코어 레벨도 받아요. 계산판에서 이름으로 불러올 때도 HEXA 코어 · 스탯 코어 레벨을 받아요. 산길을 그리고, 환산을 어림하고, 다음에 바꿀 장비와 다음 강화를 알려 주는 데만 써요. 식별자는 화면에 보이지 않아요.</li>
       <li><strong>랭킹 통계</strong> — 하루 한 번 챌린저스 월드 레벨 랭킹 위쪽 히어로의 레벨과 장착 장비를 받아 「몇 명 · 중앙값 · 범위」 같은 수로만 만들어 보여 줘요. 그 사람들의 이름과 식별자는 저장하지 않고 화면과 기록에 남기지 않아요.</li>
       <li><strong>접속 주소(IP)와 브라우저가 붙이는 머리글 몇 줄</strong> — 너무 많이 부르는 것을 막고, 우리 화면에서 온 부름인지 보는 데만 써요.</li>
+      <li data-mail hidden><strong>메일로 문의할 때</strong> — 보낸 사람의 메일 주소와 적은 내용. 답하고 요청을 처리하는 데만 써요.</li>
     </ul>
     <p>넥슨 아이디, 비밀번호, 실명, 전화번호, 메일 주소는 묻지 않아요. 내 넥슨 Open API 키는 「강화 기록」을 쓰고 싶은 사람만 넣고, 오름길 서버는 받지 않아요(아래).</p>
 
@@ -94,6 +95,7 @@
       <li>남의 캐릭터는 요청하지 마세요. 잘못 빠졌으면 같은 곳에서 다시 보이게 해 달라고 하면 돼요.</li>
     </ul>
     <p>저장된 것을 보거나 바로잡거나 지우고, 동의를 거두고 싶을 때도 같은 곳에 적어 주세요. 보이는 값은 넥슨이 주는 값이라, 틀렸다면 넥슨 쪽 값이 바뀐 뒤에 따라 바뀌어요.</p>
+    <p data-mail hidden>빼기 · 보기 · 바로잡기 · 지우기 · 동의 거두기 요청은 GitHub 이슈(공개) 대신 메일(비공개)로 보내도 돼요: <a></a></p>
 
     <h2>자료는 있는 그대로예요</h2>
     <p>넥슨 게임 자료는 「있는 그대로」 보여 드려요. 정확함, 빠짐없음, 늘 받아짐을 보증하지 않아요. <span lang="en">Data based on NEXON Open API</span></p>
@@ -103,6 +105,7 @@
 
     <h2>바뀌면, 그리고 문의</h2>
     <p>내용이 바뀌면 이 쪽을 고치고 시행일을 새로 적어요. 고친 내력은 GitHub에 남아요. 문의는 <a href="https://github.com/gamercross/oreum-gil/issues" rel="noopener noreferrer">GitHub 이슈</a>에 남겨 주세요. 함께 보기: <a href="/terms.html">이용약관</a></p>
+    <p data-mail hidden>GitHub 이슈는 누구나 볼 수 있어요. 비공개 문의는 메일로 보내 주세요: <a></a></p>
 
     <section id="en" lang="en">
       <h2>Privacy Policy</h2>
@@ -115,6 +118,7 @@
         <li><strong>Public character data from Nexon Open API</strong> — identifier, world, class, level, experience, combat power, some stats (main stats, attack, magic attack, damage, critical, ignore defense), and past level and experience in the season. On a character page we also receive equipped items (name, slot, star force, potential grade, special ring level), symbol levels, HEXA core levels and HEXA stat core levels. The calculator page also receives HEXA core and stat core levels when you load a character by name. Used only to draw the path, estimate equivalent stats and suggest the next item and upgrade. The identifier is never shown.</li>
         <li><strong>Ranking statistics</strong> — once a day we receive levels and equipped items of top-level-ranking Heroes in the Challengers worlds and turn them into counts, medians and ranges only. Their names and identifiers are not stored, shown or logged.</li>
         <li><strong>IP address and a few request headers</strong> — used only to limit excessive requests and to check that a request comes from our own page.</li>
+        <li data-mail hidden><strong>If you email us</strong> — your email address and what you write. Used only to reply and handle your request.</li>
       </ul>
       <p>We never ask for your Nexon ID, password, real name, phone number or email address. Your own Nexon Open API key is optional, only for the upgrade history feature, and our server never receives it (see below).</p>
 
@@ -161,6 +165,7 @@
       <p>Post a <a href="https://github.com/gamercross/oreum-gil/issues/new?template=remove-character.yml" rel="noopener noreferrer">removal request</a> (a GitHub account is needed). <strong>The post is public</strong>: write only the character name. We delete the post afterwards if you ask. Once handled, the name is no longer looked up or shown, and data held in memory is gone. A browser that already viewed it may still show the stored values for up to 15 minutes; they are deleted at the next lookup.</p>
       <p>Public data gives no way to verify who owns a character, so there is no instant delete button: a person reads each request and may ask you to confirm. Please request only your own character. A character removed by mistake can be restored the same way.</p>
       <p>You can also ask there to access, correct, delete or withdraw data. Displayed values come from Nexon and change when Nexon's data changes.</p>
+      <p data-mail hidden>You can send any of these requests, including removal, by email (private) instead of a public GitHub issue: <a></a></p>
 
       <h3>As is</h3>
       <p>Nexon game data is provided "as is". We do not guarantee that it is accurate, complete or always available. Data based on NEXON Open API.</p>
@@ -170,6 +175,7 @@
 
       <h3>Changes and contact</h3>
       <p>Changes are posted on this page with a new effective date. Questions: <a href="https://github.com/gamercross/oreum-gil/issues" rel="noopener noreferrer">GitHub issues</a>. See also the <a href="/terms.html">Terms of Use</a>.</p>
+      <p data-mail hidden>GitHub issues are public. For a private question, email <a></a></p>
     </section>
   </main>
 

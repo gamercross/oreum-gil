@@ -293,6 +293,9 @@ main { font-variant-numeric: tabular-nums; }
 /* 자주 묻는 것: 질문을 누르면 그 자리에서 펼친다 */
 .sec > summary h3 { margin: 0; font-size: 1rem; line-height: 1.5; }
 
+/* 긴 메일 주소가 좁은 화면을 넘지 않게 */
+[data-mail] a { overflow-wrap: anywhere; }
+
 /* 루트 비교표: 좁으면 표만 옆으로 넘긴다 */
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; min-width: 34rem; text-align: left; font-size: var(--step-small); }

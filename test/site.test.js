@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { 시험이름, 캐릭터주소 } from '../lib/share.js';
 import { 기한 } from '../server/worker.js';
+import { 메일보이기 } from '../web/contact.js';
 
 const 읽기 = (f) => fs.readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8');
 const 글만 = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -53,4 +54,33 @@ test('예시 캐릭터: 첫 화면에서 지어낸 자료라고 적고, 시험�
   const 줄 = 읽기('index.html').match(/<p class="try">(.*?)<\/p>/)[1];
   assert.equal(줄.match(/href="([^"]+)"/)[1], 캐릭터주소(시험이름, true));
   assert.match(글만(줄), /예시 캐릭터 보기 지어낸 자료/);
+});
+
+test('메일 줄: 설정이 비면 숨은 채로 두고, 주소가 있으면 mailto 링크와 함께 보인다', () => {
+  const 차림 = () => {
+    const 링크 = { href: '', textContent: '' };
+    const 줄들 = [{ hidden: true, querySelector: () => 링크 }, { hidden: true, querySelector: () => null }];
+    return { 링크, 줄들, root: { querySelectorAll: (q) => (q === '[data-mail]' ? 줄들 : []) } };
+  };
+  for (const 값 of ['', '   ', '메일 아님', 'a@b', 'a@example.com?cc=b@example.com']) {
+    const { 링크, 줄들, root } = 차림();
+    메일보이기(root, 값);
+    assert.deepEqual([줄들.map((x) => x.hidden), 링크.href], [[true, true], ''], 값);
+  }
+  const { 링크, 줄들, root } = 차림();
+  메일보이기(root, 'contact@example.com');
+  assert.deepEqual(줄들.map((x) => x.hidden), [false, false]);
+  assert.deepEqual(링크, { href: 'mailto:contact@example.com', textContent: 'contact@example.com' });
+});
+
+test('메일 줄: HTML에서는 숨어 있고 주소가 박혀 있지 않다. 방침 · 약관(한 · 영)과 소개에 있고, 그 쪽은 page.js를 부른다', () => {
+  for (const [f, 몇] of [['privacy.html', 6], ['terms.html', 2], ['about.html', 2]]) {
+    const html = 읽기(f);
+    const 줄 = [...html.matchAll(/<(p|li) data-mail[^>]*>/g)];
+    assert.equal(줄.length, 몇, f);
+    for (const [태그] of 줄) assert.match(태그, / hidden>$/, f);
+    assert.doesNotMatch(html, /mailto:/, f);
+    assert.match(html, /<script type="module" src="\/page\.js"><\/script>/, f);
+  }
+  assert.match(읽기('page.js'), /메일보이기\(document, CONTACT_EMAIL\)/);
 });

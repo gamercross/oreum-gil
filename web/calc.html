@@ -9,6 +9,11 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon.png">
   <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+    {"@type":"ListItem","position":1,"name":"첫 쪽","item":"https://oreum-gil.oreum-gil.workers.dev/"},
+    {"@type":"ListItem","position":2,"name":"계산판"}]}
+  </script>
 </head>
 <body class="page calc">
   <header class="bar">
@@ -27,6 +32,7 @@
   <p id="demo" hidden><strong>시험용 데이터</strong> 지어낸 캐릭터예요</p>
 
   <main>
+    <nav class="crumbs" aria-label="탐색 경로"><ol><li><a href="/">첫 쪽</a></li><li aria-current="page">계산판</li></ol></nav>
     <h1>계산판</h1>
     <p class="intro">이름으로 능력치를 불러오거나 직접 적어요. 모두 추정이고, 적은 값은 서버로 보내지 않아요.</p>
     <div class="wide">

@@ -32,9 +32,17 @@ test('자주 묻는 것: 다섯 문답이고, FAQPage의 질문 · 답이 화면
   assert.ok(화면[3][1].includes(`길어도 ${기한.지난날 / 86400}일`));
 });
 
-test('문의 줄: GitHub 이슈로 받는다고 적고, 날짜 수는 지어내지 않는다', () => {
+test('문의 줄: GitHub 이슈로 받고 7일 안에 답한다(운영자가 2026-12-17에 정함)', () => {
   const 줄 = 글만(읽기('about.html').match(/<p>문의는 .*?<\/p>/)[0]);
-  assert.match(줄, /^문의는 GitHub 이슈로 받고, 보통 (\[운영자가 정할 수\]|\d+)일 안에 봐요\.$/);
+  assert.equal(줄, '문의는 GitHub 이슈로 받고, 7일 안에 답해요.');
+});
+
+test('메일 문의 보관: 방침(한 · 영)과 자주 묻는 것이 「처리가 끝난 뒤 3개월」로 같고, 빈칸이 남지 않는다', () => {
+  const [한, 영] = 읽기('privacy.html').split('<section id="en"');
+  assert.match(글만(한), /메일로 온 문의: .*처리가 끝난 뒤 3개월 보관하고 지워요\./);
+  assert.match(글만(영), /Email inquiries: .*kept for 3 months after the request has been handled, then deleted\./);
+  assert.match(글만(읽기('about.html')), /메일로 온 문의는 처리가 끝난 뒤 3개월 보관하고 지워요\./);
+  for (const f of ['about.html', 'privacy.html', 'terms.html']) assert.doesNotMatch(읽기(f), /운영자가 정할/, f);
 });
 
 test('탐색 경로: 쪽마다 보이는 경로가 있고, BreadcrumbList의 이름이 그것과 같다', () => {

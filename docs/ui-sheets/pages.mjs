@@ -173,7 +173,8 @@ export const 묶음쪽 = {
       키: '방침', 열기: '/privacy.html', 이름: '개인정보처리방침', 다됨: 'true',
       목록: [
         머리말_주소복사없음,
-        ['main nav.nav', '쪽 이동', '「첫 화면」 · 「English」'],
+        ['main nav.crumbs', '탐색 경로', '「첫 쪽」 › 쪽 이름'],
+        ['main nav.nav', '쪽 이동', '「English」'],
         ['main h1', '제목 · 시행일 · 소개 글', '비공식 · 가입 없음'],
         ['main h2:nth-of-type(1)', '받는 것과 쓰는 까닭', '목록'],
         ['#key', '강화 기록과 내 API 키', ''],

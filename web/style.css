@@ -277,6 +277,22 @@ h1, h2, h3 { text-wrap: balance; }
 p, li { text-wrap: pretty; }
 main { font-variant-numeric: tabular-nums; }
 
+/* 탐색 경로: 제목 위 한 줄. 「›」는 낭독기가 읽지 않는다 */
+.crumbs { font-size: var(--step-small); text-align: left; }
+.crumbs ol { list-style: none; display: flex; flex-wrap: wrap; column-gap: .5rem; margin: 0; padding: 0; }
+.crumbs li { display: flex; align-items: center; min-height: 2.75rem; margin: 0; }
+.crumbs li + li::before { content: "›"; content: "›" / ""; margin-right: .5rem; color: var(--muted); }
+.crumbs a { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; }
+.crumbs [aria-current] { font-weight: 700; }
+
+/* 첫 쪽: 이름을 몰라도 눌러 보는 예시 */
+.try { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .625rem; margin: .75rem 0 0; font-size: var(--step-small); }
+.try a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem;background: var(--mid); font-size: 1rem; font-weight: 700; text-decoration: none; transition: background-color .15s var(--out); }
+.try a:hover { background: var(--lit); }
+
+/* 자주 묻는 것: 질문을 누르면 그 자리에서 펼친다 */
+.sec > summary h3 { margin: 0; font-size: 1rem; line-height: 1.5; }
+
 /* 루트 비교표: 좁으면 표만 옆으로 넘긴다 */
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; min-width: 34rem; text-align: left; font-size: var(--step-small); }

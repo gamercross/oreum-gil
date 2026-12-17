@@ -10,6 +10,11 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon.png">
   <link rel="stylesheet" href="/style.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+    {"@type":"ListItem","position":1,"name":"첫 쪽","item":"https://oreum-gil.oreum-gil.workers.dev/"},
+    {"@type":"ListItem","position":2,"name":"캐릭터"}]}
+  </script>
 </head>
 <body class="char">
   <header class="bar">
@@ -28,6 +33,7 @@
   <p id="demo" hidden><strong>시험용 데이터</strong> 지어낸 캐릭터예요</p>
 
   <main>
+    <nav class="crumbs" aria-label="탐색 경로"><ol><li><a href="/">첫 쪽</a></li><li aria-current="page">캐릭터</li></ol></nav>
     <div class="lead">
       <div role="status"><h1 id="line">받아 오는 중이에요.</h1></div>
       <p id="next"></p>

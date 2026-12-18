@@ -28,14 +28,14 @@ test('처음 한 번: 랭킹 4(월드 넷) + 식별자 20 + 장비 20 = 44번, �
   const { 부르기, fake, 수, 분뒤 } = 차림(), { status, j } = await 부르기();
   assert.equal(status, 200);
   assert.deepEqual([수('/ranking/overall'), 수('/v1/id'), 수('/item-equipment'), fake.calls.length], [8, 20, 20, 48]);
-  assert.deepEqual([j.기준일, j.직업, j.표본, j.덜], ['2026-12-26', '히어로', 20, false]);
-  assert.deepEqual(j.주.map((w) => [w.주, w.날, w.사람]), [[1, '2026-12-23', 20], [2, '2026-12-26', 20]]);
+  assert.deepEqual([j.기준일, j.직업, j.표본, j.덜], ['2026-12-27', '히어로', 20, false]);
+  assert.deepEqual(j.주.map((w) => [w.주, w.날, w.사람]), [[1, '2026-12-23', 20], [2, '2026-12-27', 20]]);
   assert.deepEqual([j.주[0].중앙, j.주[0].최저, j.주[0].최고], [276, 274, 278]);
   assert.equal(j.장비.사람, 20);
   assert.equal(j.장비.부위.gm['특수 반지'], 20);
   assert.equal(j.장비.부위.gm['방어구'], 0);
   assert.deepEqual(j.장비.칸['무기'], [['지어낸 두손검', 20]]);
-  assert.ok(fake.calls.filter((c) => c.길.endsWith('/ranking/overall')).every((c) => c.날 === '2026-12-26' || c.날 === '2026-12-23'));
+  assert.ok(fake.calls.filter((c) => c.길.endsWith('/ranking/overall')).every((c) => c.날 === '2026-12-27' || c.날 === '2026-12-23'));
   분뒤(600);
   await 부르기();
   assert.equal(fake.calls.length, 48);
@@ -47,7 +47,7 @@ test('다음 날은 44번: 끝난 주는 둔 것을 쓴다', async () => {
   분뒤(24 * 60);
   const { j } = await 부르기();
   assert.equal(fake.calls.length, 48 + 44);
-  assert.equal(j.기준일, '2026-12-27');
+  assert.equal(j.기준일, '2026-12-28');
 });
 
 test('남의 이름과 식별자는 답 · 저장 · 기록 어디에도 남지 않는다', async () => {
@@ -153,7 +153,7 @@ test('?demo=1: 지어낸 랭킹으로 통계가 나오고 밖으로 나가지 �
   const res = await app.fetch(new Request(`${집}/api/stats?demo=1`, { headers: 우리 }), {});
   const j = await res.json();
   assert.equal(res.status, 200);
-  assert.deepEqual([j.기준일, j.표본, j.주.length, j.덜], ['2026-12-20', 20, 1, false]);
+  assert.deepEqual([j.기준일, j.표본, j.주.length, j.덜], ['2026-12-21', 20, 1, false]);
   assert.ok(j.장비.부위.gm['방어구'] > 0 && j.장비.부위.gm['방어구'] < 20);
   이름없음(JSON.stringify(j));
 });
@@ -183,4 +183,48 @@ test('덜 받은 날 다시 모을 때는 그날 이미 받은 주 · 장비를 
   assert.equal(fake.calls.length - 앞, 4, '못 받은 주의 랭킹 넷만');
   assert.deepEqual([다시.덜, 다시.주.map((w) => w.주), 다시.장비], [false, [1, 2], 처음.장비]);
   assert.equal(수('/item-equipment'), 20);
+});
+
+// 시즌 둘째 날(12/18): 12/17 랭킹은 시즌이 열리기 전에 찍힌 것이라 챌린저스 월드가 비어 있다
+const 빈랭킹 = () => new Response(JSON.stringify({ ranking: [] }), { status: 200 });
+const 첫날빔 = (c) => (c.길.endsWith('/ranking/overall') && c.날 <= '2026-12-17' ? 빈랭킹() : null);
+
+test('시즌 둘째 날 아침 8시 30분 뒤에는 오늘 랭킹으로 통계를 낸다(12/17 랭킹은 비어 있다)', async () => {
+  const { 부르기, fake } = 차림({ 지금: '2026-12-18T10:00:00+09:00' });
+  fake.가로채기 = 첫날빔;
+  const { j } = await 부르기();
+  assert.deepEqual([j.기준일, j.주.map((w) => [w.주, w.날])], ['2026-12-18', [[1, '2026-12-18']]]);
+});
+
+test('8시 30분 전에는 첫 랭킹이 아직이라고 말하고 넥슨을 부르지 않는다', async () => {
+  const { 부르기, fake, 분뒤 } = 차림({ 지금: '2026-12-18T08:29:00+09:00' });
+  const { j } = await 부르기();
+  assert.equal(j.없음, true);
+  assert.match(j.말, /8시 30분/);
+  assert.equal(fake.calls.length, 0);
+  분뒤(1);
+  assert.equal((await 부르기()).j.표본, 20);
+});
+
+test('랭킹이 비어 있으면 「아직 없음」이고 다 받은 것으로 두지 않는다. 세 시간 뒤에 다시 묻는다', async () => {
+  const { 부르기, fake, 분뒤 } = 차림({ 지금: '2026-12-18T09:00:00+09:00' });
+  fake.가로채기 = () => 빈랭킹();
+  const { j } = await 부르기();
+  assert.equal(j.없음, true);
+  assert.match(j.말, /아직/);
+  assert.equal(fake.calls.length, 4);
+  분뒤(179);
+  await 부르기();
+  assert.equal(fake.calls.length, 4);
+  fake.가로채기 = null;
+  분뒤(1);
+  assert.equal((await 부르기()).j.표본, 20);
+});
+
+test('못 받은 것(오류)은 「아직 없음」과 다른 말로 알린다', async () => {
+  const { 부르기, fake } = 차림();
+  fake.가로채기 = () => nexonError(400, 'OPENAPI00010');
+  const { j } = await 부르기();
+  assert.match(j.말, /문제/);
+  assert.doesNotMatch(j.말, /아직/);
 });

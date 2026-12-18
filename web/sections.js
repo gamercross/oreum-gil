@@ -214,7 +214,8 @@ export function 비교표(카드들) {
 export function 랭킹칸(ctx) {
   const t = ctx.통계;
   if (t === undefined) return [h('p', { text: '랭킹 통계를 받는 중이에요. 그날 처음이면 10초쯤 걸려요.' })];
-  if (!t || t.없음 || !t.주.length) return [h('p', { text: t?.말 ?? '랭킹 통계를 받지 못했어요.' })];
+  if (!t) return [h('p', { text: '랭킹 통계를 받지 못했어요. 새로 고쳐 다시 봐 주세요.' })];
+  if (t.없음 || !t.주.length) return [h('p', { text: t.말 ?? '아직 랭킹이 나오지 않았어요. 몇 시간 뒤에 다시 봐 주세요.' })];
   const 루트들 = (ctx.루트들 || []).filter((c) => t.주.some((w) => 루트주레벨(c, w.주) !== null));
   const 칸들 = t.장비 ? Object.entries(t.장비.칸) : [];
   return [

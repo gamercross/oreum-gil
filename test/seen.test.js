@@ -213,3 +213,10 @@ test('먼저 온 손님의 하루 몫이 끝나 멈춰도, 같이 기다린 손�
   assert.equal((await b.json()).레벨, 270);
   assert.ok(fake.calls.length - 앞 <= 12);
 });
+
+test('랭킹 통계: 줄이 빈 답은 「다 받은 것」이 아니라서 다시 묻는다', async () => {
+  const { 창고, 서버부름, 보관, clock } = 차림();
+  창고.set(보관키, JSON.stringify({ 사람: {}, 통계: { 때: clock.t, 답: { 기준일: '2026-12-26', 주: [], 덜: false } } }));
+  assert.equal((await 보관.통계()).표본, 20);
+  assert.equal(서버부름.length, 1);
+});

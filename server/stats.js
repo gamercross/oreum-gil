@@ -5,7 +5,7 @@
 //   덜 받은 날 다시 모을 때는 그날 이미 받은 주 · 장비는 다시 부르지 않는다.
 import { 표 } from '../lib/table.js';
 import { 날수, 날글, 일차 } from '../lib/climb.js';
-import { 레벨묶음, 장비묶음 } from '../lib/stats.js';
+import { 레벨묶음, 장비묶음, 최소사람 } from '../lib/stats.js';
 import { nameKey } from './cache.js';
 import { NexonError } from './nexon.js';
 import { LimitError } from './limit.js';
@@ -17,6 +17,8 @@ export const 표본 = 20;
 export const 하루상한 = 60;
 const 보관 = 29 * 86400; // 넥슨 자료를 30일 넘게 두지 않는다
 const 다시틈 = 3600 * 1000; // 덜 받은 날은 한 시간 뒤에 다시
+const 빈날틈 = 3 * 다시틈; // 랭킹이 비어 있는 날은 더 드물게 묻는다(한 번에 4번씩 하루 상한이 준다)
+const 랭킹나오는때 = 8.5 * 3600 * 1000; // 오늘 랭킹은 아침 8시 30분부터. 그 전에는 어제 것
 const 멈출오류 = new Set(['하루몫', '붐빔', '점검', '설정']);
 const 멈춤 = (e) => (e instanceof NexonError || e instanceof LimitError) && 멈출오류.has(e.kind);
 
@@ -38,19 +40,20 @@ export function 통계몫({ 함, 상한, now }) {
 
 // nexon = 통계몫을 거치는 부름. 뺀 = 「내 캐릭터 빼 주세요」의 이름인지 보는 함수
 export async function 랭킹통계({ nexon, 함, now, 뺀, 뺀표지 = '', log }) {
-  // 어제 랭킹까지 본다(오늘 것은 아침에야 나온다)
-  const 어제 = 날글(Math.min(날수(kstDate(now())) - 1, 날수(표.시즌.끝)));
-  if (어제 < 표.시즌.시작) return { 없음: true, 말: `시즌 첫 랭킹은 ${날글(날수(표.시즌.시작) + 1)}부터 볼 수 있어요.` };
+  // 그날 랭킹은 그날 새벽까지의 모습이다. 그래서 시즌 첫날 랭킹(열리기 전)은 비어 있고, 둘째 날 것부터 본다
+  const 기준 = 날글(Math.min(날수(kstDate(now() - 랭킹나오는때)), 날수(표.시즌.끝)));
+  if (기준 <= 표.시즌.시작) return { 없음: true, 말: `시즌 첫 랭킹은 ${날글(날수(표.시즌.시작) + 1)}부터 볼 수 있어요. 아침 8시 30분쯤 나와요.` };
   const 표지 = await nameKey(뺀표지);
-  const 있던 = (await 함.get('stats/day'))?.값, 같은 = 있던 && 있던.날 === 어제 && 있던.표지 === 표지;
-  if (같은 && (있던.다됨 || now() - 있던.때 < 다시틈)) return 있던.답;
+  const 있던 = (await 함.get('stats/day'))?.값, 같은 = 있던 && 있던.날 === 기준 && 있던.표지 === 표지;
+  if (같은 && (있던.다됨 || now() - 있던.때 < (있던.틈 ?? 다시틈))) return 있던.답;
 
-  let 막힘 = false;
+  let 막힘 = false, 준비중 = false;
   const 부름 = async (f) => {
     if (막힘) return null;
     try { return await f(); } catch (e) {
       if (!(e instanceof NexonError || e instanceof LimitError)) throw e;
       if (멈춤(e)) 막힘 = true;
+      if (e.kind === '준비중') 준비중 = true;
       return null;
     }
   };
@@ -64,12 +67,14 @@ export async function 랭킹통계({ nexon, 함, now, 뺀, 뺀표지 = '', log }
   const 전 = 같은 ? 있던 : null; // 같은 날 덜 받은 답
   const 전주 = new Map((전?.답.주 ?? []).map((z) => [z.날, z]));
   let 지금 = null;
-  if (!전?.장비됨 || !전주.has(어제)) {
-    지금 = await 위쪽(어제);
-    if (!지금) {
-      // 못 받았으면 낡은 것을 보여 주고, 한 시간 안에는 다시 묻지 않는다
-      const 답 = 있던 && 있던.표지 === 표지 ? 있던.답 : { 없음: true, 말: '랭킹을 아직 받지 못했어요. 조금 뒤에 다시 봐 주세요.' };
-      await 함.put('stats/day', { 날: 어제, 표지, 다됨: false, 장비됨: !!전?.장비됨, 때: now(), 답 }, 보관);
+  if (!전?.장비됨 || !전주.has(기준)) {
+    지금 = await 위쪽(기준);
+    if (!지금 || 지금.length < 최소사람) {
+      // 못 받았거나 아직 비었으면 낡은 것을 보여 주고, 얼마 동안은 다시 묻지 않는다. 「아직 없음」과 「오류」는 말이 다르다
+      const 아직 = !!지금 || 준비중;
+      const 말 = 아직 ? '아직 랭킹이 나오지 않았어요. 몇 시간 뒤에 다시 봐 주세요.' : '랭킹을 받다가 문제가 생겼어요. 한 시간 뒤에 다시 봐 주세요.';
+      const 답 = 있던 && 있던.표지 === 표지 && 있던.답.주?.length ? 있던.답 : { 없음: true, 말 };
+      await 함.put('stats/day', { 날: 기준, 표지, 다됨: false, 장비됨: !!전?.장비됨, 때: now(), 틈: 지금 ? 빈날틈 : 다시틈, 답 }, 보관);
       return 답;
     }
   }
@@ -92,14 +97,14 @@ export async function 랭킹통계({ nexon, 함, now, 뺀, 뺀표지 = '', log }
   }
 
   // 주마다 끝 날의 랭킹. 끝난 주는 한 번 받으면 함에 둔다
-  const 주 = [], 이번주 = Math.ceil(일차(어제, 표.시즌.시작) / 7);
+  const 주 = [], 이번주 = Math.ceil(일차(기준, 표.시즌.시작) / 7);
   let 빠짐 = 0;
   for (let w = 이번주; w >= 1; w--) {
-    const 끝날 = 날글(날수(표.시즌.시작) + 7 * w - 1), date = 끝날 < 어제 ? 끝날 : 어제, 키 = `stats/week/${date}`;
+    const 끝날 = 날글(날수(표.시즌.시작) + 7 * w - 1), date = 끝날 < 기준 ? 끝날 : 기준, 키 = `stats/week/${date}`;
     if (전주.has(date)) { 주.unshift(전주.get(date)); continue; }
     let 줄 = (await 함.get(키))?.값;
     if (!줄 || 줄.표지 !== 표지) {
-      const a = date === 어제 ? 지금 : await 위쪽(date);
+      const a = date === 기준 ? 지금 : await 위쪽(date);
       if (!a) { 빠짐++; continue; }
       줄 = { 표지, 묶음: 레벨묶음(a.map((x) => x.레벨)) };
       if (date === 끝날) await 함.put(키, 줄, 보관);
@@ -108,8 +113,8 @@ export async function 랭킹통계({ nexon, 함, now, 뺀, 뺀표지 = '', log }
   }
 
   const 다됨 = !막힘 && !빠짐;
-  const 답 = { 기준일: 어제, 직업: '히어로', 표본, 주, 장비, 덜: !다됨, 출처: 'Data based on NEXON Open API' };
-  await 함.put('stats/day', { 날: 어제, 표지, 다됨, 장비됨, 때: now(), 답 }, 보관);
+  const 답 = { 기준일: 기준, 직업: '히어로', 표본, 주, 장비, 덜: !다됨, 출처: 'Data based on NEXON Open API' };
+  await 함.put('stats/day', { 날: 기준, 표지, 다됨, 장비됨, 때: now(), 답 }, 보관);
   if (!다됨) log('랭킹 통계: 다 받지 못했다');
   return 답;
 }

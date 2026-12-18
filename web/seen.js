@@ -81,12 +81,12 @@ export function 만든보관({ 저장소 = () => localStorage, fetchImpl = (...a
     // 랭킹 통계(수만 있다). 오늘 다 받은 것이 있으면 서버에 묻지 않는다. 못 받으면 null
     async 통계() {
       const t = now(), 것 = 읽기(t).통계;
-      if (것 && 한국날(것.때) === 한국날(t)) return 것.답;
+      if (것 && 것.답.주?.length && 한국날(것.때) === 한국날(t)) return 것.답;
       try {
         const res = await fetchImpl('/api/stats' + (덧 ? '?' + 덧.slice(1) : ''));
         if (!res.ok) return null;
         const 답 = await res.json();
-        if (!답.덜 && !답.없음) { const j = 읽기(now()); j.통계 = { 때: now(), 답 }; 쓰기(j); }
+        if (!답.덜 && 답.주?.length) { const j = 읽기(now()); j.통계 = { 때: now(), 답 }; 쓰기(j); }
         return 답;
       } catch { return null; }
     },

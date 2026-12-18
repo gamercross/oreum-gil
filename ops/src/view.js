@@ -22,6 +22,8 @@ body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 -apple-syste
 ::selection{background:var(--ice);color:var(--ink)}
 .w{max-width:720px;margin:0 auto;padding:16px 16px 48px}
 .top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0 12px}
+h1,h2,h3{text-wrap:balance}
+p,li{text-wrap:pretty}
 h1{margin:0;font-size:20px;line-height:1.4}
 .top p{margin:0;font-size:14px;color:var(--mute)}
 a{display:inline-block;padding:10px 0;color:var(--sea);text-underline-offset:3px}
@@ -56,7 +58,7 @@ summary:hover{background:var(--ice)}
 .r .t,.r .n,.r .j{grid-column:1/-1}
 .t{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .t b{color:var(--ink)}
-.b{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--sea);transform-origin:left center;animation:g .5s cubic-bezier(.16,1,.3,1)}
+.b{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--sea);transform-origin:left center;animation:g .5s ease-out}
 .b.e{background:none;border:1.5px dashed var(--mute)}
 .b.k{display:inline-block;animation:none;vertical-align:-2px;margin-right:4px}
 span.b{background:none}

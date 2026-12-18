@@ -25,6 +25,8 @@ test('방문 통계: 길이나 앞 주소에 캐릭터 이름이 들 수 있으�
   for (const p of [캐릭터주소('가짜눈사람'), '/c/a/b', '/character', '/character.html', '/없는주소', '/about/x']) assert.equal(셀까(쪽(p)), false, p);
   assert.equal(셀까(쪽('/about'), 이름쪽), false);
   assert.equal(셀까(쪽('/road'), `https://${집}/character`), false);
+  for (const p of ['/C/새는이름', '/새는이름', '//c/새는이름', '/%63/새는이름']) assert.equal(셀까(쪽('/'), `https://${집}${p}`), false, p);
+  assert.equal(셀까(쪽('/'), `https://${집}/road`), true);
   assert.equal(셀까(쪽('/'), '', ), true);
   assert.equal(셀까(쪽('/', { hash: '#%EA%B0%80' })), false); // 옛 주소 /#이름
   assert.equal(셀까(쪽('/road', { hash: '#routes' })), true);
@@ -37,6 +39,10 @@ test('방문 통계: 캐릭터 쪽은 앞 주소로 사이트 주소만 보내�
   const html = 읽기('character.html');
   assert.match(html, /<meta charset="utf-8">\s*(<!--[^>]*-->\s*)?<meta name="referrer" content="origin">/); // 어떤 파일을 부르기 전에
   for (const [a] of html.matchAll(/<a\b[^>]*href="https?:[^>]*>/g)) assert.match(a, /noreferrer/);
+});
+
+test('방문 통계: 없는 주소 쪽도 앞 주소로 사이트 주소만 보낸다', () => {
+  assert.match(읽기('404.html'), /<meta charset="utf-8">\s*(<!--[^>]*-->\s*)?<meta name="referrer" content="origin">/);
 });
 
 test('방문 통계: 보안 머리글은 두 주소만 더 열고, 쪽을 옮겨 가는 것은 세지 않는다', () => {

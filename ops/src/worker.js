@@ -3,13 +3,20 @@
 //   여기서는 잠금만 보고, 셈과 그리기는 쌓는 곳이 한다.
 import { createLock } from './lock.js';
 import { 길들 } from './board.js';
+import { 모양 } from './view.js';
 export { Board } from './board.js';
 
 export const 머리 = {
   'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
   'content-security-policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'x-robots-tag': 'noindex',
 };
-const 답 = (body, status, type = 'text/plain; charset=utf-8') => new Response(body, { status, headers: { ...머리, 'content-type': type } });
+// 화면에만 <style> 하나를 연다: 그 글의 지문(sha256)과 꼭 같을 때만 쓰인다. style 속성 · 스크립트 · 바깥 파일은 그대로 막힌다
+let 모양지문 = null;
+export async function 화면머리() {
+  모양지문 ??= btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(모양)))));
+  return { ...머리, 'content-security-policy': `${머리['content-security-policy']}; style-src 'sha256-${모양지문}'` };
+}
+const 답 = (body, status, type = 'text/plain; charset=utf-8', 틀 = 머리) => new Response(body, { status, headers: { ...틀, 'content-type': type } });
 const 쌓는곳 = (env) => env.BOARD.get(env.BOARD.idFromName('one'));
 
 export function createWorker(잠금 = createLock()) {
@@ -24,7 +31,8 @@ export function createWorker(잠금 = createLock()) {
       try {
         const res = await 쌓는곳(env).fetch('https://board' + pathname);
         if (!res.ok) throw new Error();
-        return 답(res.body, 200, res.headers.get('content-type'));
+        const type = res.headers.get('content-type');
+        return 답(res.body, 200, type, type?.startsWith('text/html') ? await 화면머리() : 머리);
       } catch {
         return 답('상황판이 고장이에요.', 502);
       }

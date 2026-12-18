@@ -72,7 +72,7 @@ test('배포: 저절로 쌓인다. 이름 없는 줄도 남고, 되돌릴 판 ·
   assert.deepEqual([둘.되돌릴판, 둘.되돌릴판키], ['ver-1', false]);
   assert.deepEqual([하나.되돌릴판, 하나.되돌릴판키], [null, null]);
   assert.match(화면(await board.읽을것()), /이름 없음/);
-  assert.match(화면(await board.읽을것()), /ver-1 \(키 없음, 여기로 되돌리지 않기\)/);
+  assert.match(화면(await board.읽을것()), /<code>ver-1<\/code> \(키 없음, 여기로 되돌리지 않기\)/);
 });
 
 test('배포: Cloudflare 목록에서 밀려난 줄도 우리 쪽에는 남고, 새 배포가 더해진다', async () => {

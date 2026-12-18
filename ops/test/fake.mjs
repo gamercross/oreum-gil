@@ -22,7 +22,7 @@ export function 가짜세상({ 시계 } = {}) {
   const 세상 = {
     때: 처음,
     env: { TARGET_URL: 'https://site.test', TARGET_SCRIPT: 'oreum-gil', GITHUB_REPO: 'o/r', CF_API_TOKEN: 'read-token', CF_ACCOUNT_ID: 'acct-id' },
-    부른: [], 서버코드: 400, 깃막힘: false, 통계탈: null, 통계부름: 0, 어긋남: 0, 부름들: [],
+    부른: [], 서버코드: 400, 걸림: 140, 깃막힘: false, 통계탈: null, 통계부름: 0, 어긋남: 0, 부름들: [],
     // 통계에 실릴 손님 부름 하나
     손님(t, 판, ms) { 세상.부름들.push({ t, 판, ms }); },
     배포목록: [
@@ -43,9 +43,9 @@ export function 가짜세상({ 시계 } = {}) {
     const u = new URL(url);
     if (u.host === 'site.test') {
       const api = u.pathname === '/api/climb', t = 세상.때;
-      세상.때 += api ? 140 : 210; // 두 부름이 겹쳐 돌아도 걸린 시간이 정해지게
+      세상.때 += api ? 세상.걸림 : 210; // 두 부름이 겹쳐 돌아도 걸린 시간이 정해지게
       if (api && 세상.서버코드 === 0) throw new Error('timeout');
-      if (api) { 세상.때 = t + 140; 세상.손님(t + 100, 'ver-3', 8); return new Response('{}', { status: 세상.서버코드 }); }
+      if (api) { 세상.때 = t + 세상.걸림; 세상.손님(t + 100, 'ver-3', 8); return new Response('{}', { status: 세상.서버코드 }); }
       세상.때 = t + 210;
       return new Response('첫 화면');
     }

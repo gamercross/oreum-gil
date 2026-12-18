@@ -1,0 +1,124 @@
+# 오름길 상황판
+
+오름길이 살아 있는지, 배포가 무엇을 바꿨는지, 숫자가 평소와 다른지를 보는 **따로 된 Worker**(`oreum-gil-board`)다. 오름길이 멈춰도 상황판은 떠 있고, 상황판을 올려도 오름길은 바뀌지 않는다. 지금 화면은 글만 있는 빈 꼴이다.
+
+## 쉬운 말 세 줄
+
+- **무엇이 어디에:** 작은 Worker 하나가 5분마다 깨어나 오름길을 불러 보고, 배포 목록과 통계를 읽어 자기 저장 장치(Durable Object)에 쌓는다.
+- **누가 무엇을:** 보는 것은 잠금을 연 주인과, 상태 한 줄만 읽는 자동화뿐이다. 상황판은 읽기만 되는 토큰을 써서 오름길을 바꾸지 못한다.
+- **무엇이 깨질 수 있나:** 잠금 설정이 틀리면 주인도 못 본다(아무것도 안 나간다). 토큰이 끝나면 확인만 돌고 배포 · 통계가 멈춘다.
+
+## 길
+
+| 길 | 무엇 |
+|---|---|
+| `/` | 화면: 지금 상태, 마지막 배포, 배포 기록, 날마다 |
+| `/api/board` | 화면이 읽는 것 전부(JSON) |
+| `/api/status` | 짧은 상태 `{상태: 정상 · 주의 · 멈춤 · 모름, 말, 때, 연속실패, 화면, 서버}` |
+| `/csv/checks.csv` | 확인 줄(최근 35일) |
+| `/csv/deploys.csv` · `/csv/days.csv` | 배포마다 · 날마다 통계 |
+
+`모름`은 16분 넘게 확인이 없었다는 뜻이다. 자동화는 `멈춤`과 함께 `모름`과 답 없음도 알려야 한다.
+
+## 셈
+
+- **확인:** `/` = 200, 이름 없는 `/api/climb` = 400 (`.github/workflows/watch.yml`과 같다. 넥슨을 부르지 않는다). 두 번 이어서 안 되면 `멈춤`.
+- **요청 · 걸린 시간:** Cloudflare GraphQL `workersInvocationsAdaptive`를 초 · 판마다 받는다. 상황판 자신의 확인 부름(하루 288번)은 보낸 때를 알고 있어 **뺀다**. 절반도 못 찾으면 화면에 `!`를 띄우고 속도를 판단하지 않는다.
+- **가운데값 · 느린 10%:** 뺀 뒤 남은 부름에서 곧게 잇는 백분위. 한 초에 여럿이 겹치면 근사다.
+- **오류율:** 95% 범위. 0번이면 위 끝 3/n, 아니면 Wilson. 「오류」는 Worker가 터진 것이고, 서버가 우리 말로 답한 502 · 503은 안 센다.
+- **30번:** 안 되면 「아직 모름」.
+- **평소와 다름:** 바로 앞 7일의 가운데값 ± 3 × 1.4826 × MAD. 최소 차이(요청 10번, 오류율 2%p, 가운데값 0.2초, 느린 10% 1초)를 함께 넘어야 한다. 7일이 안 차면 「아직 모름」.
+- **배포 앞뒤:** 되돌릴 판(바로 앞의 다른 판)과 견준다. 오류는 범위가 겹치지 않을 때, 속도는 느린 10%가 1.5배 · 0.2초를 함께 넘을 때만 달라졌다고 한다.
+- **커밋:** 배포 말에 커밋 id나 제목이 있으면 그것. 없으면 올린 때 바로 앞의 main 커밋을 **「짐작」**이라고 붙여 적는다(말이 없으면 「이름 없음」). 되돌림 · 비밀 값 바꿈은 때로 짐작하지 않고 그 코드의 커밋을 물려받는다.
+
+## 저장하는 칸 (이것뿐)
+
+| 저장 이름 | 칸 |
+|---|---|
+| `c/<날>` 확인 | 때, 화면 상태 번호, 화면 걸린 시간, 서버 상태 번호, 서버 걸린 시간 |
+| `state` | 연속실패, 처음실패, 멈춤부터, 마지막 |
+| `deploys` | id, 때, 판, 까닭, 이름(배포 말: 메일 · IP는 지움), 커밋, 커밋짐작, 커밋제목, pr, 검사, 되돌릴판, 되돌릴판키, 할일, 시도, 다음 |
+| `q/<날>` 통계 | 날, 받은때, 판마다 {n, 오류, ms(걸린 시간들)}, 뺀확인, 확인수, 잘림 |
+| `meta` | 배포오류, 통계때, 통계오류 |
+
+캐릭터 이름 · 넥슨 식별자 · IP · 메일 · 토큰은 저장하지 않는다(`ops/test/board.test.js`가 칸 목록을 고정한다). 지우는 일은 없다.
+
+## 무료 몫 (2026-12-18에 공식 문서를 봄)
+
+| 무엇 | 무료 몫 | 상황판이 쓰는 것(하루, 어림) | 문서 |
+|---|---|---|---|
+| Workers 요청 | 하루 100,000 (계정 전체, UTC 0시에 새로) | 깨우기 288 + 오름길에 확인 288 + 화면 열기 | [limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| CPU 시간 | 부름 · 깨우기마다 10ms | 들머리는 잠금만 보고, 셈 · 그리기는 Durable Object | [limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| 한 부름의 바깥 부름 | 50 | 한 번 깨면 많아야 15쯤 | [limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| Cron Trigger | 계정에 5개 | 1개 (`*/5 * * * *`) | [limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| Durable Object 요청 | 하루 100,000 | 288 + 화면 열기, 오름길 확인 288 | [pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| Durable Object 시간 | 하루 13,000 GB-s | 깰 때 3초로 잡아도 약 110 | [pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| 저장 읽기 · 쓰기 | 하루 5,000,000 · 100,000줄, 5GB | 읽기 수천 · 쓰기 1,200쯤, 한 해 몇 MB | [pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| GraphQL | 5분에 300번, 자료는 적어도 31일 | 하루 100번쯤(처음 2시간은 지난 30일을 받느라 조금 더) | [limits](https://developers.cloudflare.com/analytics/graphql-api/limits/) |
+| Cloudflare API | 5분에 1,200번 | 5분에 1 ~ 4번 | [limits](https://developers.cloudflare.com/fundamentals/api/reference/limits/) |
+
+넘을 것은 없다. 줄여야 하면 깨우기를 10분으로 바꾸면 반이 된다. GitHub는 토큰 없이 한 시간에 60번(주소 기준)인데 새 배포 때만 부르고, 막히면 한 시간 뒤에 다시 한다.
+
+## 처음 켜기
+
+**잠금 · 읽기 토큰 · 올리기 「예」** 셋이 다 되기 전에는 올리지 않는다.
+
+### 1. 잠금 고르기
+
+- **첫째: Cloudflare Access.** Zero Trust를 처음 켤 때 무료 요금제라도 **결제 수단을 넣어야 한다**(돈은 안 나감. [문서](https://developers.cloudflare.com/cloudflare-one/setup/)).
+- **둘째(카드를 안 넣을 때): 비밀번호.** `ACCESS_*`를 하나도 안 넣었을 때만 쓴다. 20자보다 짧으면 잠긴 채다. `openssl rand -base64 24`로 만들어 `wrangler secret put BOARD_PASSWORD`. 여러 번 틀려도 막는 것은 없으니 꼭 만든 값을 쓴다.
+
+### 2. 읽기만 되는 토큰
+
+대시보드 → **Manage account** → **Account API tokens** → **Create token** → 이름 `oreum-gil-board-read` → 계정 권한 **Workers Scripts: Read**, **Account Analytics: Read** 둘만 → 만료 90일 → 값 복사.
+
+```sh
+security add-generic-password -U -a "$USER" -s oreum-gil-board-read -w   # 물으면 붙여 넣는다
+```
+
+### 3. 올리기 (「예」 뒤에)
+
+새 Worker를 처음 만드는 일은 `oreum-gil-deploy` 토큰(오름길 하나만)으로 안 된다. `CLOUDFLARE_API_TOKEN`을 비운 터미널에서 `wrangler login` 뒤에 올리고 `wrangler logout` 한다. **올리자마자는 모든 길이 잠겨 있다.** 확인(5분마다)은 바로 돈다.
+
+```sh
+cd ops
+wrangler deploy
+security find-generic-password -s oreum-gil-board-read -w | wrangler secret put CF_API_TOKEN
+wrangler secret put CF_ACCOUNT_ID    # 물으면 Workers & Pages 화면의 Account ID
+```
+
+### 4. Access 걸기
+
+1. **Workers & Pages** → `oreum-gil-board` → **Access** 탭 → **Protect this Worker behind Access** → **All traffic** → 정책에 내 메일 하나 → **Apply Access**
+2. **Zero Trust** → **Access controls** → **Applications** → 그 앱 **Edit** → **Additional settings** → **Application Audience (AUD) Tag** 복사
+3. **Zero Trust** → **Settings**에서 팀 이름 확인
+4. `ops/`에서 값 셋을 넣는다(값은 물으면 붙여 넣는다).
+
+```sh
+wrangler secret put ACCESS_TEAM_DOMAIN   # https://<팀이름>.cloudflareaccess.com
+wrangler secret put ACCESS_AUD
+wrangler secret put ACCESS_EMAIL
+```
+
+### 5. 자동화가 상태를 읽게 (필요할 때)
+
+**Zero Trust** → **Access controls** → **Service credentials** → **Service Tokens**에서 만들고, 위 앱의 정책에 **Service Auth**로 더한다. Client ID를 `wrangler secret put ACCESS_SERVICE_ID`. 이 표로는 `/api/status`만 열린다. 부를 때 머리글 `CF-Access-Client-Id` · `CF-Access-Client-Secret`.
+
+## 올리지 않고 보기
+
+```sh
+node ops/local.mjs --꾸밈                                  # 지어낸 값, http://127.0.0.1:8790/
+node server/local.mjs &                                    # 가짜 자료 오름길
+node ops/local.mjs --대상=http://127.0.0.1:8787 --주기=5    # 그것을 진짜로 확인
+cd ops && wrangler dev --local --test-scheduled            # Workers 그대로(잠겨 있다)
+```
+
+## 아직 못 본 것
+
+올린 적이 없어 다음은 문서와 가짜 답으로만 확인했다. 올린 뒤 화면에서 본다.
+
+- GraphQL의 `wallTimeP50` · `wallTimeP99` 칸 이름과 단위(마이크로초). 틀리면 화면에 `통계를 못 읽었어요`가 뜨거나 시간이 1,000배 어긋난다. 대시보드의 Wall time과 한 번 견준다.
+- 통계의 초와 상황판 시계가 맞아 확인 부름이 빠지는지(안 맞으면 `!`가 뜬다).
+- `global_fetch_strictly_public`로 같은 계정의 `workers.dev`를 부르는 것(이 설정은 이 컴퓨터에서는 아무 일도 안 한다). 안 되면 처음부터 `멈춤`이다.
+- Access가 붙여 주는 진짜 표, 배포 · 판 API의 진짜 답.
+- 계정에 Cron Trigger 자리가 남아 있는지.

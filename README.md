@@ -191,8 +191,10 @@ security add-generic-password -U -a "$USER" -s oreum-gil-deploy -w
 ```sh
 export CLOUDFLARE_ACCOUNT_ID=<계정 ID>
 export CLOUDFLARE_API_TOKEN="$(security find-generic-password -s oreum-gil-deploy -w)"
-wrangler deploy                                                                # dist/를 만들고 올린다
+wrangler deploy --message "$(git log -1 --format='%h %s')"                       # dist/를 만들고 올린다
 ```
+
+`--message`의 커밋 id와 제목은 [상황판](ops/README.md)의 배포 기록에 그대로 쌓인다(빠지면 「이름 없음」).
 
 비밀 값(넥슨 키)은 판을 따라간다. 처음 올릴 때와 키를 바꿀 때만 넣고, 명령 줄에 적지 않고 파일에서 표준 입력으로 넣는다.
 
@@ -273,6 +275,7 @@ Worker에 닿은 부름은 거르더라도 Cloudflare 무료 하루 100,000건�
 | `web/contact.js` | `CONTACT_EMAIL`이 있을 때 메일 줄을 보이고 `mailto:` 링크를 채운다 |
 | `web/_시안/` | 고르지 않은 얼굴 시안(가 `a` · 다 `c`)과 글자만 있던 옛 화면(`뼈대`). 올라가지 않고, 이 컴퓨터에서만 `/_시안/a/index.html`처럼 연다 |
 | `test/` | 시험과 가짜 넥슨 |
+| `ops/` | 상황판: 따로 된 Worker(확인 · 배포 기록 · 통계 · 잠금). 올리는 법과 저장하는 칸은 [ops/README.md](ops/README.md) |
 | `과정/` | 걸음마다 정한 것 · 버린 것 · 잰 숫자 |
 | `docs/` | 만들기 전에 정하는 한 장. `화면_원칙.md`는 받아 온 내용 · 의견 · 추천을 첫 화면에 들일 때의 요구 열 줄과 목업(`화면_원칙/목업.html`). 올라가지 않는다 |
 

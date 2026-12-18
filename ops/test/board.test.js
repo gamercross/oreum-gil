@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBoard } from '../src/board.js';
 import { 가짜세상, 메모함, 분, 하루, 처음 } from './fake.mjs';
-import { 배포CSV, 화면 } from '../src/view.js';
+import { 배포CSV, 날CSV, 화면, 때글 } from '../src/view.js';
 
 function 판차리기(세상, env) {
   const 함 = 메모함();
@@ -213,8 +213,8 @@ test('저장하는 칸은 이것뿐이다: 캐릭터 이름 · IP · 메일 · �
   for (const [k, v] of 함.전부()) { 열쇠.add(k.split('/')[0]); 훑기(v, ''); }
   assert.deepEqual([...열쇠].sort(), ['c', 'deploys', 'meta', 'q', 'state']);
   assert.deepEqual([...칸].sort(), [
-    'id', 'ms', 'n', '검사', '까닭', '날', '다음', '되돌릴판', '되돌릴판키', '때', '뺀확인', '마지막', '받은때', '멈춤부터', '배포오류', '시도', '연속실패', '오류',
-    '이름', '잘림', '처음실패', '커밋', '커밋제목', '커밋짐작', '통계때', '통계오류', '판', '할일', '확인수', 'pr',
+    'id', 'ms', 'n', '검사', '까닭', '날', '다음', '되돌릴판', '되돌릴판키', '때', '뺀확인', '마지막', '받은때', '멈춤부터', '배포막힘', '배포본때', '배포오류', '시도', '연속실패', '오류',
+    '이름', '잘림', '처음실패', '커밋', '커밋제목', '커밋짐작', '통계때', '통계막힘', '통계본때', '통계오류', '판', '할일', '확인수', 'pr',
   ].sort());
   const 글 = JSON.stringify([...함.전부()]);
   assert.doesNotMatch(글, /가짜눈사람|198\.51\.100|@|read-token|acct-id|author/);
@@ -227,4 +227,102 @@ test('CSV: 표 계산기의 셈 글이 되지 않게 막고, 화면은 글을 �
   const d = await board.읽을것();
   assert.match(배포CSV(d), /,"'=HYPERLINK\(""x"",""y""\) <img src=x>",/);
   assert.doesNotMatch(화면(d), /<img/);
+});
+
+// 지금 상태 칸과 그 바로 아래(배포 기록 앞)
+const 지금칸 = (html) => html.match(/<section class="now[\s\S]*?<\/section>/)[0];
+const 지금아래 = (html) => html.slice(html.indexOf('</section>'), html.indexOf('<h2>배포 기록</h2>'));
+
+test('토큰이 끝나면: 옛 숫자를 지금 값처럼 말하지 않고, 받다 만 날을 평소와 견주지 않는다. 새 토큰을 넣으면 다시 채운다', async () => {
+  const 세상 = 가짜세상(), { 함, board, 틱 } = 판차리기(세상);
+  // 앞선 여드레는 하루 100번씩 다 받아 둔 날. 오늘(12/18)은 40번을 받은 뒤 토큰이 끝난다
+  for (let i = 10; i <= 17; i++) await 쌓아둔(함, `2026-12-${i}`, 100, 200);
+  for (let i = 0; i < 40; i++) 세상.손님(세상.때 - 60 * 분 + i * 61e3, 'ver-3', 200);
+  await 틱();
+  await 틱(15 * 분);
+  let d = await board.읽을것();
+  assert.deepEqual([d.통계멈춤, d.배포멈춤, d.토큰막힘, d.날[0].n], [false, false, false, 40]);
+  assert.doesNotMatch(화면(d), /못 읽고 있어요|토큰이 끝났/);
+  const 본때 = d.통계본때, 본글 = 때글(본때);
+
+  세상.토큰끝 = true;
+  for (const 며칠 of [1, 9]) {
+    while (세상.때 < 처음 + 며칠 * 하루 + 60 * 분) await 틱(15 * 분);
+    d = await board.읽을것();
+    const html = 화면(d), 글 = html.replace(/<[^>]+>/g, ' ');
+    assert.equal(d.지금.상태, '정상', `${며칠}일 뒤`); // 확인은 토큰 없이도 돈다
+    assert.deepEqual([d.통계멈춤, d.배포멈춤, d.토큰막힘, d.통계본때], [true, true, true, 본때]);
+    // 받다 만 12/18: 요청 수를 평소와 견주지 않는다(하루의 일부다)
+    const 멈춘날 = d.날[0];
+    assert.deepEqual([멈춘날.날, 멈춘날.덜받음, 멈춘날.평소.요청], ['2026-12-18', true, '아직 모름']);
+    assert.doesNotMatch(html, /평소와 달라요|평소보다/);
+    // 첫 칸은 옛 수를 지금 값처럼 적지 않고, 지금 상태 바로 아래에 언제까지 본 값인지가 선다
+    assert.match(지금칸(html), /<dt>터짐 · 통계 못 읽음<\/dt><dd>모름<\/dd>/);
+    assert.doesNotMatch(지금칸(html), /이레 동안/);
+    assert.match(지금아래(html), new RegExp(`Cloudflare 토큰이 끝났거나 권한이 없어요\\. 아래 배포 기록과 통계는 ${본글}까지 본 값이에요\\. 새 토큰 넣기`));
+    assert.match(html, /<b>마지막으로 본 배포<\/b>/);
+    assert.doesNotMatch(html, /<b>마지막 배포<\/b>/);
+    // 이레의 수는 날이 가도 줄지 않는다(마지막으로 받은 날까지의 이레: 100번 × 6일 + 40번)
+    assert.match(글, new RegExp(`마지막으로 본 오류율은 0\\.5% 아래\\s+${본글}까지 본 값 · 이레 동안 요청 640번에 오류 0번`));
+    assert.match(글, new RegExp(`평소와 견주기는 지금 몰라요\\s+통계를 ${본글}까지만 봤어요`));
+    assert.match(글, new RegExp(`12/18\\s+요청 40번[\\s\\S]*?${본글}까지만 받음`));
+    assert.match(날CSV(d), /^date_kst,.*,received_utc,complete\r\n2026-12-18,40,.*,false\r\n2026-12-17,100,.*,true\r\n/);
+  }
+
+  세상.토큰끝 = false;
+  for (let i = 0; i < 6; i++) await 틱(15 * 분);
+  d = await board.읽을것();
+  assert.deepEqual([d.통계멈춤, d.배포멈춤, d.토큰막힘, d.배포오류, d.통계오류], [false, false, false, null, null]);
+  assert.equal(d.날[0].날, '2026-12-27');
+  assert.equal(d.날.find((x) => x.날 === '2026-12-18').덜받음, false); // 받다 만 날을 다시 받아 채웠다
+  assert.doesNotMatch(화면(d), /못 읽고 있어요|토큰이 끝났|마지막으로 본/);
+});
+
+test('통계만 못 읽으면: 지금 상태 아래에 알리고, 다시 읽히면 알림이 사라진다. 배포 기록은 그대로 「마지막 배포」', async () => {
+  const 세상 = 가짜세상(), { board, 틱 } = 판차리기(세상);
+  for (let i = 0; i < 35; i++) 세상.손님(세상.때 - 60 * 분 + i * 61e3, 'ver-3', 200);
+  await 틱();
+  세상.통계탈 = 'internal error';
+  await 틱(15 * 분);
+  let d = await board.읽을것(), html = 화면(d);
+  assert.deepEqual([d.통계멈춤, d.배포멈춤, d.토큰막힘], [true, false, false]);
+  assert.match(지금아래(html), new RegExp(`통계를 못 읽고 있어요\\. 아래 통계는 ${때글(d.통계본때)}까지 본 값이에요\\.`));
+  assert.match(지금칸(html), /터짐 · 통계 못 읽음/);
+  assert.match(html, /<b>마지막 배포<\/b>/);
+  세상.통계탈 = null;
+  await 틱(15 * 분);
+  d = await board.읽을것();
+  html = 화면(d);
+  assert.equal(d.통계멈춤, false);
+  assert.doesNotMatch(html, /못 읽고 있어요/);
+  assert.match(지금칸(html), /<dt>이레 동안 터짐<\/dt><dd>0번<\/dd>/);
+});
+
+test('평소 칸: 오늘이 30번 전이면 어제를 보여 주고 진짜 까닭을 적는다(쌓인 날이 모자란 것이 아니다)', async () => {
+  const 세상 = 가짜세상(), { 함, board } = 판차리기(세상);
+  세상.때 = Date.parse('2026-12-28T01:30:00+09:00');
+  for (let i = 18; i <= 27; i++) await 쌓아둔(함, `2026-12-${i}`, 90, 200);
+  await 함.put('q/2026-12-28', { 날: '2026-12-28', 받은때: 세상.때, 판: { v: { n: 6, 오류: 0, ms: Array(6).fill(200) } }, 뺀확인: 0, 확인수: 0, 잘림: false });
+  let 글 = 화면(await board.읽을것()).replace(/<[^>]+>/g, ' ');
+  assert.match(글, /어제는 평소와 같았어요\s+12\/27 · 요청 수 · 오류율 · 가운데값 · 느린 10% · 오늘은 요청 6번, 30번부터 견줘요/);
+  assert.doesNotMatch(글, /앞선 이레가 다 차야/);
+  // 어제가 평소와 달랐으면 그렇게 적는다
+  await 쌓아둔(함, '2026-12-27', 400, 200);
+  글 = 화면(await board.읽을것()).replace(/<[^>]+>/g, ' ');
+  assert.match(글, /어제는 평소와 달랐어요\s+12\/27 · 요청 수 높음 · 오늘은 요청 6번/);
+  // 어제도 못 견주면(30번이 안 됐고, 받다 만 날): 날이 모자란 것이 아니라 요청이 모자란 것이라고 적는다
+  await 함.put('q/2026-12-27', { 날: '2026-12-27', 받은때: Date.parse('2026-12-27T15:00:00+09:00'), 판: { v: { n: 5, 오류: 0, ms: Array(5).fill(200) } }, 뺀확인: 0, 확인수: 0, 잘림: false });
+  글 = 화면(await board.읽을것()).replace(/<[^>]+>/g, ' ');
+  assert.match(글, /평소와 견주기는 아직 몰라요\s+오늘은 요청 6번, 30번부터 견줘요 · 어제도 아직 못 견줘요/);
+});
+
+test('확인까지 멈춘 「모름」 화면: 알림을 따로 더하지 않고(위 칸이 이미 말한다), 배포는 「마지막으로 본 배포」', async () => {
+  const 세상 = 가짜세상(), { board, 틱 } = 판차리기(세상);
+  await 틱();
+  세상.때 += 40 * 분;
+  const d = await board.읽을것(), html = 화면(d);
+  assert.deepEqual([d.지금.상태, d.배포멈춤], ['모름', true]);
+  assert.match(지금칸(html), /마지막으로 본 값/);
+  assert.doesNotMatch(지금아래(html), /class="note"/);
+  assert.match(html, /<b>마지막으로 본 배포<\/b>/);
 });

@@ -51,7 +51,7 @@ test('느림은 속의 상태 길에도 같다: 답은 맞는데 3초 넘게 걸
 
 test('토큰 없음 화면: 지금 상태는 그대로 서고, 배포 · 통계 자리에는 무엇을 하면 되는지가 선다', async () => {
   const { html } = await 상태화면('토큰없음');
-  assert.match(지금칸(html), /지금 잘 돌아가요[\s\S]*오류 · 토큰 없음/);
+  assert.match(지금칸(html), /지금 잘 돌아가요[\s\S]*터짐 · 토큰 없음/);
   assert.match(html, /<h2>배포 기록과 통계<\/h2><div class="empty"><p><b>토큰 없음<\/b>/);
   assert.match(html, /Workers Scripts: Read · Account Analytics: Read[\s\S]*CF_API_TOKEN[\s\S]*새로 읽기/);
   assert.doesNotMatch(html, /<h2>통계로 보면<\/h2>|막대는 그 판에서/);

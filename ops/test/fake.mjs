@@ -22,7 +22,7 @@ export function 가짜세상({ 시계 } = {}) {
   const 세상 = {
     때: 처음,
     env: { TARGET_URL: 'https://site.test', TARGET_SCRIPT: 'oreum-gil', GITHUB_REPO: 'o/r', CF_API_TOKEN: 'read-token', CF_ACCOUNT_ID: 'acct-id' },
-    부른: [], 서버코드: 400, 걸림: 140, 깃막힘: false, 통계탈: null, 통계부름: 0, 어긋남: 0, 부름들: [],
+    부른: [], 서버코드: 400, 걸림: 140, 깃막힘: false, 토큰끝: false, 통계탈: null, 통계부름: 0, 어긋남: 0, 부름들: [],
     // 통계에 실릴 손님 부름 하나
     손님(t, 판, ms) { 세상.부름들.push({ t, 판, ms }); },
     배포목록: [
@@ -49,6 +49,8 @@ export function 가짜세상({ 시계 } = {}) {
       세상.때 = t + 210;
       return new Response('첫 화면');
     }
+    // 끝난 토큰: Cloudflare는 목록 · 판 · 통계 어느 길이든 401로 답한다(답의 글은 지어낸 것)
+    if (u.host === 'api.cloudflare.com' && 세상.토큰끝) return json({ success: false, errors: [{ code: 1000, message: 'Invalid API Token' }] }, 401);
     if (u.host === 'api.cloudflare.com' && u.pathname.endsWith('/graphql')) {
       세상.통계부름++;
       if (세상.통계탈) return json({ data: null, errors: [{ message: 세상.통계탈 }] });

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 올리지 않고 이 컴퓨터에서 상황판을 본다(화면 모양을 만들 때 쓴다). 127.0.0.1에만 열고 잠금은 없다.
 //   node ops/local.mjs --꾸밈                          모두 지어낸 값(배포 · 통계까지 보인다)
-//   node ops/local.mjs --꾸밈=느림                     상태를 골라 본다: 잘됨 · 느림 · 한번 · 멈춤 · 모름 · 토큰없음 · 처음
+//   node ops/local.mjs --꾸밈=느림                     상태를 골라 본다: 잘됨 · 느림 · 한번 · 멈춤 · 모름 · 토큰없음 · 토큰끝 · 처음
 //   node ops/local.mjs --대상=http://127.0.0.1:8787    그 주소를 진짜로 확인한다(토큰 없음 화면). --주기=초
 //   --port=8790. 올린 곳의 잠금(src/worker.js)은 여기서 쓰지 않지만, 화면에 붙는 머리글(CSP)은 올린 것과 같다. 진짜 토큰은 읽지 않는다.
 import http from 'node:http';
@@ -11,7 +11,7 @@ import { 가짜세상, 메모함, 분, 하루 } from './test/fake.mjs';
 
 const 말 = Object.fromEntries(process.argv.slice(2).map((a) => a.normalize('NFC').replace(/^--/, '').split(/=(.*)/s)));
 const port = Number(말.port ?? 8790), 꾸밈 = '꾸밈' in 말, 주기 = Number(말.주기 ?? 300) * 1000, 꼴 = 말.꾸밈 || '잘됨';
-const 꼴들 = ['잘됨', '느림', '한번', '멈춤', '모름', '토큰없음', '처음'];
+const 꼴들 = ['잘됨', '느림', '한번', '멈춤', '모름', '토큰없음', '토큰끝', '처음'];
 if ((!꾸밈 && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(말.대상 ?? '')) || (꾸밈 && !꼴들.includes(꼴))) {
   console.error(`쓰는 법: node ops/local.mjs --꾸밈[=${꼴들.join('|')}]  또는  --대상=http://127.0.0.1:8787 [--주기=초] [--port=8790]`);
   process.exit(1);
@@ -51,6 +51,8 @@ if (꾸밈) {
     if (꼴 === '한번') { 세상.서버코드 = 503; await 더(1); }
     if (꼴 === '멈춤') { 세상.서버코드 = 503; await 더(3); }
     if (꼴 === '모름') 세상.때 += 40 * 분;
+    // 토큰이 끝나고 26시간: 확인은 돌지만 배포 · 통계는 못 읽는다. 받다 만 날이 어제가 된다
+    if (꼴 === '토큰끝') { 세상.토큰끝 = true; await 더(26 * 12); }
   }
 } else {
   board = createBoard({ 함: 메모함(), env: { TARGET_URL: 말.대상 } });

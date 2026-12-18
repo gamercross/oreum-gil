@@ -16,9 +16,12 @@ async function json(fetchImpl, url, init, 누구) {
   const res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(20000) });
   let body = null;
   try { body = await res.json(); } catch { /* 아래에서 상태로 말한다 */ }
-  if (!res.ok || !body) throw new Error(가리기(`${누구} ${res.status} ${body?.errors?.[0]?.message ?? body?.message ?? ''}`));
+  if (!res.ok || !body) throw Object.assign(new Error(가리기(`${누구} ${res.status} ${body?.errors?.[0]?.message ?? body?.message ?? ''}`)), { 누구, status: res.status });
   return body;
 }
+
+// Cloudflare가 토큰을 받아 주지 않았나(끝났거나 권한이 빠졌거나). 토큰이 「있는지」는 토큰있음이 보고, 「되는지」는 이것이 본다
+export const 토큰막힘 = (e) => String(e?.누구 ?? '').startsWith('Cloudflare') && (e.status === 401 || e.status === 403 || e.권한 === true);
 
 export function createCloud({ env, fetchImpl }) {
   const 열쇠 = () => ({ authorization: `Bearer ${env.CF_API_TOKEN}` });
@@ -48,7 +51,8 @@ export function createCloud({ env, fetchImpl }) {
 }`;
       const variables = { account: env.CF_ACCOUNT_ID, script: env.TARGET_SCRIPT, from: new Date(from).toISOString(), to: new Date(to).toISOString() };
       const b = await json(fetchImpl, `${CF}/graphql`, { method: 'POST', headers: { ...열쇠(), 'content-type': 'application/json' }, body: JSON.stringify({ query, variables }) }, 'Cloudflare 통계');
-      if (b.errors?.length) throw new Error(가리기(`Cloudflare 통계 ${b.errors[0].message}`));
+      // GraphQL은 권한이 없어도 200으로 답하고 까닭을 errors에 적는 일이 있다
+      if (b.errors?.length) throw Object.assign(new Error(가리기(`Cloudflare 통계 ${b.errors[0].message}`)), { 누구: 'Cloudflare 통계', 권한: /authenticat|not authorized|authz/i.test(`${b.errors[0].message} ${b.errors[0].extensions?.code ?? ''}`) });
       const 줄 = b.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive;
       if (!Array.isArray(줄)) throw new Error('Cloudflare 통계: 답의 꼴이 다르다');
       return 줄;

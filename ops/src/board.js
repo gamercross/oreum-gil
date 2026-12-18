@@ -1,7 +1,7 @@
 // 상황판의 속: 5분마다 확인하고, 배포와 통계를 쌓고, 화면이 읽을 한 덩이를 만든다.
 //   저장하는 것은 때 · 상태 번호 · 걸린 시간 · 배포의 id · 커밋 · 제목 · 수뿐이다. 캐릭터 이름 · 넥슨 식별자 · IP · 메일은 담지 않는다.
 //   함 = { get(k), put(k, v), list(앞글자) → [[k, v]] }. 지우는 일은 없다(무료 저장 5GB, 한 해에 몇 MB).
-import { createCloud, 토큰있음, 가리기, 개인값가리기, 통계줄상한 } from './cloud.js';
+import { createCloud, 토큰있음, 토큰막힘, 가리기, 개인값가리기, 통계줄상한 } from './cloud.js';
 import { 화면, 확인CSV, 배포CSV, 날CSV } from './view.js';
 import { kst날, 날시작, 날더하기, 합치기, 묶음, 평소와, 판견주기, 표본만들기, 바닥, 견줄날, 모름 } from './stats.js';
 
@@ -9,6 +9,8 @@ const 분 = 60e3, 시간 = 60 * 분, 하루 = 24 * 시간;
 export const 끊김 = 16 * 분; // 이보다 오래 확인이 없으면 「모름」
 export const 느림문턱 = 3000; // 확인 부름 하나가 이보다 오래 걸리면 「느림」(어림 기준. 20초를 넘기면 답 없음이다)
 const 통계틈 = 14 * 분;
+export const 통계끊김 = 46 * 분; // 통계는 15분마다 받는다. 세 번을 놓치면 「멈춤」(그 사이의 값은 지금 값이 아니다)
+const 다받음 = (q) => q.받은때 >= 날시작(q.날) + 하루 + 30 * 분; // 그날이 끝나고 반 시간 뒤에 받은 것이 마지막 값. 그 전에 받은 것은 하루의 일부다
 const 되돌아볼날 = 30;
 const 한번에날 = 4; // 한 번에 다시 받는 지난 날
 const 한번에배포 = 2; // 한 번에 커밋 · 검사를 채우는 배포(부름 수 상한 50 안에 있게)
@@ -139,22 +141,25 @@ export function createBoard({ 함, env, fetchImpl = (...a) => fetch(...a), now =
     const 오늘 = kst날(now()), 할 = [오늘];
     for (let i = 1; i <= 되돌아볼날 && 할.length <= 한번에날; i++) {
       const 날 = 날더하기(오늘, -i), 있던 = await 함.get('q/' + 날);
-      if (!있던 || 있던.받은때 < 날시작(날) + 하루 + 30 * 분) 할.push(날); // 그날이 끝나고 반 시간 뒤에 받은 것이 마지막 값
+      if (!있던 || !다받음(있던)) 할.push(날);
     }
-    let 오류 = null;
+    let 오류 = null, 막힘 = false, 오늘됨 = false;
     for (const 날 of 할) {
-      try { await 하루받기(날); } catch (e) { 오류 = 가리기(e.message); }
+      try { await 하루받기(날); 오늘됨 ||= 날 === 오늘; } catch (e) { 오류 = 가리기(e.message); 막힘 ||= 토큰막힘(e); }
     }
-    await 함.put('meta', { ...(await 읽기('meta', {})), 통계때: now(), 통계오류: 오류 });
+    // 통계본때 = 오늘 것을 마지막으로 받은 때. 통계때와 다르면 방금은 못 받은 것이다(화면이 「…까지 본 값」이라고 적는다)
+    const 있던 = await 읽기('meta', {}), 때 = now();
+    await 함.put('meta', { ...있던, 통계때: 때, 통계오류: 오류, 통계막힘: 막힘, 통계본때: 오늘됨 ? 때 : 있던.통계본때 ?? null });
     return 오류;
   }
 
   async function tick() {
     await 확인(); // 확인은 토큰이 없어도, 아래가 실패해도 먼저 남긴다
     if (!토큰있음(env)) return;
-    let 배포오류 = null;
-    try { 배포오류 = await 배포(); } catch (e) { 배포오류 = 가리기(e.message); }
-    await 함.put('meta', { ...(await 읽기('meta', {})), 배포오류 });
+    // 배포본때 = Cloudflare의 배포 목록을 마지막으로 읽은 때(GitHub만 안 된 것은 목록을 읽은 것이다)
+    let 고침;
+    try { 고침 = { 배포오류: await 배포(), 배포막힘: false, 배포본때: now() }; } catch (e) { 고침 = { 배포오류: 가리기(e.message), 배포막힘: 토큰막힘(e) }; }
+    await 함.put('meta', { ...(await 읽기('meta', {})), ...고침 });
     try { await 통계(); } catch (e) { await 함.put('meta', { ...(await 읽기('meta', {})), 통계오류: 가리기(e.message) }); }
   }
 
@@ -184,11 +189,12 @@ export function createBoard({ 함, env, fetchImpl = (...a) => fetch(...a), now =
       const 지난 = [];
       for (let i = 1; i <= 견줄날; i++) { const p = 날묶음.get(날더하기(d, -i)); if (p) 지난.push(p); }
       const 값 = (p, k) => (p.앎 && !(못뺌(p.q) && (k === '가운데' || k === '느린10')) ? p[k] : null);
+      // 요청 수는 다 받은 날끼리만 견준다. 오늘과, 받다가 멈춘 날(하루의 일부)은 견주지도, 평소에 넣지도 않는다
       const 평소 = {
-        요청: d === 오늘 ? 모름 : 평소와(x.n, 지난.map((p) => p.n), 바닥.요청), // 덜 끝난 하루의 수는 견주지 않는다
+        요청: 다받음(q) ? 평소와(x.n, 지난.map((p) => (다받음(p.q) ? p.n : null)), 바닥.요청) : 모름,
         ...Object.fromEntries(['오류율', '가운데', '느린10'].map((k) => [k, 평소와(값({ ...x, q }, k), 지난.map((p) => 값(p, k)), 바닥[k])])),
       };
-      return { 날: d, ...x, 뺀확인: q.뺀확인, 확인수: q.확인수, 못뺌: 못뺌(q), 잘림: q.잘림, 평소 };
+      return { 날: d, ...x, 뺀확인: q.뺀확인, 확인수: q.확인수, 못뺌: 못뺌(q), 잘림: q.잘림, 받은때: q.받은때, 덜받음: !다받음(q), 평소 };
     });
 
     const 판표본 = new Map(), 판못뺌 = new Set();
@@ -202,9 +208,14 @@ export function createBoard({ 함, env, fetchImpl = (...a) => fetch(...a), now =
       return { ...남김, 채우는중: 할일, 통계: 뒤, 견줌 };
     }).reverse();
 
-    const meta = await 읽기('meta', {});
+    // 멈춤 = 읽어 오기가 멈춰서 아래 값이 지금 값이 아니다. 확인이 멈춘 것(「모름」)과 같은 뜻을 배포 · 통계에도 둔다
+    const meta = await 읽기('meta', {}), 토큰 = 토큰있음(env), 지남 = (t, 틈) => now() - t > 틈;
+    const 배포본때 = meta.배포본때 ?? null, 통계본때 = meta.통계본때 ?? null;
+    const 배포멈춤 = 토큰 && (배포본때 === null ? !!meta.배포오류 : 지남(배포본때, 끊김));
+    const 통계멈춤 = 토큰 && !!meta.통계때 && (통계본때 !== meta.통계때 || 지남(통계본때, 통계끊김));
     return {
-      만든때: now(), 지금: await 상태(), 토큰: 토큰있음(env), 배포오류: meta.배포오류 ?? null, 통계오류: meta.통계오류 ?? null, 통계때: meta.통계때 ?? null,
+      만든때: now(), 지금: await 상태(), 토큰, 토큰막힘: 토큰 && !!(meta.배포막힘 || meta.통계막힘),
+      배포오류: meta.배포오류 ?? null, 배포본때, 배포멈춤, 통계오류: meta.통계오류 ?? null, 통계때: meta.통계때 ?? null, 통계본때, 통계멈춤,
       배포: 배포들, 날,
     };
   }

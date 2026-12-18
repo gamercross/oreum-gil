@@ -241,3 +241,11 @@ test('해방 「내 보스」: 고른 적이 없으면 보스 장부를 따르�
   assert.equal(고름(보기([{ 이름: '윌', 난이도: '하드' }]), '윌'), '');
   assert.equal(찾기(보기(깬), 'id', 'gn-from'), undefined);
 });
+
+test('랭킹 칸: 못 받은 것과 아직 랭킹이 없는 것을 다르게 말한다', () => {
+  const 오류 = 화면(묶음.랭킹칸({ 통계: null })).textContent;
+  const 없음 = 화면(묶음.랭킹칸({ 통계: { 주: [], 덜: false } })).textContent;
+  assert.match(오류, /받지 못했어요/);
+  assert.match(없음, /아직/);
+  assert.doesNotMatch(없음, /받지 못했/);
+});

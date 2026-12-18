@@ -143,7 +143,7 @@ test('올릴 파일: web/ 바로 아래와 lib/*.js, 머리글 파일뿐이다',
   const 파일 = fs.readdirSync(out, { recursive: true }).map(String).sort();
   assert.deepEqual(파일, ['404.html', '_headers', 'about.html', 'calc.html', 'calc.js', 'character.html', 'character.js', 'climb-data.js', 'config.js', 'contact.js', 'data', 'data/routes', 'data/routes/daejang-hero.json', 'data/routes/jimyeong-ch.json', 'data/routes/jimyeong-gm.json', 'data/routes/malgeum-genesis.json', 'favicon.svg', 'genesis.js', 'history-data.js', 'history-demo.js', 'history.js', 'home.js', 'icon.png', 'index.html', 'lib',
     'lib/boss.js', 'lib/climb.js', 'lib/genesis.js', 'lib/guide.js', 'lib/hexa-table.js', 'lib/history.js', 'lib/mine.js', 'lib/next.js', 'lib/pace.js', 'lib/plan.js', 'lib/routes.js', 'lib/share.js', 'lib/spec-table.js', 'lib/spec.js', 'lib/start.js', 'lib/stats.js', 'lib/table.js', 'lib/words.js',
-    'mountain.js', 'nav.js', 'og.png', 'page.js', 'privacy.html', 'road.html', 'road.js', 'robots.txt', 'sections.js', 'seen.js', 'style.css', 'terms.html', 'view.js', 'words.js']);
+    'mountain.js', 'nav.js', 'og.png', 'page.js', 'privacy.html', 'road.html', 'road.js', 'robots.txt', 'sections.js', 'seen.js', 'style.css', 'terms.html', 'view.js', 'visit.js', 'words.js']);
   assert.match(fs.readFileSync(path.join(out, '_headers'), 'utf8'), /content-security-policy: default-src 'none'/);
 });
 
@@ -237,13 +237,14 @@ test('글 쪽(처리방침 · 약관 · 404): 꼬리말에서 갈 수 있고, �
   const 일 = 기한.오늘값_보관 / 86400;
   assert.equal(일, 기한.지난날 / 86400);
   assert.ok(방침.includes(`길어도 ${일}일`) && 방침.includes(`at most ${일} days`));
-  for (const 말 of [/쿠키를 쓰지 않아요/, /13세 미만/, /children under 13/, /있는 그대로/, /"as is"/, /m\.nexon\.com\/terms\/1000/]) assert.match(방침, 말);
-  for (const 말 of [/추정/, /estimate/, /13세 미만/, /넥슨 공식 서비스가 아니고/, /href="\/privacy\.html"/]) assert.match(약관, 말);
+  for (const 말 of [/쿠키를 쓰지 않아요/, /14세 미만/, /children under 14/, /있는 그대로/, /"as is"/, /m\.nexon\.com\/terms\/1000/]) assert.match(방침, 말);
+  for (const 말 of [/추정/, /estimate/, /14세 미만/, /넥슨 공식 서비스가 아니고/, /href="\/privacy\.html"/]) assert.match(약관, 말);
   // 빼기 요청 링크가 가리키는 양식이 저장소에 있다
   const 양식 = 방침.match(/issues\/new\?template=([a-z-]+\.yml)/)?.[1];
   assert.ok(양식 && fs.existsSync(new URL(`../.github/ISSUE_TEMPLATE/${양식}`, import.meta.url)));
   // 개인 메일 · 전화를 적지 않는다
-  for (const html of [방침, 약관]) assert.doesNotMatch(html, /mailto:|tel:|[\w.+-]+@[\w-]+\.[a-z]{2,}|01[016789][- ]?\d{3,4}[- ]?\d{4}/i);
+  // 받는 곳 연락처(Cloudflare 공개 주소) 하나만 예외
+  for (const html of [방침.replaceAll('privacyquestions@cloudflare.com', ''), 약관]) assert.doesNotMatch(html, /mailto:|tel:|[\w.+-]+@[\w-]+\.[a-z]{2,}|01[016789][- ]?\d{3,4}[- ]?\d{4}/i);
 });
 
 test('올린 곳: /c/<이름>은 캐릭터 쪽을 내주고, 책상에 가지 않고 아무 줄도 적지 않는다. 그 밖의 깊은 주소는 404', async (t) => {

@@ -201,7 +201,7 @@ test('화면: 지어낸 기록(?demo=1)은 키 없이 돌고 넥슨을 부르지
 test('오름길 서버는 사용자의 키를 받지 않고, 화면은 넥슨 말고는 밖으로 부르지 않는다', () => {
   const 읽음 = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   for (const f of ['server/worker.js', 'server/cloudflare.js', 'server/local.mjs']) assert.doesNotMatch(읽음(f), /oreum:key|history\//, f);
-  assert.match(읽음('server/headers.js'), /connect-src 'self' https:\/\/open\.api\.nexon\.com;/);
+  assert.match(읽음('server/headers.js'), /connect-src 'self' https:\/\/open\.api\.nexon\.com https:\/\/cloudflareinsights\.com;/);
   for (const f of ['web/history.js', 'web/history-data.js', 'web/history-demo.js', 'lib/history.js']) assert.doesNotMatch(읽음(f), /console\./, f);
 });
 

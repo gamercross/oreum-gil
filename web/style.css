@@ -101,6 +101,9 @@ footer .links a, .doc .nav a { display: inline-flex; align-items: center; min-he
 .doc p, .doc ul { margin: .5rem 0; line-height: 1.7; }
 .doc ul { padding-left: 1.2rem; }
 .doc main a { color: inherit; text-underline-offset: .25em; overflow-wrap: anywhere; }
+.doc table { overflow-wrap: anywhere; }
+.doc th, .doc td { vertical-align: top; }
+.doc th[scope="row"] { width: 5.5em; }
 .doc section[lang="en"] { margin-top: 4rem; word-break: normal; }
 .doc section[lang="en"] h2:first-child { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem); }
 .doc section[lang="en"] h3 { margin: 2.25rem 0 .5rem; font-size: 1.125rem; }

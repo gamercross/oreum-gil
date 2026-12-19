@@ -1,0 +1,26 @@
+// 상황판. 오름길(../wrangler.jsonc)과 따로 올라가는 Worker라서 오름길이 멈춰도 떠 있다. 올리기: cd ops && wrangler deploy
+//   비밀 값(토큰 · 계정 · 잠금)은 여기 적지 않는다. README.md의 「처음 켜기」.
+{
+  "name": "oreum-gil-board",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  // 같은 계정의 workers.dev를 fetch로 부르려면 필요하다(없으면 오름길 확인이 늘 실패한다). 바깥 손님과 같은 길로 부른다.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "Board" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board"] }],
+  "vars": {
+    "TARGET_URL": "https://oreum-gil.oreum-gil.workers.dev",
+    "TARGET_SCRIPT": "oreum-gil",
+    "GITHUB_REPO": "gamercross/oreum-gil"
+  },
+  // 손님(주인) 주소가 기록에 붙지 않게 부름마다의 기록은 끈다
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  }
+}

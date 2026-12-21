@@ -69,8 +69,8 @@ test('「내 캐릭터 빼 주세요」의 이름은 표본에서 빠지고, 목
   assert.equal(fake.calls.slice(처음).filter((c) => c.이름 === '가짜랭커A1').length, 0);
 });
 
-test('하루 상한: 91일차에 처음 모아도 60번을 넘지 않고, 다음 날 남은 주를 채운다', async () => {
-  const { 부르기, fake, 분뒤 } = 차림({ 지금: '2027-03-17T10:00:00+09:00' });
+test('하루 상한: 91일차에 처음 모아도 상한(여기서는 60)을 넘지 않고, 다음 날 남은 주를 채운다', async () => {
+  const { 부르기, fake, 분뒤 } = 차림({ 지금: '2027-03-17T10:00:00+09:00', env: { STATS_DAILY_CALLS: '60' } });
   const { j } = await 부르기();
   assert.equal(fake.calls.length, 60);
   assert.equal(j.덜, true);
@@ -227,4 +227,83 @@ test('못 받은 것(오류)은 「아직 없음」과 다른 말로 알린다',
   const { j } = await 부르기();
   assert.match(j.말, /문제/);
   assert.doesNotMatch(j.말, /아직/);
+});
+
+// 2026-12-21: 07:49에 전날 랭킹을 모은 44번이 그날 몫에서 나가, 08:30 모으기가 16번만 받고 장비 5명에서 멈췄다
+test('새벽에 전날 랭킹을 모아도 8시 30분 모으기는 온 몫으로 다 받는다(상한이 60이어도)', async () => {
+  const { 부르기, fake, 분뒤 } = 차림({ 지금: '2026-12-21T07:49:00+09:00', env: { STATS_DAILY_CALLS: '60' } });
+  assert.equal((await 부르기()).j.기준일, '2026-12-20');
+  assert.equal(fake.calls.length, 44);
+  분뒤(41);
+  const { j } = await 부르기();
+  assert.deepEqual([j.기준일, j.장비.사람, j.덜, fake.calls.length], ['2026-12-21', 20, false, 88]);
+});
+
+// 장비를 n명까지만 주고 그 뒤는 「한도 넘음」
+const 장비막힘 = (n) => { let 수 = 0; return (c) => (c.길.endsWith('/item-equipment') && ++수 > n ? nexonError(429, 'OPENAPI00007') : null); };
+
+test('거의 다 받고 막혀도 10분 뒤에 처음부터 다시 다 받을 몫이 남아 있다', async () => {
+  const { 부르기, fake, 분뒤 } = 차림({ 지금: '2026-12-21T08:30:00+09:00' });
+  fake.가로채기 = 장비막힘(19);
+  assert.equal((await 부르기()).j.덜, true);
+  const 처음 = fake.calls.length;
+  fake.가로채기 = null;
+  분뒤(9);
+  await 부르기();
+  assert.equal(fake.calls.length, 처음, '10분 안에는 다시 묻지 않는다');
+  분뒤(1);
+  const { j } = await 부르기();
+  assert.deepEqual([j.덜, j.장비.사람, fake.calls.length - 처음], [false, 20, 44]);
+});
+
+test('10분 뒤에도 덜이면 그다음은 한 시간 뒤에 묻는다', async () => {
+  const { 부르기, fake, 분뒤 } = 차림({ 지금: '2026-12-21T08:30:00+09:00' });
+  fake.가로채기 = 장비막힘(0);
+  await 부르기();
+  분뒤(10);
+  assert.equal((await 부르기()).j.덜, true);
+  const 둘 = fake.calls.length;
+  분뒤(59);
+  await 부르기();
+  assert.equal(fake.calls.length, 둘);
+  fake.가로채기 = null;
+  분뒤(1);
+  assert.equal((await 부르기()).j.덜, false);
+});
+
+test('다시 모으다 또 막혀 더 적게 받으면 먼저 받은 장비를 그대로 둔다', async () => {
+  const { 부르기, fake, 분뒤 } = 차림({ 지금: '2026-12-21T08:30:00+09:00' });
+  fake.가로채기 = 장비막힘(10);
+  await 부르기();
+  분뒤(10);
+  fake.가로채기 = 장비막힘(10);
+  assert.equal((await 부르기()).j.장비.사람, 10);
+  fake.가로채기 = null;
+  분뒤(60);
+  const 앞 = fake.calls.length, { j } = await 부르기(); // 남은 몫이 모자라 열 명을 다 못 받는다
+  assert.ok(fake.calls.length > 앞);
+  assert.deepEqual([j.덜, j.장비.사람], [true, 10]);
+});
+
+test('날이 바뀌어 첫 랭킹이 빈 뒤 장비를 일부만 받으면 어제 장비가 아니라 오늘 받은 것을 낸다', async () => {
+  const { 부르기, fake, 분뒤 } = 차림({ 지금: '2026-12-21T10:00:00+09:00' });
+  assert.equal((await 부르기()).j.장비.사람, 20);
+  분뒤(22.5 * 60); // 다음 날 8시 30분: 랭킹이 아직 비어 어제 답이 오늘 날짜로 담긴다
+  fake.가로채기 = () => 빈랭킹();
+  assert.equal((await 부르기()).j.기준일, '2026-12-21');
+  분뒤(180);
+  fake.가로채기 = 장비막힘(3); // 다섯 명이 안 되면 장비를 내지 않는다. 어제 것으로 채우지도 않는다
+  const 셋 = (await 부르기()).j;
+  assert.deepEqual([셋.기준일, 셋.덜, 셋.장비], ['2026-12-22', true, null]);
+  분뒤(10);
+  fake.가로채기 = 장비막힘(19);
+  const { j } = await 부르기();
+  assert.deepEqual([j.기준일, j.덜, j.장비.사람], ['2026-12-22', true, 19]);
+});
+
+test('계속 막혀 하루 종일 다시 물어도 상한 100번을 넘지 않는다', async () => {
+  const { 부르기, fake, 분뒤 } = 차림({ 지금: '2026-12-21T08:30:00+09:00' });
+  fake.가로채기 = (c) => (c.길.endsWith('/item-equipment') ? nexonError(429, 'OPENAPI00007') : null);
+  for (let i = 0; i < 23; i++) { await 부르기(); 분뒤(60); }
+  assert.equal(fake.calls.length, 100);
 });

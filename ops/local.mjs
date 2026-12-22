@@ -3,17 +3,21 @@
 //   node ops/local.mjs --꾸밈                          모두 지어낸 값(배포 · 통계까지 보인다)
 //   node ops/local.mjs --꾸밈=느림                     상태를 골라 본다: 잘됨 · 느림 · 한번 · 멈춤 · 모름 · 토큰없음 · 토큰끝 · 처음
 //   node ops/local.mjs --대상=http://127.0.0.1:8787    그 주소를 진짜로 확인한다(토큰 없음 화면). --주기=초
-//   --port=8790. 올린 곳의 잠금(src/worker.js)은 여기서 쓰지 않지만, 화면에 붙는 머리글(CSP)은 올린 것과 같다. 진짜 토큰은 읽지 않는다.
+//   --port=8790. 화면에 붙는 머리글(CSP)은 올린 것과 같다. 진짜 토큰은 읽지 않는다.
+//   --잠금    올린 곳과 같은 들머리(src/worker.js: 잠금 → 길 → 머리글)를 그대로 거친다. 올리기 전에 비밀번호 창을 브라우저로 미리 볼 때 쓴다.
+//             비밀번호는 환경 변수 BOARD_PASSWORD에서만 읽고 어디에도 찍지 않는다(없거나 20자가 안 되면 올린 곳처럼 모두 잠긴다).
+//             이 컴퓨터는 https가 아니라서 여기서만 평문을 받는다. 예: BOARD_PASSWORD="$(security find-generic-password -s oreum-gil-board-password -w)" node ops/local.mjs --꾸밈 --잠금
 import http from 'node:http';
 import { createBoard, 읽는답 } from './src/board.js';
-import { 머리, 화면머리 } from './src/worker.js';
+import { 머리, 화면머리, createWorker } from './src/worker.js';
+import { createLock } from './src/lock.js';
 import { 가짜세상, 메모함, 분, 하루 } from './test/fake.mjs';
 
 const 말 = Object.fromEntries(process.argv.slice(2).map((a) => a.normalize('NFC').replace(/^--/, '').split(/=(.*)/s)));
-const port = Number(말.port ?? 8790), 꾸밈 = '꾸밈' in 말, 주기 = Number(말.주기 ?? 300) * 1000, 꼴 = 말.꾸밈 || '잘됨';
+const port = Number(말.port ?? 8790), 꾸밈 = '꾸밈' in 말, 잠금 = '잠금' in 말, 주기 = Number(말.주기 ?? 300) * 1000, 꼴 = 말.꾸밈 || '잘됨';
 const 꼴들 = ['잘됨', '느림', '한번', '멈춤', '모름', '토큰없음', '토큰끝', '처음'];
 if ((!꾸밈 && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(말.대상 ?? '')) || (꾸밈 && !꼴들.includes(꼴))) {
-  console.error(`쓰는 법: node ops/local.mjs --꾸밈[=${꼴들.join('|')}]  또는  --대상=http://127.0.0.1:8787 [--주기=초] [--port=8790]`);
+  console.error(`쓰는 법: node ops/local.mjs --꾸밈[=${꼴들.join('|')}]  또는  --대상=http://127.0.0.1:8787 [--주기=초] [--port=8790] [--잠금]`);
   process.exit(1);
 }
 
@@ -60,8 +64,22 @@ if (꾸밈) {
   setInterval(() => board.tick(), 주기);
 }
 
+// --잠금: 올린 곳의 들머리를 그대로 쓴다. 쌓는 곳(Durable Object) 자리에는 이 컴퓨터의 상황판을 끼운다
+const 들머리 = 잠금 ? createWorker(createLock({ 평문도: true })) : null;
+const 들env = { BOARD_PASSWORD: process.env.BOARD_PASSWORD, BOARD: { idFromName: (n) => n, get: () => ({ fetch: async (url) => 읽는답(board, new URL(url).pathname) }) } };
+
 const server = http.createServer(async (req, res) => {
   if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) { res.writeHead(403).end(); return; }
+  if (들머리) {
+    try {
+      const headers = new Headers(Object.entries(req.headers).filter(([, v]) => typeof v === 'string'));
+      const out = await 들머리.fetch(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers }), 들env);
+      res.writeHead(out.status, Object.fromEntries(out.headers)).end(req.method === 'HEAD' ? undefined : Buffer.from(await out.arrayBuffer()));
+    } catch {
+      res.writeHead(500).end('고장');
+    }
+    return;
+  }
   try {
     const out = await 읽는답(board, req.url.split('?')[0]);
     const 틀 = out.headers.get('content-type')?.startsWith('text/html') ? await 화면머리() : 머리;
@@ -70,4 +88,5 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(500).end('고장');
   }
 });
-server.listen(port, '127.0.0.1', () => console.log(`상황판(${꾸밈 ? `지어낸 값 · ${꼴}` : 말.대상}): http://127.0.0.1:${port}/`));
+const 비번됨 = typeof process.env.BOARD_PASSWORD === 'string' && process.env.BOARD_PASSWORD.length >= 20;
+server.listen(port, '127.0.0.1', () => console.log(`상황판(${꾸밈 ? `지어낸 값 · ${꼴}` : 말.대상}${잠금 ? ` · 잠금 켬 · 비밀번호 ${비번됨 ? '있음' : '없음(또는 20자가 안 됨): 모두 잠겨요'}` : ''}): http://127.0.0.1:${port}/`));

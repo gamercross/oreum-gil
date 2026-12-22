@@ -249,3 +249,76 @@ test('랭킹 칸: 못 받은 것과 아직 랭킹이 없는 것을 다르게 말
   assert.match(없음, /아직/);
   assert.doesNotMatch(없음, /받지 못했/);
 });
+
+test('내게 맞는 길: 하루 시간 · 메소 두 칸을 적으면 길 하나와 까닭 · 영상 자리 · 드는 돈이 나오고, 근거가 둘뿐인 것이 늘 보인다', () => {
+  창고.clear();
+  let 다시 = 0;
+  const 맥 = () => ({ ...맥락(), 루트들, 루트: 루트들.find((c) => c.id === 저장.루트(답.이름)) ?? null, 다시: () => { 다시++; } });
+  const 보기 = () => 화면(묶음.맞춤칸(맥()));
+  const 글 = (id) => 찾기(보기(), 'id', id)?.textContent ?? null;
+  const 적기 = (id, 값) => { const i = 찾기(보기(), 'id', id); i.value = 값; i.바꿈(); };
+  const 한계 = '하루 시간과 메소를 둘 다 말한 영상은 지금 2편뿐이에요(지명 · 그랜드마스터, 지명 · 챌린저 · 모두 지명 님 영상). 그래서 답이 거의 늘 같을 수 있어요.';
+
+  // 아무것도 안 적음: 권하지 않는다. 근거가 얇다는 말과 견주지 못한 길은 보인다
+  assert.equal(글('fit-say'), '하루 시간을 적으면 골라 드려요.');
+  assert.equal(글('fit-limit'), 한계);
+  assert.match(글('fit-rest'), /^대장메린이 · 히어로 세팅, 맑음 · 13주 최소컷 해방: 영상이 하루 시간이나 메소를 숫자로 말하지 않아 견주지 못했어요/);
+  assert.equal(글('fit-why'), null);
+  assert.equal(찾기(보기(), 'data-f', 'fit-go'), undefined);
+
+  // 메소만 적음: 그래도 권하지 않는다
+  적기('fit-meso', '500');
+  assert.equal(글('fit-say'), '하루 시간을 적으면 골라 드려요.');
+  assert.equal(저장.재화(답.이름).메소, '500'); // 「가진 재화」의 메소 칸과 같은 값
+  assert.equal(찾기(화면(묶음.재화칸(맥())), 'id', 'g-메소').value, '500');
+
+  // 30분 · 0억: 없다고 하고 모자란 만큼을 말한다
+  적기('fit-min', '30'); 적기('fit-meso', '0');
+  assert.equal(글('fit-say'), '맞는 길이 아직 없어요');
+  assert.equal(글('fit-others'), '지명 · 그랜드마스터: 30분 모자람 지명 · 챌린저: 90분 · 300억 모자람');
+  assert.equal(찾기(보기(), 'data-f', 'fit-go'), undefined);
+  assert.equal(글('fit-limit'), 한계);
+
+  // 120분 · 300억: 챌린저 길, 까닭 세 줄과 영상의 그 자리
+  적기('fit-min', '120'); 적기('fit-meso', '300');
+  assert.equal(저장.하루(답.이름), '120');
+  assert.equal(글('fit-say'), '「지명 · 챌린저」 길을 권해요');
+  const 왜 = 찾기(보기(), 'id', 'fit-why');
+  assert.match(왜.textContent, /하루 120분 ≥ 영상 120분 · 「2시간\(4소재\)」/);
+  assert.match(왜.textContent, /메소 300억 ≥ 영상 300억 · 「초기 300억, 시즌에 적어도 1,000억」/);
+  assert.match(왜.textContent, /드는 돈 · 패스 모두 · 웰컴 · 모멘텀 패스 2종 × 2, MVP 실버/);
+  assert.deepEqual(왜.모두((e) => e.tag === 'a').map((a) => [a.textContent, a.attrs.href]), [['영상 4:00', 'https://youtu.be/4Oeew0rcJOU?t=240'], ['영상 1:09', 'https://youtu.be/4Oeew0rcJOU?t=69'], ['영상 1:29', 'https://youtu.be/4Oeew0rcJOU?t=89']]);
+  assert.match(글('fit-note'), /확인한 사실이 아니에요\. 이 영상은 시즌 28일차까지의 안내이고, 오늘은 시즌 \d+일차예요\./);
+  assert.match(글('fit-others'), /지명 · 그랜드마스터: 이 길도 맞아요\(영상 60분 · 0억\)/); // 권한 길이 싫으면 고를 다른 길
+  assert.match(보기().textContent, /이 차례는 오름길이 정한 것이라 근거가 없어요/);
+  assert.equal(글('fit-limit'), 한계);
+
+  // 「이 루트로 해 볼래요」: 그 길로 바뀌고 목표도 챌린저로. 다시 그리면 단추 대신 따르는 중이라고 한다
+  const 전 = 다시;
+  찾기(보기(), 'data-f', 'fit-go').누름();
+  assert.equal(저장.루트(답.이름), 'jimyeong-ch');
+  assert.equal(저장.목표(), 'ch');
+  assert.ok(다시 > 전);
+  assert.equal(찾기(보기(), 'data-f', 'fit-go'), undefined);
+  assert.match(보기().textContent, /지금 이 길을 따르는 중이에요/);
+  // 다른 맞는 길을 고를 수도 있다
+  찾기(보기(), 'data-f', 'fit-go jimyeong-gm').누름();
+  assert.equal(저장.루트(답.이름), 'jimyeong-gm');
+
+  // 메소를 지우면 0억으로 보고, 메소가 드는 길에는 「필요(안 적음)」
+  적기('fit-min', '180'); 적기('fit-meso', '');
+  assert.equal(글('fit-say'), '「지명 · 그랜드마스터」 길을 권해요');
+  assert.match(글('fit-why'), /메소 안 적음\(0억으로 봄\) ≥ 영상 0억/);
+  assert.match(글('fit-why'), /사냥 1시간만 셈 · 일일 퀘스트 시간은 영상에 없음/);
+  assert.equal(글('fit-others'), '지명 · 챌린저: 메소 300억 필요(안 적음)');
+});
+
+test('내게 맞는 길: 읽기만 하는 쪽과 카드를 못 받은 때에는 나오지 않고, 적은 것은 캐릭터마다 따로 남는다', () => {
+  창고.clear();
+  assert.deepEqual(묶음.맞춤칸({ ...맥락(), 루트들, 루트: null, 읽기만: true }), []);
+  assert.deepEqual(묶음.맞춤칸({ ...맥락(), 루트들: [], 루트: null }), []);
+  저장.하루쓰기('가', '90');
+  assert.equal(저장.하루('가'), '90');
+  assert.equal(저장.하루('나'), '');
+  assert.deepEqual(Object.keys(JSON.parse(창고.get('oreum:day:v1'))), ['가']);
+});

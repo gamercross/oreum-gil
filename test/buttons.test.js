@@ -305,6 +305,14 @@ test('내게 맞는 길: 하루 시간 · 메소 두 칸을 적으면 길 하나
   찾기(보기(), 'data-f', 'fit-go jimyeong-gm').누름();
   assert.equal(저장.루트(답.이름), 'jimyeong-gm');
 
+  // 시간으로 적은 것 같으면(24보다 작으면) 분으로 적으라고 알리고, 숫자가 아니면 그렇게 말한다
+  적기('fit-min', '2');
+  assert.equal(글('fit-unit'), '시간이 아니라 분으로 적어요. 2시간이면 120이에요.');
+  assert.equal(글('fit-say'), '맞는 길이 아직 없어요');
+  적기('fit-min', '-5');
+  assert.equal(글('fit-say'), '하루 시간은 숫자(분)로 적어 주세요.');
+  assert.equal(글('fit-unit'), null);
+
   // 메소를 지우면 0억으로 보고, 메소가 드는 길에는 「필요(안 적음)」
   적기('fit-min', '180'); 적기('fit-meso', '');
   assert.equal(글('fit-say'), '「지명 · 그랜드마스터」 길을 권해요');

@@ -176,7 +176,8 @@ ul.checks > li.got summary, ul.checks > li.got > p { color: var(--muted); }
 /* 적는 칸 */
 .fields { display: flex; flex-wrap: wrap; gap: .75rem 1rem; margin: .75rem 0; }
 .field { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
-.fields .field { flex: 1 1 9rem; flex-direction: column; flex-wrap: nowrap; justify-content: flex-end; align-items: stretch; margin: 0; } /* 이름표가 두 줄이 돼도 칸은 아래로 나란히 */
+.fields .field { flex: 1 1 9rem; flex-direction: column; align-items: stretch; margin: 0; }
+.ways-side .fields .field { justify-content: flex-end; } /* 내게 맞는 길: 이름표가 두 줄이 돼도 두 칸은 아래로 나란히 */
 .field label { font-size: var(--step-small); }
 .field input, .field select { min-height: 2.75rem; min-width: 0; width: 100%; max-width: 16rem; padding: 0 .75rem; border: 0; border-radius: 0; background: var(--lit); color: var(--ink); font: inherit; }
 .history h3 { margin: 1.25rem 0 .25rem; font-size: 1.0625rem; }

@@ -1,7 +1,7 @@
 // 계산판: 능력치(불러오거나 직접) → 환산 추정 · 무엇을 올리면. 하이퍼 추천 · 재화. 적은 값은 서버로 보내지 않는다.
 import { 환산, 올리면, 크확, 하이퍼추천 } from '/lib/spec.js';
 import { 환산주의, 환산풀이 } from '/lib/guide.js';
-import { 이름_더하기, 시험이름 } from '/lib/share.js';
+import { 이름_더하기, 이름말, 시험이름 } from '/lib/share.js';
 import * as 셈 from '/lib/next.js';
 import { 시험 } from '/nav.js';
 import { 받기, 깬보스 } from '/climb-data.js';
@@ -15,12 +15,15 @@ const 폼 = $('#stats');
 let 답 = null;
 const 채움 = (e, 것) => e.replaceChildren(...것.flat().filter(Boolean));
 
-const 읽은능력치 = () => ({ final_stat: [...폼.querySelectorAll('input')].filter((i) => i.value !== '').map((i) => ({ stat_name: i.dataset.k, stat_value: Number(i.value) })) });
+// 빈 칸과 0보다 작은 수는 안 적은 것으로 본다
+const 읽은능력치 = () => ({ final_stat: [...폼.querySelectorAll('input')].filter((i) => i.value !== '' && Number(i.value) >= 0).map((i) => ({ stat_name: i.dataset.k, stat_value: Number(i.value) })) });
 function 셈하기() {
   const st = 읽은능력치(), 값 = st.final_stat.length >= 4 ? 환산(st, 3) : null;
-  if (!값 || !(값.환산 > 0)) { 채움($('#result'), [h('p', { text: '주스탯 · 공격력 · 데미지 · 방어율 무시를 적으면 추정이 나와요.' })]); return; }
+  const 음수 = [...폼.querySelectorAll('input')].some((i) => Number(i.value) < 0) && h('p', { class: 'muted', text: '0보다 작은 수는 빼고 셈했어요.' });
+  if (!값 || !(값.환산 > 0)) { 채움($('#result'), [음수, h('p', { text: '주스탯 · 공격력 · 데미지 · 방어율 무시를 적으면 추정이 나와요.' })]); return; }
   const 올 = 올리면(st, 3), 확 = st.final_stat.find((x) => x.stat_name === '크리티컬 확률');
   채움($('#result'), [
+    음수,
     h('p', { class: 'big', role: 'status', text: `추정 환산 ${수(Math.round(값.환산))}` }),
     h('p', { class: 'muted', text: 환산주의 }),
     접기('c what', [h('span', { class: 'what', text: '환산이 뭐예요?' })], [h('p', { text: 환산풀이 })]),
@@ -30,7 +33,9 @@ function 셈하기() {
   풀이달기($('#result'), 'result', $('#h-stat').textContent);
 }
 function 하이퍼() {
-  const lv = Number($('#lv').value) || 270, r = 하이퍼추천(lv, 0, $('#use').value);
+  const lv = Number($('#lv').value);
+  if (!Number.isInteger(lv) || lv < 260 || lv > 300) { 채움($('#hyper'), [h('p', { text: '레벨은 260부터 300까지 적어 주세요.' })]); return; }
+  const r = 하이퍼추천(lv, 0, $('#use').value);
   const 줄 = Object.entries(r.조합).filter(([, v]) => v > 0);
   채움($('#hyper'), [
     h('p', { class: 'big', text: `${lv}레벨 · 포인트 ${수(r.총포인트)}` }),
@@ -59,7 +64,7 @@ $('#load').addEventListener('submit', async (e) => {
   const { 이름들, 까닭 } = 이름_더하기([], $('#name').value);
   const 칸 = $('#name');
   칸.removeAttribute('aria-invalid');
-  if (까닭) { $('#say').textContent = '이름은 한글 · 영문 · 숫자로 12자까지예요.'; 칸.setAttribute('aria-invalid', 'true'); 칸.focus(); return; }
+  if (까닭) { $('#say').textContent = 이름말($('#name').value); 칸.setAttribute('aria-invalid', 'true'); 칸.focus(); return; }
   $('#say').textContent = '받아 오는 중이에요.';
   const r = await 받기(이름들[0], '헥사');
   if (!r.답) { $('#say').textContent = r.오류; return; }

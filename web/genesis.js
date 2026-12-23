@@ -37,6 +37,7 @@ function 내셈(ctx) {
   // 보스를 직접 고른 적이 없으면 보스 장부를 따른다(장부도 비었으면 챌린저 길). 직접 고른 뒤에는 그 고름만 쓴다
   const 장부 = 있던?.보스 ? [] : 장부길(ctx.s.깬);
   const 값 = { 보스: Object.fromEntries((장부.length ? 장부 : 챌길(이번)).map((b) => [b.이름, b.난이도])), 빈주: [], 가진: '', 패스: true, ...있던 };
+  if (Number(값.가진) < 0) 값.가진 = ''; // 0보다 작은 수는 안 적은 것으로 본다
   const 쓰기 = (바꿈) => {
     const 새 = { ...값, ...바꿈 };
     저장.해방쓰기(ctx.이름, { ...있던, ...바꿈 });
@@ -57,7 +58,7 @@ function 내셈(ctx) {
     return h('label', { class: 'keep' }, c, h('span', { text: `${w}주 ${월일(주날(w))}~` }));
   });
   const 가진 = h('input', { type: 'number', min: 0, max: 필요, inputmode: 'numeric', placeholder: '0', id: 'gn-have', 'data-f': 'gn-have', value: 값.가진 });
-  가진.addEventListener('change', () => 쓰기({ 가진: 가진.value }));
+  가진.addEventListener('change', () => 쓰기({ 가진: Number(가진.value) < 0 ? '' : 가진.value }));
   const 패스 = h('input', { type: 'checkbox', id: 'gn-pass', 'data-f': 'gn-pass', checked: 값.패스 });
   패스.addEventListener('change', () => 쓰기({ 패스: 패스.checked }));
   return [

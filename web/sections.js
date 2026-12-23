@@ -11,7 +11,7 @@ import { 루트주레벨 } from '/lib/stats.js';
 import { 영상셈, 결과말 } from '/lib/genesis.js';
 import { 메소말 } from '/lib/history.js';
 import { 장부, 뜻, 잡음, 체크, 결정석합, 다음보스, 주간한도, 컷출처, 초기화출처, 한도출처, 결정석출처, 흔적출처 } from '/lib/boss.js';
-import { 깼나 } from '/lib/climb.js';
+import { 깼나, 일차 } from '/lib/climb.js';
 import { 앞뒤 } from '/lib/pace.js';
 import { 가름, 갈래들 } from '/lib/start.js';
 import { 강화기록칸 } from '/history.js';
@@ -250,7 +250,9 @@ export function 서로다름() {
 
 // ── 1주차, 하루마다: 점선 길에 마디 일곱 ──
 export function 일주일(ctx) {
-  const w = 셈.첫주표(ctx.s, 저장.했음(ctx.이름)), g = 목표(ctx.목표id), 오늘 = ctx.s.레벨 === null ? 1 : w.오늘;
+  const w = 셈.첫주표(ctx.s, 저장.했음(ctx.이름)), g = 목표(ctx.목표id);
+  // 「오늘」은 진짜 오늘에만 붙인다. 캐릭터가 없으면 1일차를 펼쳐 둔다
+  const 오늘 = ctx.때 === undefined ? w.오늘 : 일차(셈.날열쇠(ctx.때), 표.시즌.시작), 펼칠 = ctx.s.레벨 === null ? 1 : 오늘;
   const 할줄 = (x) => {
     const id = `week ${x.id}`, 말 = (x.누구 ? `[${x.누구}] ` : '') + x.말;
     const 칸 = !ctx.읽기만 && h('input', { type: 'checkbox', id, 'data-f': id, checked: x.됨, disabled: x.저절로, 'aria-label': `${말} 했어요` });
@@ -271,7 +273,7 @@ export function 일주일(ctx) {
       접기('day ' + d.일차, 세줄(`${d.일차}일차 ${월일(d.날)} · ${d.레벨}레벨`, d.한줄, `${d.티어 ?? '티어 전'} · ${수(d.점수)}점${d.일차 === 오늘 ? ' · 오늘' : ''}`), [
         h('ul', { class: 'checks' }, ...d.할것.map(할줄)),
         d.끝말 && h('p', { text: d.끝말 }),
-      ], d.일차 === 오늘, 'day')))),
+      ], d.일차 === 펼칠, 'day')))),
     접기('week rules', [h('span', { class: 'what', text: '날마다 하는 것 · 멈출 때' })], [
       h('ul', { class: 'items' }, ...w.날마다.map((x) => h('li', { text: `${x.말} — ${x.왜} (${x.얼마})` })), ...w.멈춤.map((t) => h('li', { text: t }))),
     ]),

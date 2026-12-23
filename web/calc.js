@@ -59,8 +59,8 @@ function 재화() {
 $('#lv').addEventListener('change', 하이퍼);
 // 마지막에 부른 것의 답만 쓴다. 그 답을 기다리는 동안 사람이 고친 칸은 늦게 온 값으로 덮지 않는다
 let 차례 = 0;
-const 고친 = new Set();
-for (const i of [...폼.querySelectorAll('input'), $('#lv')]) i.addEventListener('input', () => 고친.add(i));
+const 고친 = new Set(), 채운 = new Set(); // 채운 = 받아 온 값이 그대로 남아 있는 칸
+for (const i of [...폼.querySelectorAll('input'), $('#lv')]) i.addEventListener('input', () => { 고친.add(i); 채운.delete(i); });
 $('#use').addEventListener('change', 하이퍼);
 if (시험) $('#name').value = 시험이름;
 $('#load').addEventListener('submit', async (e) => {
@@ -70,11 +70,11 @@ $('#load').addEventListener('submit', async (e) => {
   칸.removeAttribute('aria-invalid');
   if (까닭) { $('#say').textContent = 이름말($('#name').value); 칸.setAttribute('aria-invalid', 'true'); 칸.focus(); return; }
   $('#say').textContent = '받아 오는 중이에요.';
-  const 이번 = ++차례, 넣기 = (i, v) => { if (!고친.has(i)) i.value = v; };
+  const 이번 = ++차례, 넣기 = (i, v) => { if (고친.has(i)) return; i.value = v; if (v === '') 채운.delete(i); else 채운.add(i); };
   고친.clear();
   const r = await 받기(이름들[0], '헥사');
   if (이번 !== 차례) return;
-  if (!r.답) { $('#say').textContent = r.오류; return; }
+  if (!r.답) { $('#say').textContent = r.오류 + (답 && 채운.size ? ` 칸은 ${답.이름}의 값이에요.` : ''); return; }
   답 = r.답;
   for (const i of 폼.querySelectorAll('input')) 넣기(i, 답.능력치?.final_stat.find((x) => x.stat_name === i.dataset.k)?.stat_value ?? '');
   $('#say').textContent = 답.능력치 ? `${답.이름}의 능력치를 채웠어요.` : '능력치를 받지 못했어요. 직접 적어 주세요.';

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { 켜기, 화면, 찾기 } from './fake/dom.mjs';
 
 const 이름 = '가짜눈사람';
-const { 곳, 창고 } = 켜기({ pathname: '/c/' + encodeURIComponent(이름) });
+const { 곳, 창고, 문서일 } = 켜기({ pathname: '/c/' + encodeURIComponent(이름) });
 const 때 = (글) => Date.parse(글 + '+09:00');
 const 읽기 = (길) => fs.readFileSync(new URL('../' + 길, import.meta.url), 'utf8');
 const 카드 = JSON.parse(읽기('data/routes/malgeum-genesis.json'));
@@ -19,7 +19,7 @@ globalThis.setInterval = (f) => { 박자.push(f); return 0; };
 const 답 = (값) => ({ ok: true, status: 200, json: async () => 값 });
 globalThis.fetch = (주소) => new Promise((풀) => {
   const u = String(주소);
-  if (u.includes('/api/')) { const 키 = u.includes('stats') ? '통계' : '캐릭터'; (기다린[키] ??= []).push((값) => 풀(답(값))); } else 풀(u.includes('malgeum-genesis') ? 답(카드) : { ok: false, status: 500, json: async () => ({}) });
+  if (u.includes('/api/')) { const 키 = u.includes('stats') ? '통계' : '캐릭터'; (기다린[키] ??= []).push((값, 상태 = 200) => 풀({ ...답(값), ok: 상태 === 200, status: 상태 })); } else 풀(u.includes('malgeum-genesis') ? 답(카드) : { ok: false, status: 500, json: async () => ({}) });
 });
 test.after(() => { Date.now = 원래.now; globalThis.setInterval = 원래.setInterval; globalThis.fetch = 원래.fetch; });
 const 쉼 = () => new Promise((r) => setTimeout(r, 30));
@@ -125,6 +125,36 @@ test('해방: 주가 바뀌면 지난주에 적은 값이라고 말하고, 같�
   assert.match(줄(), /2주 전에 적은 값/);
 });
 
+test('해방: 더한 보스를 알리는 줄은 일부만 들었을 때 할 것도 말한다', () => {
+  창고.clear(); 시각 = 때('2026-12-24T10:00:00');
+  저장.해방쓰기('시험', { 보스: 고른 });
+  가진적기('855'); 시각 += 60000; 잡기();
+  assert.match(찾기(해방화면(), 'id', 'gn-added').textContent, /를 누르세요\. 일부만 들었으면 지금 흔적을 다시 적으세요\.$/);
+});
+test('해방: 가진 흔적을 적고 바로 누른 칸이 한 번에 먹고, 다시 그리기는 누름과 탭 이동이 끝난 뒤에 한다', async () => {
+  for (const [말, v, 일] of [['같은 수', '1410', 'blur'], ['다른 수', '1500', 'change']]) for (const 마우스 of [true, false]) {
+    창고.clear(); 시각 = 때('2026-12-24T10:00:00');
+    저장.해방쓰기('시험', { 보스: 고른, 가진: '1410', 가진때: 시각 });
+    시각 += 60000;
+    let 그림 = 0;
+    const 화 = 화면([해방칸({ 이름: '시험', s: 셈.상태(null), 때: 시각, 루트들: [카드], 다시() { 그림 += 1; } })]), 이름표 = `${말} ${마우스 ? '마우스' : '탭'}`;
+    const i = 찾기(화, 'id', 'gn-have');
+    적기(i, v);
+    if (마우스) 문서일.pointerdown?.();
+    i.on[일]();
+    assert.deepEqual([저장.해방('시험').가진, 저장.해방('시험').가진때, 그림], [v, 시각, 0], 이름표); // 저장은 바로, 그리기는 나중
+    if (마우스) {
+      await 쉼();
+      assert.equal(그림, 0, 이름표); // 누르고 있는 동안에는 단추를 바꾸지 않는다
+      문서일.pointerup();
+      const c = 찾기(화, 'id', 'gn-돈주'); c.checked = true; c.on.change(); // 옛 그림의 칸을 누른 것
+      assert.deepEqual([저장.해방('시험').가진, 저장.해방('시험').돈주], [v, '2026-12-24'], 이름표); // 방금 적은 수를 옛 수로 덮지 않는다
+    }
+    await 쉼();
+    assert.ok(그림 >= 1, 이름표);
+  }
+});
+
 // ── 글과 눈금 ──
 test('도전자 장비 5단계: 듄켈 · 265레벨 · 문장 1,750개를 다 말하고 단계표와 같다', async () => {
   const { 첫주, 도전자 } = await import('../lib/plan.js');
@@ -205,6 +235,16 @@ const 메소칸 = () => 찾기(곳('#goods'), 'id', 'g-메소');
 // 먼저 부른 이의 재화를 보고 있는 데까지
 const 눈사람보기 = async () => { await 계산판(); 저장.재화쓰기(이름, { 메소: '5' }); 저장.재화쓰기('TestClimber', { 메소: '900' }); const a = await 부르기(이름); a.옴(눈사람); await a.끝; assert.equal(메소칸().value, '5'); };
 
+test('계산판: 뒤 부름이 오류로 끝나면, 앞 캐릭터의 값이 남아 있을 때만 누구의 값인지 말한다', async () => {
+  await 계산판();
+  const 오류 = async () => { const b = await 부르기('TestClimber'); b.옴({ 오류: '없음', 말: '그런 캐릭터가 없어요.' }, 404); await b.끝; return 곳('#say').textContent; };
+  assert.equal(await 오류(), '그런 캐릭터가 없어요.'); // 아직 받은 것이 없다
+  const a = await 부르기(이름); a.옴(눈사람); await a.끝;
+  assert.equal(await 오류(), `그런 캐릭터가 없어요. 칸은 ${이름}의 값이에요.`);
+  assert.equal(String(곳('#lv').value), '268');
+  for (const i of [곳('#lv'), ...능력()]) 적기(i, '300'); // 다 고쳐 적었으면 남은 값이 없다
+  assert.equal(await 오류(), '그런 캐릭터가 없어요.');
+});
 test('계산판: 잇달아 두 이름을 부르면 어느 답이 먼저 와도 말과 수가 마지막에 부른 캐릭터의 것이다', async () => {
   for (const 거꾸로 of [false, true]) {
     await 계산판();
@@ -243,5 +283,6 @@ test('계산판 재화: 57로 고쳤다가 5로 되돌리고 나가도 뒤 캐�
   적기(칸, '5'); // 처음 수와 같아 브라우저가 change를 내지 않는다
   document.activeElement = null;
   칸.on.focusout?.();
+  await 쉼(); // 누르던 것이 끝난 뒤에 그린다
   assert.deepEqual([저장.재화(이름).메소, 저장.재화('TestClimber').메소, 메소칸().value], ['5', '900', '900']);
 });

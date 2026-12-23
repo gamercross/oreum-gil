@@ -48,13 +48,25 @@ export function 날지킴(오늘, 다시) {
   setInterval(보기, 60000);
 }
 
+// 칸을 나가며 다시 그리는 일은 그 누름이나 탭 이동이 끝난 뒤에 한다. 바로 그리면 누르던 단추가 사라져 누름이 안 먹고, 옮겨 갈 자리도 없어진다
+let 눌림 = false;
+document.addEventListener?.('pointerdown', () => { 눌림 = true; }, true);
+for (const 뗌 of ['pointerup', 'pointercancel']) document.addEventListener?.(뗌, () => { 눌림 = false; }, true);
+export function 나간뒤(할일) {
+  if (!눌림) { setTimeout(할일, 0); return; }
+  let 한도 = null;
+  const 끝 = () => { if (한도 === null) return; clearTimeout(한도); 한도 = null; 눌림 = false; setTimeout(할일, 0); };
+  한도 = setTimeout(끝, 3000); // 스크롤 막대처럼 뗀 것을 알려 주지 않는 곳
+  for (const 뗌 of ['pointerup', 'pointercancel']) document.addEventListener(뗌, 끝, { capture: true, once: true });
+}
+
 // 늦게 온 값(캐릭터 · 루트 · 통계)으로 다시 그릴 때: 적었지만 아직 저장되지 않은 수가 있으면 그 묶음은 그대로 둔다.
 //   그 칸을 나갈 때 change가 저장하고 다시 그리므로 늦게 온 값도 그때 들어온다. 처음 수로 되돌리고 나가면 change가 없어서 여기서 다시 그린다.
 //   키 칸(password)은 다시 만들지 않아 지킬 것이 없다. 적던 = 같은 수라도 다시 적은 칸(web/genesis.js)
 export function 늦게그림(다시) {
   const 칸 = document.activeElement, 그대로임 = () => 칸.value === (칸.getAttribute('value') ?? '');
   쓰던칸 = 칸?.matches?.('input:not([type="checkbox"])') && 칸.getAttribute('type') !== 'password' && (칸.적던 || !그대로임()) ? 칸 : null;
-  if (쓰던칸) 칸.addEventListener('focusout', () => { if (칸.isConnected !== false && 그대로임()) 다시(); });
+  if (쓰던칸) 칸.addEventListener('focusout', () => 나간뒤(() => { if (칸.isConnected !== false && 그대로임()) 다시(); }));
   try { 다시(); } finally { 쓰던칸 = null; }
 }
 

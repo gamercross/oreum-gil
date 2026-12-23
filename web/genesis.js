@@ -1,5 +1,5 @@
 // 「제네시스 해방」 칸: 최단 해방 주차 한 줄, 누르면 주차표, 내 보스로 셈하기. 고른 것은 이 브라우저에만 남는다.
-import { h, 수, 월일, 링크, 출처줄, 접기, 세줄, 저장, 알림, 적은값, 음수말 } from '/view.js';
+import { h, 수, 월일, 링크, 출처줄, 접기, 세줄, 저장, 알림, 적은값, 음수말, 나간뒤 } from '/view.js';
 import { 근거 } from '/lib/routes.js';
 import { 흔적값, 흔적출처, 월간, 필요, 끝주, 해방셈, 챌길, 장부길, 기본보기, 결과말, 빈주예, 주날 } from '/lib/genesis.js';
 import { 주차, 날열쇠, 주열쇠 } from '/lib/next.js';
@@ -49,12 +49,10 @@ function 내셈(ctx) {
     보스: Object.entries(값.보스).filter(([, d]) => d).map(([이름, 난이도]) => ({ 이름, 난이도 })), 시작주: 이번, 오늘, 빈주: 값.빈주, 가진: 값.가진, 패스: 값.패스,
     이미: !(Number(값.가진) > 0) ? [] : [...장부잡은, ...(값.돈주 === 이주 ? Object.keys(흔적값).filter((이름) => 이름 !== 월간) : []), ...(값.돈달 === 이달 ? [월간] : [])],
   });
-  const 쓰기 = (바꿈) => {
-    const 새 = { ...값, ...바꿈 };
-    저장.해방쓰기(ctx.이름, { ...있던, ...바꿈 });
-    ctx.다시();
-    알림(결과말(셈하기(새)));
-  };
+  const 그리기 = () => { ctx.다시(); 알림(document.getElementById('gn-result')?.textContent ?? ''); };
+  // 가진 흔적을 적고 다시 그리기 전에 다른 칸을 누를 수 있어, 그린 때의 값이 아니라 지금 저장된 값에 더한다
+  const 적어두기 = (바꿈) => 저장.해방쓰기(ctx.이름, { ...저장.해방(ctx.이름), ...바꿈 });
+  const 쓰기 = (바꿈) => { 적어두기(바꿈); 그리기(); };
   const r = 셈하기(값);
   const 보스칸 = Object.entries(흔적값).map(([이름, 난이도들]) => {
     const id = 'gn-' + 이름.replaceAll(' ', '');
@@ -69,7 +67,7 @@ function 내셈(ctx) {
     return h('label', { class: 'keep' }, c, h('span', { text: `${w}주 ${월일(주날(w))}~` }));
   });
   const 가진 = h('input', { type: 'number', min: 0, max: 필요, inputmode: 'numeric', placeholder: '0', id: 'gn-have', 'data-f': 'gn-have', value: 값.가진 });
-  const 가진쓰기 = () => { 가진.적던 = false; 쓰기({ 가진: 적은값(`${ctx.이름} gn-have`, 가진.value), 가진때: Date.now() }); };
+  const 가진쓰기 = () => { 가진.적던 = false; 적어두기({ 가진: 적은값(`${ctx.이름} gn-have`, 가진.value), 가진때: Date.now() }); 나간뒤(그리기); };
   가진.addEventListener('change', 가진쓰기);
   // 같은 수를 다시 적으면 change가 없다. 적은 때를 새로 남기려고 칸을 나갈 때 따로 적는다
   가진.addEventListener('input', () => { 가진.적던 = true; });
@@ -95,7 +93,7 @@ function 내셈(ctx) {
     h('div', { class: 'fields' }, ...보스칸, h('p', { class: 'field' }, h('label', { for: 'gn-have', text: '지금 가진 흔적(처음부터 모은 누적)' }), 가진)),
     음수말(`${ctx.이름} gn-have`),
     뺀.length ? h('p', { class: 'muted', id: 'gn-already', text: `보스 장부에 잡았다고 누른 ${뺀.join(' · ')}: 가진 흔적에 든 것으로 보고 다시 더하지 않았어요. 가진 흔적은 지금 값으로 적어 주세요.` }) : null,
-    더한.length ? h('p', { class: 'muted', id: 'gn-added', text: `가진 흔적을 적은 뒤에 체크한 ${더한.join(' · ')}: 이번 몫을 더했어요. 이미 가진 흔적에 들었으면 ${누를}를 누르세요.` }) : null,
+    더한.length ? h('p', { class: 'muted', id: 'gn-added', text: `가진 흔적을 적은 뒤에 체크한 ${더한.join(' · ')}: 이번 몫을 더했어요. 이미 가진 흔적에 들었으면 ${누를}를 누르세요. 일부만 들었으면 지금 흔적을 다시 적으세요.` }) : null,
     지난 > 0 ? h('p', { class: 'muted', id: 'gn-old', text: `가진 흔적은 ${지난 === 1 ? '지난주' : `${지난}주 전`}에 적은 값이에요. 지금 값으로 다시 적어 주세요.` }) : null,
     적음 ? 돈칸('돈주', 이주, 주말) : null,
     적음 && 값.보스[월간] ? 돈칸('돈달', 이달, 달말) : null,

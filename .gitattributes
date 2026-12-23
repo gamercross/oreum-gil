@@ -1,0 +1,2 @@
+# 윈도우에서 받아도 줄 끝이 LF다: 올릴 묶음(dist/)에 그대로 복사되고, 시험이 글자까지 견준다
+web/robots.txt text eol=lf

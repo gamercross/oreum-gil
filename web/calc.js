@@ -5,7 +5,7 @@ import { 이름_더하기, 이름말, 시험이름 } from '/lib/share.js';
 import * as 셈 from '/lib/next.js';
 import { 시험 } from '/nav.js';
 import { 받기, 깬보스 } from '/climb-data.js';
-import { $, h, 수, 그대로, 접기, 세줄, 저장 } from '/view.js';
+import { $, h, 수, 링크, 그대로, 접기, 세줄, 저장, 음수글 } from '/view.js';
 import * as 묶음 from '/sections.js';
 import { 풀이달기 } from '/words.js';
 
@@ -19,7 +19,7 @@ const 채움 = (e, 것) => e.replaceChildren(...것.flat().filter(Boolean));
 const 읽은능력치 = () => ({ final_stat: [...폼.querySelectorAll('input')].filter((i) => i.value !== '' && Number(i.value) >= 0).map((i) => ({ stat_name: i.dataset.k, stat_value: Number(i.value) })) });
 function 셈하기() {
   const st = 읽은능력치(), 값 = st.final_stat.length >= 4 ? 환산(st, 3) : null;
-  const 음수 = [...폼.querySelectorAll('input')].some((i) => Number(i.value) < 0) && h('p', { class: 'muted', text: '0보다 작은 수는 빼고 셈했어요.' });
+  const 음수 = [...폼.querySelectorAll('input')].some((i) => Number(i.value) < 0) && h('p', { class: 'muted', text: 음수글 });
   if (!값 || !(값.환산 > 0)) { 채움($('#result'), [음수, h('p', { text: '주스탯 · 공격력 · 데미지 · 방어율 무시를 적으면 추정이 나와요.' })]); return; }
   const 올 = 올리면(st, 3), 확 = st.final_stat.find((x) => x.stat_name === '크리티컬 확률');
   채움($('#result'), [
@@ -34,11 +34,12 @@ function 셈하기() {
 }
 function 하이퍼() {
   const lv = Number($('#lv').value);
-  if (!Number.isInteger(lv) || lv < 260 || lv > 300) { 채움($('#hyper'), [h('p', { text: '레벨은 260부터 300까지 적어 주세요.' })]); return; }
+  if (!Number.isInteger(lv) || lv < 260 || lv > 350) { 채움($('#hyper'), [h('p', { text: '레벨은 260부터 350까지 적어 주세요.' })]); return; }
   const r = 하이퍼추천(lv, 0, $('#use').value);
   const 줄 = Object.entries(r.조합).filter(([, v]) => v > 0);
   채움($('#hyper'), [
     h('p', { class: 'big', text: `${lv}레벨 · 포인트 ${수(r.총포인트)}` }),
+    lv > 300 ? h('p', {}, '하이퍼 스탯 포인트는 300레벨까지만 받아요. ', 링크({ 말: '공식 818', 주소: 'https://maplestory.nexon.com/News/Update/818' })) : null,
     h('ul', { class: 'pairs' }, ...줄.map(([k, v]) => h('li', {}, h('span', { text: k }), h('strong', { text: `${v}레벨` })))),
     h('p', { class: 'muted', text: '히어로의 어림 능력치로 셈한 추정이에요. 내 장비에 따라 달라져요.' }),
   ]);

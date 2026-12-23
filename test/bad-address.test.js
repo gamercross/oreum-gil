@@ -12,5 +12,5 @@ test('틀린 주소: 「새로 받기」를 감춘다', () => {
 test('이름 칸: 빈칸이 든 이름은 까닭을 말한다', () => {
   곳('#name').value = '가짜 눈사람';
   곳('#ask').on.submit({ preventDefault() {} });
-  assert.equal(곳('#say').textContent, '이름에 빈칸이 있어요. 붙여서 적어 주세요.');
+  assert.equal(곳('#say').textContent, '이름에 빈칸이 있어요. 한 사람이면 붙여 적고, 둘이면 한 사람씩 적어 주세요.');
 });

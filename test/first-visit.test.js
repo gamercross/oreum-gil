@@ -55,15 +55,39 @@ test('음수: 지금 가진 흔적도 안 적은 것으로 본다', () => {
   assert.equal(찾기(화면(묶음.해방칸(c)), 'id', 'gn-have').value, '');
 });
 
-test('이름: 가운데가 떨어져 있으면 빈칸 때문이라고 말한다', () => {
-  assert.equal(share.이름말('가짜 눈사람'), '이름에 빈칸이 있어요. 붙여서 적어 주세요.');
-  for (const 글 of ['', '  ', '-1', ' ㄱㄴ ']) assert.equal(share.이름말(글), '이름은 한글 · 영문 · 숫자로 12자까지예요.');
+test('음수: 재화 칸에 적으면 빼고 셈했다고 한 줄 말하고, 고쳐 적으면 사라진다', () => {
+  창고.clear();
+  const 루트들 = [JSON.parse(fs.readFileSync(new URL('../data/routes/malgeum-genesis.json', import.meta.url), 'utf8'))];
+  const c = { 이름: '나', s: 셈.상태(null), 목표id: 'gm', 읽기만: false, 다시() {}, 루트들 };
+  for (const [칸, id] of [[() => 묶음.재화칸(c), 'g-메소'], [() => 묶음.환산칸(c, null), 'hw'], [() => 묶음.해방칸(c), 'gn-have']]) {
+    const 적기 = (v) => { const i = 찾기(화면(칸()), 'id', id); i.value = v; i.on.change(); return 화면(칸()).textContent; };
+    assert.match(적기('-5'), /0보다 작은 수는 빼고 셈했어요/, id);
+    assert.doesNotMatch(적기('5'), /0보다 작은/, id);
+  }
+});
+
+test('이름: 가운데가 떨어져 있으면 한 사람인지 둘인지에 맞춰 말한다', () => {
+  // 게임의 이름은 한글 6자(영문 · 숫자 12자)까지라, 붙여서 그보다 길면 한 사람일 수 없다
+  for (const 글 of ['가짜눈사람 시험용토끼', '가나, 다라', 'TestClimber Rabbit']) assert.equal(share.이름말(글), '한 번에 한 사람씩 적어 주세요.', 글);
+  assert.equal(share.이름말('가짜 눈사람'), '이름에 빈칸이 있어요. 한 사람이면 붙여 적고, 둘이면 한 사람씩 적어 주세요.');
+  for (const 글 of ['', '  ', '-1', ' ㄱㄴ ', '나쁜 이름!']) assert.equal(share.이름말(글), '이름은 한글 · 영문 · 숫자로 12자까지예요.');
 });
 
 test('Green: 뜻을 짧게 적고 뜻이 있는 공식 글로 잇는다', () => {
   const x = 셈.다음할것(셈.상태(null)).find((t) => t.id === '그린');
   assert.match(x.왜, /10개보다 적으면 저절로 Green/);
+  assert.match(x.왜, /경험치도 드롭 아이템도 0/);
   assert.ok(x.출처.some((c) => /News\/Update\/808$/.test(c.주소) && c.확인));
+});
+
+test('쇼케이스 선물: 공식 글이 아니라 보도에서 온 것이라고 밝힌다', () => {
+  const x = 셈.다음할것({ ...셈.상태(null), 레벨: 260, 지금: '2026-12-20T12:00' }).find((t) => t.id === '쇼케이스');
+  assert.deepEqual(x.출처.map((c) => [c.주소, c.확인]), [['https://www.ggilbo.com/news/articleView.html?idxno=1199351', false]]);
+  assert.match(x.왜, /보도로는 Yellow면 Green으로 지정한 뒤에 받아요/);
+});
+
+test('시즌 전날에는 1일차에 「오늘」을 붙이지 않는다', () => {
+  assert.deepEqual(오늘줄(길(셈.시즌첫때, { 때: Date.parse('2026-12-16T12:00:00+09:00') })), []);
 });
 
 test('누르는 곳: 「빼기」 44px, 출처 링크는 위아래로 넓고 「?」보다 앞에 있다', () => {

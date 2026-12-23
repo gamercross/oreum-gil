@@ -28,12 +28,12 @@ export function 켜기({ pathname = '/', search = '' } = {}) {
       return 다음(new URL(말.startsWith('/lib/') ? '../..' + 말 : '../../web' + 말, import.meta.url).href, 부른곳);
     },
   });
-  const 자리 = new Map(), 창고 = new Map();
+  const 자리 = new Map(), 창고 = new Map(), 문서일 = {};
   const 곳 = (q) => { if (!자리.has(q)) 자리.set(q, new 칸('div')); return 자리.get(q); };
   globalThis.localStorage = { getItem: (k) => 창고.get(k) ?? null, setItem: (k, v) => 창고.set(k, String(v)), removeItem: (k) => 창고.delete(k) };
   globalThis.location = { search, origin: 'https://x.test', hash: '', pathname };
   globalThis.addEventListener = () => {};
   globalThis.CSS = { escape: (s) => s };
-  globalThis.document = { documentElement: new 칸('html'), body: new 칸('body'), title: '', createElement: (t) => new 칸(t), createElementNS: (_, t) => new 칸(t), getElementById: () => null, querySelector: 곳, querySelectorAll: () => [], addEventListener() {} };
-  return { 곳, 창고 };
+  globalThis.document = { documentElement: new 칸('html'), body: new 칸('body'), title: '', createElement: (t) => new 칸(t), createElementNS: (_, t) => new 칸(t), getElementById: () => null, querySelector: 곳, querySelectorAll: () => [], addEventListener: (이름, f) => { 문서일[이름] = f; } };
+  return { 곳, 창고, 문서일 };
 }

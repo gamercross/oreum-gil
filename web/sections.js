@@ -11,9 +11,10 @@ import { 루트주레벨 } from '/lib/stats.js';
 import { 영상셈, 결과말 } from '/lib/genesis.js';
 import { 메소말 } from '/lib/history.js';
 import { 장부, 뜻, 잡음, 체크, 결정석합, 다음보스, 주간한도, 컷출처, 초기화출처, 한도출처, 결정석출처, 흔적출처 } from '/lib/boss.js';
-import { 깼나 } from '/lib/climb.js';
+import { 깼나, 일차 } from '/lib/climb.js';
 import { 앞뒤 } from '/lib/pace.js';
 import { 가름, 갈래들 } from '/lib/start.js';
+import { 맞춤추천, 까닭, 안내끝, 한계말, 차례말 } from '/lib/recommend.js';
 import { 강화기록칸 } from '/history.js';
 import { 해방카드, 해방칸 } from '/genesis.js';
 import { h, s as 그림, 수, 월일, 링크, 출처줄, 단추, 접기, 세줄, 저장, 알림 } from '/view.js';
@@ -180,10 +181,56 @@ export function 루트고름(ctx, 카드) {
   알림(카드 ? `「${카드.이름}」 길로 오늘 할 것을 바꿨어요.${g ? ` 목표도 ${g.이름}로 맞췄어요.` : ''}` : '원래 계획으로 돌아왔어요.');
   document.querySelector(카드 ? `[data-f="route ${카드.id}"]` : '[data-f="route-off"]')?.focus({ preventScroll: true });
 }
+// ── 내게 맞는 길: 하루 사냥 시간(분) · 쓸 수 있는 메소(억) 두 칸으로 영상 루트 하나를 권한다(lib/recommend.js) ──
+//   적은 것은 이 브라우저에만 남고 새로 부르는 것은 없다. 메소는 「가진 재화」의 메소 칸과 같은 값이다.
+//   견줄 수 있는 영상이 몇 편뿐인지는 접지 않고 늘 적는다. 맞는 길이 없으면 없다고 하고 억지로 권하지 않는다
+export function 맞춤칸(ctx) {
+  if (ctx.읽기만 || !ctx.루트들?.length) return [];
+  const 이름 = ctx.이름, r = 맞춤추천(ctx.루트들, { 분: 저장.하루(이름), 억: 저장.재화(이름).메소 });
+  const 오늘 = Math.max(1, 일차(ctx.s.지금.slice(0, 10), 표.시즌.시작));
+  const 칸 = (id, 말, 값, 쓰기, 속) => {
+    const i = h('input', { type: 'number', min: 0, id, 'data-f': id, value: 값 ?? '', ...속 });
+    i.addEventListener('change', () => { 쓰기(i.value); ctx.다시(); 알림([...document.querySelectorAll('#fit-say, #fit-others li > p')].map((e) => e.textContent).join('. ')); });
+    return h('p', { class: 'field' }, h('label', { for: id, text: 말 }), i);
+  };
+  const 줄 = (x) => h('li', {}, h('span', { text: x.말 + ' ' }), x.출처 ? 링크(x.출처) : null, x.덧 ? h('span', { class: 'from', text: ` · ${x.덧}` }) : null);
+  const 고르기 = (c, f) => (c.id === ctx.루트?.id
+    ? h('p', { class: 'muted', text: '지금 이 길을 따르는 중이에요.' })
+    : 단추('이 루트로 해 볼래요', () => 루트고름(ctx, c), { class: 'link pickroute', 'data-f': f, 'aria-label': `「${c.이름}」 이 루트로 해 볼래요` }));
+  const 권 = r.권함?.카드, 끝 = 권 ? 안내끝(권) : null;
+  const 다른 = [
+    ...r.다른맞음.map((x) => h('li', {}, h('p', { text: `${x.카드.이름}: 이 길도 맞아요(영상 ${수(x.분)}분 · ${수(x.억)}억)` }), 고르기(x.카드, 'fit-go ' + x.카드.id))),
+    ...r.모자람.map((x) => h('li', {}, h('p', { text: x.말 }))),
+  ];
+  return [
+    h('h3', { text: '내게 맞는 길' }),
+    h('p', { id: 'fit-limit', text: 한계말(r) }),
+    h('div', { class: 'fields' },
+      칸('fit-min', '하루에 사냥할 수 있는 시간(분)', 저장.하루(이름), (v) => 저장.하루쓰기(이름, v), { max: 1440, step: 1, inputmode: 'numeric' }),
+      칸('fit-meso', '지금 쓸 수 있는 메소(억)', 저장.재화(이름).메소, (v) => 저장.재화쓰기(이름, { ...저장.재화(이름), 메소: v }), { step: 'any', inputmode: 'decimal' })),
+    h('p', { class: 'muted', text: '적은 것은 이 브라우저에만 남고 서버로 보내지 않아요. 메소는 「가진 재화」의 메소 칸과 같은 값이에요.' }),
+    r.상태 === '안적음' ? h('p', { id: 'fit-say', text: 저장.하루(이름).trim() ? '하루 시간은 숫자(분)로 적어 주세요.' : '하루 시간을 적으면 골라 드려요.' }) : null,
+    r.분 !== null && r.분 > 0 && r.분 < 24 ? h('p', { class: 'muted', id: 'fit-unit', text: `시간이 아니라 분으로 적어요. ${수(r.분)}시간이면 ${수(r.분 * 60)}이에요.` }) : null,
+    r.상태 === '없음' ? h('p', { class: 'big', id: 'fit-say', text: '맞는 길이 아직 없어요' }) : null,
+    r.상태 === '없음' ? h('p', { class: 'muted', text: '억지로 권하지 않아요. 모자란 만큼은 아래에 있어요.' }) : null,
+    권 ? h('p', { class: 'big', id: 'fit-say', text: `「${권.이름}」 길을 권해요` }) : null,
+    권 ? h('ul', { class: 'steps', id: 'fit-why' }, ...까닭(r).map(줄)) : null,
+    권 ? 경고줄(권, { id: 'fit-warn' }) : null,
+    권 ? h('p', { class: 'muted', id: 'fit-note', text: `영상의 말을 줄인 것이고 확인한 사실이 아니에요.${끝 ? ` 이 영상은 시즌 ${끝}일차까지의 안내이고, 오늘은 시즌 ${오늘}일차예요.` : ''}` }) : null,
+    권 ? 고르기(권, 'fit-go') : null,
+    다른.length ? h('p', { class: 'what', text: '다른 길' }) : null,
+    다른.length ? h('ul', { class: 'items', id: 'fit-others' }, ...다른) : null,
+    r.다른맞음.length ? h('p', { class: 'muted', text: 차례말 }) : null,
+    r.같이볼.length ? h('p', { class: 'muted', id: 'fit-rest', text: `${r.같이볼.map((c) => c.이름).join(', ')}: 영상이 하루 시간이나 메소를 숫자로 말하지 않아 견주지 못했어요. 아래 「영상 루트」에서 볼 수 있어요.` }) : null,
+  ];
+}
+
+// 영상이 한 경고(카드의 「경고」): 권한 길의 까닭 아래와 루트 카드 속이 같은 줄을 쓴다. 경고가 없는 카드에는 아무것도 안 나온다
+const 경고줄 = (c, 속 = {}) => (c.경고?.length ? h('ul', { class: 'items', ...속 }, ...c.경고.map((w) => h('li', {}, h('p', { class: 'wins' }, h('strong', { text: w.말 + ' ' }), 링크(근거(c, w.시각)))))) : null);
 const 시각줄 = (카드, 말, 시각) => h('li', {}, h('span', { text: 말 + ' ' }), 시각 ? 링크(근거(카드, 시각)) : null);
 const 카드속 = (c) => [
   h('p', { class: 'basis', text: `${c.유튜버} · 「${c.제목}」 · ${c.올린날} 올림` }),
-  c.경고 ? h('ul', { class: 'items' }, ...c.경고.map((w) => h('li', {}, h('p', { class: 'wins' }, h('strong', { text: w.말 + ' ' }), 링크(근거(c, w.시각)))))) : null,
+  경고줄(c),
   h('ul', { class: 'items' }, ...[['하루 시간', c.전제.하루시간], ['메소', c.전제.메소], ['돈 · 패스', c.전제.돈]].map(([k, v]) => 시각줄(c, `${k} · ${v.말}`, v.시각))),
   c.매일.length ? h('h3', { text: '날마다' }) : null, c.매일.length ? h('ul', { class: 'steps' }, ...c.매일.map((x) => 시각줄(c, x.말, x.시각))) : null,
   h('h3', { text: '할 것 차례' }), h('ol', { class: 'steps' }, ...c.할것.map((x, i) => 시각줄(c, x.때 ? `${때말(x.때, i)} · ${x.말}` : x.말, x.시각))),

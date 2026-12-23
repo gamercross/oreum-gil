@@ -36,7 +36,7 @@ export function 그대로(그리기) {
   if (f) document.querySelector(`[data-f="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
 }
 
-// ── 이 브라우저에만 두는 것: 목표 · 했어요 · 보스 체크 · 가진 재화 · (원하면) 넥슨 키. 서버로 보내지 않는다 ──
+// ── 이 브라우저에만 두는 것: 목표 · 했어요 · 보스 체크 · 가진 재화 · 하루 시간 · (원하면) 넥슨 키. 서버로 보내지 않는다 ──
 function 읽기(키) { try { const j = JSON.parse(localStorage.getItem(키) || '{}'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } }
 function 쓰기(키, 값) { try { localStorage.setItem(키, JSON.stringify(값)); } catch { /* 저장이 막힌 브라우저에서는 이번 화면에만 남는다 */ 임시[키] = 값; } }
 const 임시 = {};
@@ -63,6 +63,9 @@ export const 저장 = {
   잡은쓰기: (이름, v) => 내것쓰기('oreum:kill:v1', 이름, v),
   재화: (이름) => ({ ...(내것('oreum:goods:v1', 이름) || {}) }),
   재화쓰기: (이름, v) => 내것쓰기('oreum:goods:v1', 이름, v),
+  // 맞춤 추천에 적은 하루 사냥 시간(분). 적은 글 그대로 둔다. 메소는 「가진 재화」의 메소 칸과 같은 값을 쓴다
+  하루: (이름) => { const v = 내것('oreum:day:v1', 이름); return typeof v === 'string' ? v : ''; },
+  하루쓰기: (이름, v) => 내것쓰기('oreum:day:v1', 이름, String(v)),
   // 해방 셈에 고른 것(보스 난이도 · 비는 주 · 가진 흔적). 고른 적이 없으면 null
   해방: (이름) => 내것('oreum:genesis:v1', 이름),
   해방쓰기: (이름, v) => 내것쓰기('oreum:genesis:v1', 이름, v),

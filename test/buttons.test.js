@@ -347,6 +347,34 @@ test('내게 맞는 길: 권한 길의 영상이 한 경고가 까닭 바로 아
   assert.match(찾기(보기('60', '0', 더한), 'id', 'fit-warn').textContent, /지어낸 경고/);
 });
 
+test('루트 카드 속: 경고가 있는 영상에만 그 글 그대로와 영상 자리가 나오고, 없는 영상에는 빈 줄도 없다', () => {
+  창고.clear();
+  const 있어야 = {
+    'jimyeong-gm': [],
+    'jimyeong-ch': [['300억으로도 1주차 필수 장비를 다 사기 어렵다고 해요', '영상 9:13', 'https://youtu.be/4Oeew0rcJOU?t=553']],
+    'daejang-hero': [],
+    'malgeum-genesis': [
+      ['한 주라도 비면 못 해요: 13주 누적 6,582, 해방에 6,500', '영상 16:07', 'https://youtu.be/MQ7jssihsnE?t=967'],
+      ['2인 이상 해방 퀘스트는 최종 데미지가 줄어요(테스트월드 211 · 본 서버 확인 전 · 공식이 이김)', '영상 14:49', 'https://youtu.be/MQ7jssihsnE?t=889'],
+    ],
+  };
+  assert.deepEqual(루트들.map((c) => c.id), Object.keys(있어야));
+  // 카드 속은 차례가 정해져 있다: 영상 줄 → (있으면) 경고 → 「하루 시간」으로 시작하는 전제
+  const 속 = (길들, id, 읽기만) => 화면(묶음.루트카드들({ ...맥락(), 루트들: 길들, 루트: null, 읽기만 }))
+    .모두((e) => e.tag === 'details' && e.kids[0].attrs['data-f'] === 'card ' + id)[0].kids[1].kids.filter((e) => e instanceof 칸);
+  const 전제인가 = (e) => /^\s*하루 시간 · /.test(e.textContent);
+  for (const 읽기만 of [false, true]) { // 캐릭터 쪽 · 시즌 길
+    for (const [id, 줄들] of Object.entries(있어야)) {
+      const 칸들 = 속(루트들, id, 읽기만);
+      if (!줄들.length) { assert.ok(전제인가(칸들[1]), id); continue; }
+      assert.deepEqual(칸들[1].kids.map((li) => { const a = li.모두((e) => e.tag === 'a'); return [li.모두((e) => e.tag === 'strong')[0]?.textContent.trim(), a[0]?.textContent, a[0]?.attrs.href]; }), 줄들, id);
+      assert.ok(전제인가(칸들[2]), id);
+    }
+  }
+  // 경고가 빈 목록이어도 빈 칸을 만들지 않는다
+  assert.ok(전제인가(속(루트들.map((c) => ({ ...c, 경고: [] })), 'jimyeong-ch', false)[1]));
+});
+
 test('내게 맞는 길: 읽기만 하는 쪽과 카드를 못 받은 때에는 나오지 않고, 적은 것은 캐릭터마다 따로 남는다', () => {
   창고.clear();
   assert.deepEqual(묶음.맞춤칸({ ...맥락(), 루트들, 루트: null, 읽기만: true }), []);

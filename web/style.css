@@ -142,10 +142,10 @@ button.link:hover { color: var(--muted); }
 
 /* 낱말 옆 「?」: 줄 높이는 그대로 두고 누르는 곳만 넓힌다 */
 button.q { min-width: 2.75rem; min-height: 2.75rem; margin: -.75rem -.875rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; vertical-align: baseline; cursor: pointer; }
-.뜻 { color: var(--muted); font-size: var(--step-small); font-weight: 400; }
+.뜻 { color: var(--muted); font-size: var(--step-small); font-weight: 400; line-height: 1.9; } /* 줄 사이: 위아래 줄의 「?」가 서로 가리지 않게 */
 /* 글 속 출처 링크: 줄 높이는 그대로 두고 누르는 곳만 위아래로 넓힌다. 「?」의 넓은 자리에 가리지 않게 앞에 둔다 */
 .src a, .steps a, .items p a, .checks a, .basis a, .뜻 a { position: relative; z-index: 1; padding-block: .5rem; }
-.words { margin-left: .5rem; font-size: var(--step-small); font-weight: 400; }
+.words { margin-left: .5rem; font-size: var(--step-small); font-weight: 400; line-height: 1.9; }
 .words > span:not(.뜻) { margin-left: .375rem; }
 .words.head { display: block; margin: .25rem 0; }
 .lead .words.head { text-align: center; }

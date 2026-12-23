@@ -22,6 +22,8 @@ const 받기 = (port, 길, headers = {}) => new Promise((ok, 실패) => {
   req.end();
 });
 const 우리 = { 'sec-fetch-site': 'same-origin' };
+// 윈도우의 Node는 파일 권한을 늘 666(읽기 전용이면 444)으로 알려서 600인 키 파일을 만들 수 없다. 거기서만 건너뛰고, 다른 곳에서는 모두 잰다
+const 권한못잼 = process.platform === 'win32' && '윈도우에는 파일 권한 600이 없어서 못 잰다';
 const 시작때 = process.env.OREUM_TEST_START || '2026-06-01T10:00:05+09:00';
 // 정한 때에서 시작해 진짜로 흐르는 시계(줄에서 기다리는 2초도 그대로 흐른다)
 const 흐르는시계 = (글 = 시작때) => { const 바탕 = Date.parse(글), t0 = performance.now(); assert.ok(Number.isFinite(바탕), 'OREUM_TEST_START 꼴이 틀림'); return () => 바탕 + (performance.now() - t0); };
@@ -84,7 +86,7 @@ test('--진짜: 키 파일이 없으면 켜지 않고, 무엇을 하면 되는�
   await assert.rejects(startLocal({ port: 0, now: 흐르는시계(), 진짜: true, home: 빈집(), env: {}, log: () => {} }), (e) => e.name === 'KeyFileError' && /키 파일/.test(e.message));
 });
 
-test('--진짜: 키 파일을 읽되 어디에도 찍지 않는다', async (t) => {
+test('--진짜: 키 파일을 읽되 어디에도 찍지 않는다', { skip: 권한못잼 }, async (t) => {
   const 집 = 빈집(), 키 = 'local_test_' + 'k'.repeat(40), 찍힌 = [];
   fs.mkdirSync(path.join(집, '.config', 'nexon'), { recursive: true });
   fs.writeFileSync(path.join(집, '.config', 'nexon', 'api_key'), 키 + '\n', { mode: 0o600 });
@@ -95,7 +97,7 @@ test('--진짜: 키 파일을 읽되 어디에도 찍지 않는다', async (t) =
   assert.match(찍힌.join('\n'), /진짜 넥슨/);
 });
 
-test('--진짜: oreum_key가 있으면 api_key보다 먼저 읽는다', async (t) => {
+test('--진짜: oreum_key가 있으면 api_key보다 먼저 읽는다', { skip: 권한못잼 }, async (t) => {
   const 집 = 빈집();
   const 키집 = path.join(집, '.config', 'nexon');
   fs.mkdirSync(키집, { recursive: true });

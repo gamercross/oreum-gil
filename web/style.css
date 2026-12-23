@@ -59,7 +59,7 @@ main { flex: 1; display: flex; flex-direction: column; padding: clamp(16px, 3svh
 #who .pick { display: flex; align-items: center; gap: .45rem; min-height: 2.75rem; color: var(--muted); }
 #who .pick:hover, #who .pick[aria-pressed="true"] { color: var(--ink); }
 #who .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
-#who .out { display: grid; place-items: center; min-width: 2rem; min-height: 2.75rem; color: var(--muted); }
+#who .out { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; color: var(--muted); }
 #who .out:hover { color: var(--ink); }
 #who .out svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
 [data-c="0"] { --c: var(--c0); } [data-c="1"] { --c: var(--c1); } [data-c="2"] { --c: var(--c2); }
@@ -142,8 +142,11 @@ button.link:hover { color: var(--muted); }
 
 /* 낱말 옆 「?」: 줄 높이는 그대로 두고 누르는 곳만 넓힌다 */
 button.q { min-width: 2.75rem; min-height: 2.75rem; margin: -.75rem -.875rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; vertical-align: baseline; cursor: pointer; }
-.뜻 { color: var(--muted); font-size: var(--step-small); font-weight: 400; }
-.words { margin-left: .5rem; font-size: var(--step-small); font-weight: 400; }
+.뜻 { color: var(--muted); font-size: var(--step-small); font-weight: 400; line-height: 1.9; } /* 줄 사이: 위아래 줄의 「?」가 서로 가리지 않게 */
+/* 글 속 출처 링크: 줄 높이는 그대로 두고 누르는 곳만 위아래로 넓힌다. 「?」의 넓은 자리에 가리지 않게 앞에 둔다 */
+/*   줄 사이의 빈 곳까지만 넓힌다. 더 넓히면 아랫줄 링크가 윗줄 글자를 가린다(test/tap-area.test.js) */
+.src a, .steps a, .items p a, .checks a, .basis a, .뜻 a { position: relative; z-index: 1; padding-block: .25rem; }
+.words { margin-left: .5rem; font-size: var(--step-small); font-weight: 400; line-height: 1.9; }
 .words > span:not(.뜻) { margin-left: .375rem; }
 .words.head { display: block; margin: .25rem 0; }
 .lead .words.head { text-align: center; }
@@ -273,7 +276,8 @@ ul.cards span { color: var(--muted); font-size: var(--step-small); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 /* 출처 줄: 링크와 덧말을 띄운다. 좁은 화면에서는 성장판 글자를 키운다 */
-.src { display: flex; flex-wrap: wrap; column-gap: .75rem; }
+.src { display: flex; flex-wrap: wrap; gap: .5rem .75rem; }
+.src a { margin-block: -.5rem; padding-block: .5rem; }
 @media (max-width: 759px) { svg.grow text { font-size: 26px; } }
 /* 제목은 고르게, 글줄은 외톨이 낱말 없이, 수는 같은 너비로 */
 h1, h2, h3 { text-wrap: balance; }

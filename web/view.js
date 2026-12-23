@@ -43,6 +43,13 @@ const 임시 = {};
 const 모두 = (키) => 임시[키] || 읽기(키);
 const 내것 = (키, 이름) => { const j = 모두(키); return Object.hasOwn(j, 이름) ? j[이름] : null; };
 const 내것쓰기 = (키, 이름, 값) => 쓰기(키, { ...모두(키), [이름]: 값 });
+// 0보다 작은 수는 안 적은 것으로 본다
+const 음수뺌 = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => !(Number(v) < 0)));
+// 적는 칸의 음수: 안 적은 것으로 두고, 그 칸을 다시 적을 때까지 한 줄 말한다. 키 = 이름과 칸
+export const 음수글 = '0보다 작은 수는 빼고 셈했어요.';
+const 음수칸 = new Set();
+export const 적은값 = (키, v) => { if (Number(v) < 0) { 음수칸.add(키); return ''; } 음수칸.delete(키); return v; };
+export const 음수말 = (...키들) => (키들.some((k) => 음수칸.has(k)) ? h('p', { class: 'muted', text: 음수글 }) : null);
 export const 저장 = {
   목표: () => (모두('oreum:goal:v1').id === 'ch' ? 'ch' : 'gm'),
   목표쓰기: (id) => 쓰기('oreum:goal:v1', { id }),
@@ -61,7 +68,7 @@ export const 저장 = {
   // 보스 장부에서 잡았다고 누른 것: { '난이도 이름': [날짜 글(그 주의 목요일 · 달 · 날), 처음 깸을 새로 적었나] }
   잡은: (이름) => ({ ...(내것('oreum:kill:v1', 이름) || {}) }),
   잡은쓰기: (이름, v) => 내것쓰기('oreum:kill:v1', 이름, v),
-  재화: (이름) => ({ ...(내것('oreum:goods:v1', 이름) || {}) }),
+  재화: (이름) => 음수뺌(내것('oreum:goods:v1', 이름)),
   재화쓰기: (이름, v) => 내것쓰기('oreum:goods:v1', 이름, v),
   // 해방 셈에 고른 것(보스 난이도 · 비는 주 · 가진 흔적). 고른 적이 없으면 null
   해방: (이름) => 내것('oreum:genesis:v1', 이름),

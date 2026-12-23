@@ -1,5 +1,5 @@
 // 「제네시스 해방」 칸: 최단 해방 주차 한 줄, 누르면 주차표, 내 보스로 셈하기. 고른 것은 이 브라우저에만 남는다.
-import { h, 수, 월일, 링크, 출처줄, 접기, 세줄, 저장, 알림 } from '/view.js';
+import { h, 수, 월일, 링크, 출처줄, 접기, 세줄, 저장, 알림, 적은값, 음수말 } from '/view.js';
 import { 근거 } from '/lib/routes.js';
 import { 흔적값, 흔적출처, 월간, 필요, 끝주, 해방셈, 챌길, 장부길, 기본보기, 결과말, 빈주예, 주날 } from '/lib/genesis.js';
 import { 주차 } from '/lib/next.js';
@@ -37,6 +37,7 @@ function 내셈(ctx) {
   // 보스를 직접 고른 적이 없으면 보스 장부를 따른다(장부도 비었으면 챌린저 길). 직접 고른 뒤에는 그 고름만 쓴다
   const 장부 = 있던?.보스 ? [] : 장부길(ctx.s.깬);
   const 값 = { 보스: Object.fromEntries((장부.length ? 장부 : 챌길(이번)).map((b) => [b.이름, b.난이도])), 빈주: [], 가진: '', 패스: true, ...있던 };
+  if (Number(값.가진) < 0) 값.가진 = ''; // 0보다 작은 수는 안 적은 것으로 본다
   const 쓰기 = (바꿈) => {
     const 새 = { ...값, ...바꿈 };
     저장.해방쓰기(ctx.이름, { ...있던, ...바꿈 });
@@ -57,7 +58,7 @@ function 내셈(ctx) {
     return h('label', { class: 'keep' }, c, h('span', { text: `${w}주 ${월일(주날(w))}~` }));
   });
   const 가진 = h('input', { type: 'number', min: 0, max: 필요, inputmode: 'numeric', placeholder: '0', id: 'gn-have', 'data-f': 'gn-have', value: 값.가진 });
-  가진.addEventListener('change', () => 쓰기({ 가진: 가진.value }));
+  가진.addEventListener('change', () => 쓰기({ 가진: 적은값(`${ctx.이름} gn-have`, 가진.value) }));
   const 패스 = h('input', { type: 'checkbox', id: 'gn-pass', 'data-f': 'gn-pass', checked: 값.패스 });
   패스.addEventListener('change', () => 쓰기({ 패스: 패스.checked }));
   return [
@@ -65,6 +66,7 @@ function 내셈(ctx) {
     h('p', { class: 'muted', text: `${이번}주차부터 매주 혼자 깨는 보스를 골라요(숫자는 패스 전 흔적). 고른 보스를 13주까지 그대로 돈다고 쳐요. 더 센 보스를 깨게 되면 다시 고르세요. 이 브라우저에만 남아요.` }),
     장부.length ? h('p', { class: 'muted', id: 'gn-from', text: '보스 장부 · 「했어요」에서 잡았다고 누른 보스를 먼저 골라 뒀어요.' }) : null,
     h('div', { class: 'fields' }, ...보스칸, h('p', { class: 'field' }, h('label', { for: 'gn-have', text: '지금 가진 흔적' }), 가진)),
+    음수말(`${ctx.이름} gn-have`),
     h('p', {}, h('label', { class: 'keep' }, 패스, h('span', { text: '제네시스 패스(흔적 3배)' }))),
     h('fieldset', { class: 'weeks' }, h('legend', { text: '보스를 못 도는 주' }), ...주칸),
     h('p', { class: 'big', id: 'gn-result', text: 결과말(r) }),

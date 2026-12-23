@@ -1,6 +1,6 @@
 // 첫 쪽: 산 · 이름 칸 · 이번 시즌 한눈에. 이름을 넣으면 그 캐릭터의 쪽(/c/이름)으로 간다. 여기 위에 결과를 띄우지 않는다.
 import { 표 } from '/lib/table.js';
-import { 이름들_읽기, 이름_더하기, 시험이름, 캐릭터주소 } from '/lib/share.js';
+import { 이름들_읽기, 이름_더하기, 이름말, 시험이름, 캐릭터주소 } from '/lib/share.js';
 import { 일차, 날수 } from '/lib/climb.js';
 import { 시간줄, 주차 } from '/lib/next.js';
 import { 후원주소 } from '/config.js';
@@ -25,7 +25,7 @@ if (시험) 칸.value = 시험이름; // 「산길 보기」만 누르면 된다
 $('#ask').addEventListener('submit', (e) => {
   e.preventDefault();
   const { 이름들, 까닭 } = 이름_더하기([], 칸.value);
-  말.textContent = 까닭 ? '이름은 한글 · 영문 · 숫자로 12자까지예요.' : '';
+  말.textContent = 까닭 ? 이름말(칸.value) : '';
   if (까닭) { 칸.setAttribute('aria-invalid', 'true'); 칸.focus(); return; }
   location.assign(캐릭터주소(이름들[0], 시험));
 });

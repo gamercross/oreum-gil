@@ -48,6 +48,14 @@ export function 날지킴(오늘, 다시) {
   setInterval(보기, 60000);
 }
 
+// 늦게 온 값(캐릭터 · 루트 · 통계)으로 다시 그릴 때: 적었지만 아직 저장되지 않은 수가 있으면 그 묶음은 그대로 둔다.
+//   그 칸을 나갈 때 change가 저장하고 다시 그리므로 늦게 온 값도 그때 들어온다. 키 칸(password)은 다시 만들지 않아 지킬 것이 없다
+export function 늦게그림(다시) {
+  const 칸 = document.activeElement;
+  쓰던칸 = 칸?.matches?.('input:not([type="checkbox"])') && 칸.getAttribute('type') !== 'password' && 칸.value !== (칸.getAttribute('value') ?? '') ? 칸 : null;
+  try { 다시(); } finally { 쓰던칸 = null; }
+}
+
 // 다시 그려도 키보드 자리를 지킨다
 export function 그대로(그리기) {
   const f = document.activeElement?.getAttribute?.('data-f');

@@ -1,7 +1,7 @@
 // 시즌 길 쪽: 목표별 1주차 · 13주 · 낄 템 · 사람마다 과정 · 서로 다른 곳. 캐릭터 없이 읽는 쪽이다.
 import * as 셈 from '/lib/next.js';
 import { 시험 } from '/nav.js';
-import { $, 그대로, 저장, 채움, 날지킴 } from '/view.js';
+import { $, 그대로, 저장, 채움, 날지킴, 늦게그림 } from '/view.js';
 import * as 묶음 from '/sections.js';
 import { 풀이달기 } from '/words.js';
 import { 루트받기, 통계받기 } from '/climb-data.js';
@@ -39,6 +39,6 @@ function 다시() {
 채움($('#cards'), 묶음.루트카드들({ 루트들, 루트: null, 읽기만: true }));
 풀이달기($('#compare'), 'compare');
 풀이달기($('#cards'), 'cards');
-통계받기().then((t) => { 통계 = t; 다시(); });
-다시();
+통계받기().then((t) => { 통계 = t; 늦게그림(다시); });
+늦게그림(다시);
 if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();

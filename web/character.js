@@ -5,7 +5,7 @@ import { 시험 } from '/nav.js';
 import { 산 } from '/mountain.js';
 import { 받기, 풀기, 못푼, 깬보스, 루트받기, 통계받기, 비우기 } from '/climb-data.js';
 import { 기록비우기 } from '/history.js';
-import { $, h, s as 그림, 수, 그대로, 저장, 알림, 채움, 날지킴 } from '/view.js';
+import { $, h, s as 그림, 수, 그대로, 저장, 알림, 채움, 날지킴, 늦게그림 } from '/view.js';
 import * as 묶음 from '/sections.js';
 import { 풀이달기 } from '/words.js';
 import { 낀템비교 } from '/lib/mine.js';
@@ -51,9 +51,9 @@ function 다시() {
     $('#retry').hidden = !(r && !답 && !없는);
     if (!r) return;
 
-    const s = 셈.상태(답, 답 ? 깬보스(이름) : []), ctx = { 이름, s, 목표id: 저장.목표(), 읽기만: false, 다시, 시험: !!(시험 || 답?.가짜), 루트들: 루트들 ?? [], 루트: 루트들?.find((c) => c.id === 저장.루트(이름)) ?? null,
-      직업: 답?.직업 ?? null, 장비: 답?.장비 ?? null, 심볼: 답?.심볼 ?? null, 헥사: 답?.헥사 ?? null, 헥사스탯: 답?.헥사스탯 ?? null, 소식: 답?.소식 ?? null, 오늘: 답 ? 셈.한국때(답.받은때).slice(0, 10) : null, 통계,
-      때: 답 && (시험 || 답.가짜) ? Date.parse(답.받은때) : Date.now() }; // 지어낸 화면은 지어낸 「오늘」로 센다
+    const 때 = 답 && (시험 || 답.가짜) ? Date.parse(답.받은때) : Date.now(); // 지어낸 화면은 지어낸 「오늘」로 센다
+    const s = 셈.상태(답, 답 ? 깬보스(이름) : [], 때), ctx = { 이름, s, 목표id: 저장.목표(), 읽기만: false, 다시, 시험: !!(시험 || 답?.가짜), 루트들: 루트들 ?? [], 루트: 루트들?.find((c) => c.id === 저장.루트(이름)) ?? null,
+      직업: 답?.직업 ?? null, 장비: 답?.장비 ?? null, 심볼: 답?.심볼 ?? null, 헥사: 답?.헥사 ?? null, 헥사스탯: 답?.헥사스탯 ?? null, 소식: 답?.소식 ?? null, 오늘: 답 ? 셈.한국때(답.받은때).slice(0, 10) : null, 통계, 때 };
     if (없는) {
       $('#line').textContent = `「${이름}」 캐릭터를 보여 드릴 수 없어요.`;
       $('#next').textContent = r.오류;
@@ -104,7 +104,7 @@ function 불러오기() {
   for (const n of 사람들()) {
     if (받은.has(n)) continue;
     받은.set(n, null);
-    받기(n, n === 이름).then((r) => { 받은.set(n, r); 다시(); });
+    받기(n, n === 이름).then((r) => { 받은.set(n, r); 늦게그림(다시); });
   }
   다시();
 }
@@ -121,8 +121,8 @@ if (!이름) {
   // 열어 둔 채 0시가 지나면 오늘 · 이번 주 체크를 다시 그린다. 서버에는 묻지 않는다
   날지킴(() => 셈.날열쇠(Date.now()), 다시);
   불러오기();
-  루트받기().then((a) => { 루트들 = a; 다시(); });
-  통계받기().then((t) => { 통계 = t; 다시(); });
+  루트받기().then((a) => { 루트들 = a; 늦게그림(다시); });
+  통계받기().then((t) => { 통계 = t; 늦게그림(다시); });
 }
 
 const 칸 = $('#name'), 말 = $('#say');
@@ -147,6 +147,6 @@ $('#retry').addEventListener('click', () => { 받은.delete(이름); 불러오�
 $('#fresh').addEventListener('click', () => {
   if (!이름) return;
   비우기(); 기록비우기(); 받은.clear(); 불러오기();
-  통계받기().then((t) => { 통계 = t; 다시(); });
+  통계받기().then((t) => { 통계 = t; 늦게그림(다시); });
   알림('이 브라우저에 받아 둔 것을 지우고 다시 받아요.');
 });

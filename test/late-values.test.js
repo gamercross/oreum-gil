@@ -1,0 +1,163 @@
+// 늦게 온 값: 가진 흔적을 적은 뒤에 잡은 보스 · 쪽을 열어 둔 채 지난 목요일 0시 · 늦게 온 답이 쓰던 수를 지우지 않는 것. 넥슨은 부르지 않는다.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { 켜기, 화면, 찾기 } from './fake/dom.mjs';
+
+const 이름 = '가짜눈사람';
+const { 곳, 창고 } = 켜기({ pathname: '/c/' + encodeURIComponent(이름) });
+const 때 = (글) => Date.parse(글 + '+09:00');
+const 읽기 = (길) => fs.readFileSync(new URL('../' + 길, import.meta.url), 'utf8');
+const 카드 = JSON.parse(읽기('data/routes/malgeum-genesis.json'));
+
+// 시계 · 박자 · 서버를 손에 쥔다. 서버의 답은 풀어 줄 때까지 오지 않는다
+const 원래 = { now: Date.now, setInterval: globalThis.setInterval, fetch: globalThis.fetch };
+let 시각 = 때('2026-12-23T23:59:00');
+const 박자 = [], 기다린 = {};
+Date.now = () => 시각;
+globalThis.setInterval = (f) => { 박자.push(f); return 0; };
+const 답 = (값) => ({ ok: true, status: 200, json: async () => 값 });
+globalThis.fetch = (주소) => new Promise((풀) => {
+  const u = String(주소);
+  if (u.includes('/api/')) { const 키 = u.includes('stats') ? '통계' : '캐릭터'; (기다린[키] ??= []).push((값) => 풀(답(값))); } else 풀(u.includes('malgeum-genesis') ? 답(카드) : { ok: false, status: 500, json: async () => ({}) });
+});
+test.after(() => { Date.now = 원래.now; globalThis.setInterval = 원래.setInterval; globalThis.fetch = 원래.fetch; });
+const 쉼 = () => new Promise((r) => setTimeout(r, 30));
+const 때맞춤 = (글) => { 시각 = 때(글); for (const f of 박자) f(); };
+
+const { 저장 } = await import('../web/view.js');
+const { 해방칸 } = await import('../web/genesis.js');
+const { 체크 } = await import('../lib/boss.js');
+const 묶음 = await import('../web/sections.js');
+const 셈 = await import('../lib/next.js');
+
+// ── 가진 흔적을 적은 때 ──
+const 고른 = { '스우': '하드', '데미안': '하드', '루시드': '하드', '윌': '하드' }; // 한 주 235 × 패스 3 = 705
+const 해방화면 = () => 화면([해방칸({ 이름: '시험', s: 셈.상태(null), 때: 시각, 루트들: [카드], 다시() {} })]);
+const 주 = () => Number(찾기(해방화면(), 'id', 'gn-result').textContent.match(/(\d+)주차/)[1]);
+const 가진적기 = (v) => { const i = 찾기(해방화면(), 'id', 'gn-have'); i.value = v; i.on.change(); };
+const 잡기 = (고름 = 고른) => { for (const [이, 난] of Object.entries(고름)) 저장.잡은쓰기('시험', 체크({ 키: `${난} ${이}`, 켬: true, 때: 시각, 누른때: Date.now(), 적힌: 저장.잡은('시험') }).적힌); };
+
+test('해방: 가진 흔적을 적은 뒤에 체크한 보스는 더하고, 적기 전에 체크한 보스는 더하지 않는다', () => {
+  창고.clear();
+  저장.해방쓰기('시험', { 보스: 고른 });
+  시각 = 때('2026-12-24T10:00:00'); // 2주차
+  가진적기('705');
+  assert.equal(주(), 10);
+  시각 += 60000;
+  잡기();
+  assert.equal(주(), 10); // 이번 주 몫은 가진 705에 없다
+  assert.equal(찾기(해방화면(), 'id', 'gn-already'), undefined);
+  // 잡은 뒤의 값으로 다시 적으면 그 안에 들어 있다
+  시각 += 60000;
+  가진적기('1410');
+  assert.equal(주(), 10);
+  assert.match(찾기(해방화면(), 'id', 'gn-already').textContent, /하드|스우/);
+});
+test('해방: 적기 전에 셋, 적은 뒤에 하나를 잡았으면 뒤의 하나만 더한다', () => {
+  창고.clear();
+  저장.해방쓰기('시험', { 보스: 고른 });
+  시각 = 때('2026-12-24T10:00:00');
+  const { 윌, ...셋 } = 고른;
+  잡기(셋); 시각 += 60000; 가진적기('480'); 시각 += 60000; 잡기({ 윌 });
+  assert.doesNotMatch(찾기(해방화면(), 'id', 'gn-already').textContent, /윌/);
+  assert.match(찾기(해방화면(), 'id', 'gn-already').textContent, /스우 · 데미안 · 루시드/);
+});
+test('해방: 때가 없는 옛 저장값은 예전처럼 센다(체크한 보스는 가진 흔적에 든 것으로 본다)', () => {
+  창고.clear();
+  시각 = 때('2026-12-24T10:00:00');
+  const 옛체크 = Object.fromEntries(Object.entries(고른).map(([이, 난]) => [`${난} ${이}`, ['2026-12-24', true]]));
+  저장.해방쓰기('시험', { 보스: 고른, 가진: '705' });
+  저장.잡은쓰기('시험', 옛체크);
+  assert.equal(주(), 11);
+  저장.해방쓰기('시험', { 보스: 고른, 가진: '705', 가진때: 시각 }); // 체크만 옛것
+  assert.equal(주(), 11);
+  저장.해방쓰기('시험', { 보스: 고른, 가진: '705' }); // 가진만 옛것
+  잡기();
+  assert.equal(주(), 11);
+});
+
+// ── 글과 눈금 ──
+test('도전자 장비 5단계: 듄켈 · 265레벨 · 문장 1,750개를 다 말하고 단계표와 같다', async () => {
+  const { 첫주, 도전자 } = await import('../lib/plan.js');
+  const 다섯 = 도전자.단계.find((d) => d.단계 === 5);
+  assert.deepEqual([다섯.레벨, 다섯.문장, 다섯.보스], [265, 1750, '듄켈(노멀) 1인 격파']);
+  assert.match(JSON.stringify(첫주), /듄켈을 깨고 265레벨에 도전의 문장 1,750개가 있으면 도전자 장비가 5단계/);
+});
+test('성장 그림: 286레벨을 조금 넘어도 285 눈금이 남는다', () => {
+  const 눈금 = (레벨, 경험치) => 화면(묶음.성장그림({ s: 셈.상태(null), 목표id: 'gm' }, [{ 일차: 50, 레벨, 경험치 }])).모두((x) => x.tag === 'text' && x.attrs.x === '4').map((x) => [Number(x.textContent), Number(x.attrs.y)]);
+  for (const [lv, 경] of [[285, 0], [286, 0], [286, 50], [289, 99]]) {
+    const a = 눈금(lv, 경);
+    assert.deepEqual(a.map(([v]) => v), [260, 270, 280, 285], `${lv}.${경}`);
+    a.slice(1).forEach(([, y], i) => assert.ok(a[i][1] - y >= 26, `${lv}.${경} 눈금이 겹친다`)); // 폰의 글자 높이
+  }
+  assert.deepEqual(눈금(290, 0).map(([v]) => v), [260, 270, 280, 290]);
+});
+test('그림표: 계산판 레벨 칸의 범위가 쪽과 같다', async () => {
+  const { 쪽들 } = await import('../docs/ui-sheets/pages.mjs');
+  const [, 작은, 큰] = 읽기('web/calc.html').match(/id="lv" type="number" min="(\d+)" max="(\d+)"/);
+  assert.equal(쪽들.flatMap((x) => x.목록).find(([q]) => q === '#lv')[2], `${작은} ~ ${큰}`);
+});
+
+// ── 열어 둔 쪽 ──
+const 캐릭터답 = (받은때) => ({ 이름, 챌린저스: true, 가짜: false, 레벨: 270, 경험치: 10, 직업: '히어로', 받은때: new Date(받은때).toISOString(), 길: [], 시즌: { 시작: '2026-12-17', 끝: '2027-03-17', 때: '중', 일차: 7 }, 언제: { 앎: false, 까닭: '날모자람' } });
+const 이번주 = () => 곳('#sec-time .body').모두((x) => x.tag === 'li' && x.attrs.class === 'today').map((x) => x.textContent.match(/(\d+)주차/)[1]);
+
+test('캐릭터 쪽: 늦게 온 통계가 쓰던 수를 지우지 않고, 칸을 나가면 저장되고 다시 그린다', async () => {
+  창고.clear();
+  시각 = 때('2026-12-23T23:59:00');
+  await import('../web/character.js');
+  await 쉼();
+  기다린.캐릭터.shift()(캐릭터답(시각));
+  await 쉼();
+  const 칸 = 찾기(곳('#sec-goods .body'), 'id', 'g-메소'), 다른 = 곳('#sec-gear .body').kids[0];
+  칸.value = '123'; // 아직 칸을 나가지 않아 저장되지 않은 수
+  document.activeElement = 칸;
+  기다린.통계.shift()({ 주: [] });
+  await 쉼();
+  assert.equal(찾기(곳('#sec-goods .body'), 'id', 'g-메소'), 칸);
+  assert.equal(칸.value, '123');
+  assert.notEqual(곳('#sec-gear .body').kids[0], 다른); // 다른 묶음은 늦게 온 값으로 다시 그렸다
+  document.activeElement = null;
+  칸.on.change();
+  assert.equal(저장.재화(이름).메소, '123');
+  assert.notEqual(찾기(곳('#sec-goods .body'), 'id', 'g-메소'), 칸);
+});
+test('캐릭터 쪽: 열어 둔 채 목요일 0시가 지나면 「몇 주차」도 넘어간다', () => {
+  때맞춤('2026-12-23T23:59:30');
+  assert.deepEqual(이번주(), ['1']);
+  assert.match(곳('#sec-time .sum').textContent, /^1주차/);
+  때맞춤('2026-12-24T00:00:30');
+  assert.deepEqual(이번주(), ['2']);
+  assert.match(곳('#sec-time .sum').textContent, /^2주차/);
+  assert.match(곳('#todo').textContent, /이번 주\(2주차\)에 할 것/);
+});
+test('상태: 지금을 넘기지 않으면 받은 때로, 시즌 앞이면 시즌 첫날로 센다', () => {
+  const r = 캐릭터답(때('2026-12-23T23:59:00'));
+  assert.equal(셈.상태(r).지금, '2026-12-23T23:59');
+  assert.equal(셈.상태(r, [], 때('2026-12-24T00:01:00')).지금, '2026-12-24T00:01');
+  assert.equal(셈.상태({ ...r, 시즌: { ...r.시즌, 때: '전' } }, [], 때('2026-12-16T12:00:00')).지금, 셈.시즌첫때);
+  assert.equal(셈.상태(null, [], 때('2027-01-20T12:00:00')).지금, 셈.시즌첫때); // 캐릭터 값이 없으면 1일차부터의 계획
+});
+test('계산판: 받는 동안 적은 수는 늦게 온 능력치가 덮거나 지우지 않는다', async () => {
+  창고.clear();
+  document.activeElement = null;
+  곳('#lv').value = '270'; 곳('#use').value = '보스';
+  await import('../web/calc.js');
+  const 능력 = 곳('#stats').querySelectorAll('input');
+  곳('#name').value = 이름;
+  const 끝남 = 곳('#load').on.submit({ preventDefault() {} });
+  await 쉼();
+  const 메소 = 찾기(곳('#goods'), 'id', 'g-메소');
+  메소.value = '77'; document.activeElement = 메소;
+  곳('#lv').value = '281'; 능력[0].value = '55555';
+  기다린.캐릭터.shift()({ ...캐릭터답(시각), 능력치: { final_stat: [{ stat_name: 'STR', stat_value: 100 }, { stat_name: 'DEX', stat_value: 200 }] } });
+  await 끝남;
+  assert.deepEqual([능력[0].value, String(능력[1].value), 곳('#lv').value], ['55555', '200', '281']);
+  assert.equal(찾기(곳('#goods'), 'id', 'g-메소'), 메소);
+  assert.equal(메소.value, '77');
+  document.activeElement = null;
+  메소.on.change();
+  assert.equal(저장.재화(이름).메소, '77'); // 받아 온 캐릭터의 것으로 남는다
+  assert.equal(찾기(곳('#goods'), 'id', 'g-메소').value, '77');
+});

@@ -119,7 +119,7 @@ function 보스칸(ctx) {
   const 줄 = (x) => {
     const id = 'boss ' + x.키, 칸 = h('input', { type: 'checkbox', id, 'data-f': id, checked: 켜짐.has(x.키) });
     칸.addEventListener('change', () => {
-      const r = 체크({ 키: x.키, 켬: 칸.checked, 때: ctx.때, 적힌: 저장.잡은(ctx.이름), 깬: 저장.보스(ctx.이름) });
+      const r = 체크({ 키: x.키, 켬: 칸.checked, 때: ctx.때, 누른때: Date.now(), 적힌: 저장.잡은(ctx.이름), 깬: 저장.보스(ctx.이름) });
       저장.잡은쓰기(ctx.이름, r.적힌);
       저장.보스쓰기(ctx.이름, r.깬);
       ctx.다시();
@@ -387,7 +387,7 @@ export function 성장그림(ctx, 길 = []) {
   const 선 = [[1, 260], ...셈.첫주표(ctx.s).날.map((d) => [d.일차, d.레벨]), ...셈.시간줄(ctx.목표id).map((w) => [w.주 * 7, w.레벨])];
   const 점들 = 길.filter((p) => p.일차 >= 1 && p.레벨 >= 260).map((p) => [p.일차, p.레벨 + (p.경험치 || 0) / 100]);
   // 위 끝은 계획에 맞춘 286레벨. 내 레벨이 더 높으면 거기까지 늘리고, 눈금 글은 겹치지 않게 띄운다
-  const 위 = Math.max(286, ...점들.map((p) => p[1])), 눈금 = 위 === 286 ? [260, 270, 280, 285] : Array.from({ length: 10 }, (_, i) => 260 + i * (위 > 330 ? 20 : 10)).filter((lv) => lv <= 위);
+  const 위 = Math.max(286, ...점들.map((p) => p[1])), 눈금 = 위 < 290 ? [260, 270, 280, 285] : Array.from({ length: 10 }, (_, i) => 260 + i * (위 > 330 ? 20 : 10)).filter((lv) => lv <= 위);
   const W = 640, H = 260, x = (일) => 40 + (일 - 1) / 90 * (W - 56), y = (lv) => 16 + (위 - lv) / (위 - 260) * (H - 48);
   const 꺾 = (a) => a.map(([일, lv], i) => `${i ? 'L' : 'M'}${x(일).toFixed(1)} ${y(lv).toFixed(1)}`).join('');
   const 끝 = 점들[점들.length - 1];

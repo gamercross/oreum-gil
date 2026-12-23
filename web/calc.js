@@ -5,7 +5,7 @@ import { 이름_더하기, 이름말, 시험이름 } from '/lib/share.js';
 import * as 셈 from '/lib/next.js';
 import { 시험 } from '/nav.js';
 import { 받기, 깬보스 } from '/climb-data.js';
-import { $, h, 수, 링크, 그대로, 접기, 세줄, 저장, 음수글 } from '/view.js';
+import { $, h, 수, 링크, 그대로, 접기, 세줄, 저장, 음수글, 채움, 늦게그림 } from '/view.js';
 import * as 묶음 from '/sections.js';
 import { 풀이달기 } from '/words.js';
 
@@ -13,7 +13,6 @@ const 칸들 = ['STR', 'DEX', 'INT', 'LUK', '공격력', '마력', '데미지', 
 const 폼 = $('#stats');
 폼.append(...칸들.map((k, i) => h('span', { class: 'field' }, h('label', { for: 's' + i, text: k }), h('input', { id: 's' + i, type: 'number', min: 0, step: 'any', inputmode: 'decimal', 'data-k': k }))));
 let 답 = null;
-const 채움 = (e, 것) => e.replaceChildren(...것.flat().filter(Boolean));
 
 // 빈 칸과 0보다 작은 수는 안 적은 것으로 본다
 const 읽은능력치 = () => ({ final_stat: [...폼.querySelectorAll('input')].filter((i) => i.value !== '' && Number(i.value) >= 0).map((i) => ({ stat_name: i.dataset.k, stat_value: Number(i.value) })) });
@@ -51,7 +50,7 @@ function 재화() {
     const 이름 = 답?.이름 ?? '', s = 셈.상태(답, 이름 ? 깬보스(이름) : []);
     // 받아 온 코어 레벨이 있으면 거기서부터, 없으면(챌린저스가 아니거나 6차 전, 못 받음) 처음부터 센다
     const 받은헥사 = 답?.헥사?.length ? { 직업: 답.직업, 헥사: 답.헥사, 헥사스탯: 답.헥사스탯 ?? null } : {};
-    채움($('#goods'), 묶음.재화칸({ 이름, s, 목표id: 저장.목표(), 다시: 재화, 시험: !!(시험 || 답?.가짜), ...받은헥사 }));
+    채움($('#goods'), 묶음.재화칸({ get 이름() { return 답?.이름 ?? ''; }, s, 목표id: 저장.목표(), 다시: 재화, 시험: !!(시험 || 답?.가짜), ...받은헥사 }));
     풀이달기($('#goods'), 'goods', $('#h-goods').textContent);
   });
 }
@@ -67,12 +66,14 @@ $('#load').addEventListener('submit', async (e) => {
   칸.removeAttribute('aria-invalid');
   if (까닭) { $('#say').textContent = 이름말($('#name').value); 칸.setAttribute('aria-invalid', 'true'); 칸.focus(); return; }
   $('#say').textContent = '받아 오는 중이에요.';
+  // 받는 동안 고쳐 적은 칸은 늦게 온 값으로 덮지 않는다
+  const 앞값 = new Map([...폼.querySelectorAll('input'), $('#lv')].map((i) => [i, i.value])), 넣기 = (i, v) => { if (i.value === 앞값.get(i)) i.value = v; };
   const r = await 받기(이름들[0], '헥사');
   if (!r.답) { $('#say').textContent = r.오류; return; }
   답 = r.답;
-  for (const i of 폼.querySelectorAll('input')) i.value = 답.능력치?.final_stat.find((x) => x.stat_name === i.dataset.k)?.stat_value ?? '';
+  for (const i of 폼.querySelectorAll('input')) 넣기(i, 답.능력치?.final_stat.find((x) => x.stat_name === i.dataset.k)?.stat_value ?? '');
   $('#say').textContent = 답.능력치 ? `${답.이름}의 능력치를 채웠어요.` : '능력치를 받지 못했어요. 직접 적어 주세요.';
-  if (답.레벨 >= 260) $('#lv').value = 답.레벨;
-  셈하기(); 하이퍼(); 재화();
+  if (답.레벨 >= 260) 넣기($('#lv'), 답.레벨);
+  셈하기(); 하이퍼(); 늦게그림(재화);
 });
 셈하기(); 하이퍼(); 재화();

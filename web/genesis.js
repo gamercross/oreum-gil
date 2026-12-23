@@ -40,7 +40,9 @@ function 내셈(ctx) {
   const 값 = { 보스: Object.fromEntries((장부.length ? 장부 : 챌길(이번)).map((b) => [b.이름, b.난이도])), 빈주: [], 가진: '', 패스: true, ...있던 };
   if (Number(값.가진) < 0) 값.가진 = ''; // 0보다 작은 수는 안 적은 것으로 본다
   // 가진 흔적을 적었으면, 이번 주(검은 마법사는 이번 달)에 벌써 잡은 보스의 몫은 그 안에 들어 있다. 보스 장부의 체크와 아래 두 칸으로 안다
-  const 장부잡은 = ctx.때 === undefined ? [] : 잡음(ctx.때, 저장.잡은(ctx.이름)).filter((x) => x.흔적).map((x) => x.이름);
+  //   가진 흔적을 적은 뒤에 체크한 보스는 그 안에 없으니 더한다. 둘 가운데 하나라도 때가 없으면(옛 저장값) 들어 있다고 본다
+  const 적힌 = 저장.잡은(ctx.이름), 뒤에잡음 = (x) => 적힌[x.키][2] > 값.가진때;
+  const 장부잡은 = ctx.때 === undefined ? [] : 잡음(ctx.때, 적힌).filter((x) => x.흔적 && !뒤에잡음(x)).map((x) => x.이름);
   const 셈하기 = (값) => 해방셈({
     보스: Object.entries(값.보스).filter(([, d]) => d).map(([이름, 난이도]) => ({ 이름, 난이도 })), 시작주: 이번, 오늘, 빈주: 값.빈주, 가진: 값.가진, 패스: 값.패스,
     이미: !(Number(값.가진) > 0) ? [] : [...장부잡은, ...(값.돈주 === 이주 ? Object.keys(흔적값).filter((이름) => 이름 !== 월간) : []), ...(값.돈달 === 이달 ? [월간] : [])],
@@ -65,7 +67,7 @@ function 내셈(ctx) {
     return h('label', { class: 'keep' }, c, h('span', { text: `${w}주 ${월일(주날(w))}~` }));
   });
   const 가진 = h('input', { type: 'number', min: 0, max: 필요, inputmode: 'numeric', placeholder: '0', id: 'gn-have', 'data-f': 'gn-have', value: 값.가진 });
-  가진.addEventListener('change', () => 쓰기({ 가진: 적은값(`${ctx.이름} gn-have`, 가진.value) }));
+  가진.addEventListener('change', () => 쓰기({ 가진: 적은값(`${ctx.이름} gn-have`, 가진.value), 가진때: Date.now() }));
   // 돈주 · 돈달 = 체크한 주의 목요일 · 체크한 달. 주나 달이 바뀌면 저절로 풀린다
   const 돈칸 = (키, 열쇠, 말) => {
     const c = h('input', { type: 'checkbox', id: 'gn-' + 키, 'data-f': 'gn-' + 키, checked: 값[키] === 열쇠 });

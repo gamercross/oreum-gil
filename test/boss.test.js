@@ -128,7 +128,7 @@ test('화면: 누르면 브라우저에만 남고 합이 바뀐다. 서버에는
   assert.equal(보.장부.filter((x) => 상자(화면(), x.키)).length, 보.장부.length);
   const c = 상자(화면(), '하드 스우'); c.checked = true; c.on.change();
   assert.match(화면().textContent, /이번 주 결정석 4,890만 메소 · 주간 보스 1 \/ 12/);
-  assert.deepEqual(JSON.parse(창고.get('oreum:kill:v1'))[이름], { '하드 스우': ['2026-12-17', true] });
+  assert.deepEqual(JSON.parse(창고.get('oreum:kill:v1'))[이름]['하드 스우'].slice(0, 2), ['2026-12-17', true]); // 셋째는 누른 때
   assert.deepEqual(JSON.parse(창고.get('oreum:boss:v1'))[이름], ['하드 스우']);
   assert.match(화면('2026-12-24T00:00:00').textContent, /이번 주 결정석 0만 메소 · 주간 보스 0 \/ 12/);
   assert.equal(서버부름, 0);

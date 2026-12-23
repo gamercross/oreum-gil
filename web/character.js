@@ -5,7 +5,7 @@ import { 시험 } from '/nav.js';
 import { 산 } from '/mountain.js';
 import { 받기, 풀기, 못푼, 깬보스, 루트받기, 통계받기, 비우기 } from '/climb-data.js';
 import { 기록비우기 } from '/history.js';
-import { $, h, s as 그림, 수, 그대로, 저장, 알림 } from '/view.js';
+import { $, h, s as 그림, 수, 그대로, 저장, 알림, 채움, 날지킴 } from '/view.js';
 import * as 묶음 from '/sections.js';
 import { 풀이달기 } from '/words.js';
 import { 낀템비교 } from '/lib/mine.js';
@@ -21,7 +21,6 @@ const 그리기 = 산($('#peak'), (n) => { 고른 = n; 다시(); });
 const 사람들 = () => [이름, ...이름들_읽기(location.hash).filter((n) => n !== 이름)].slice(0, 6);
 const 속 = (id) => document.querySelector(`#sec-${id} .body`);
 const 요약 = (id, 말) => { document.querySelector(`#sec-${id} .sum`).textContent = 말; };
-const 채움 = (e, 것) => e.replaceChildren(...것.flat().filter(Boolean));
 
 function 산그림(사람) {
   const 목록 = 사람.map((n, i) => { const r = 받은.get(n); return { ...(!r ? 못푼(n, '받아 오는 중이에요') : r.답 ? 풀기(r.답) : 못푼(n, '값을 받지 못했어요')), c: i }; });
@@ -120,10 +119,7 @@ if (!이름) {
   $('#who-name').textContent = 이름;
   addEventListener('hashchange', 불러오기);
   // 열어 둔 채 0시가 지나면 오늘 · 이번 주 체크를 다시 그린다. 서버에는 묻지 않는다
-  let 본날 = 셈.날열쇠(Date.now());
-  const 날바뀜 = () => { const 날 = 셈.날열쇠(Date.now()); if (날 !== 본날) { 본날 = 날; 다시(); } };
-  document.addEventListener('visibilitychange', 날바뀜);
-  setInterval(날바뀜, 60000);
+  날지킴(() => 셈.날열쇠(Date.now()), 다시);
   불러오기();
   루트받기().then((a) => { 루트들 = a; 다시(); });
   통계받기().then((t) => { 통계 = t; 다시(); });

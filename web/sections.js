@@ -69,7 +69,7 @@ function 앞뒤칸(ctx) {
 // 처음 온 사람 · 돌아온 사람: 지금 받은 레벨로 고르고, 누르면 바꾼다(이 브라우저에만). 갈래마다 첫 주 할 일 다섯
 export function 갈래칸(ctx) {
   const 자동 = 가름(ctx.s.레벨 === null ? null : { 레벨: ctx.s.레벨 }), 고른 = 저장.갈래(ctx.이름) ?? 자동.갈래, 갈 = 갈래들[고른];
-  const 고름 = (id) => 단추(갈래들[id].이름, () => { 저장.갈래쓰기(ctx.이름, id); ctx.다시(); 알림(`첫 주 할 일을 「${갈래들[id].이름}」 것으로 바꿨어요.`); }, { class: 'link pickroute', 'data-f': 'start ' + id, 'aria-pressed': String(id === 고른) });
+  const 고름 = (id) => 단추(갈래들[id].이름, () => { 저장.갈래쓰기(ctx.이름, id); ctx.다시(); 알림(`첫 주 할 일을 「${갈래들[id].이름}」 것으로 바꿨어요.`); }, { 'data-f': 'start ' + id, 'aria-pressed': String(id === 고른) });
   return [
     h('h3', { text: '첫 주 할 일' }),
     h('p', { class: 'pairpick' }, ...Object.keys(갈래들).map(고름)),
@@ -357,7 +357,7 @@ export function 재화칸(ctx) {
   const 재 = 저장.재화(ctx.이름);
   const 칸 = (키, 말) => {
     const i = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', id: 'g-' + 키, 'data-f': 'g-' + 키, value: 재[키] ?? '' });
-    i.addEventListener('change', () => { 저장.재화쓰기(ctx.이름, { ...저장.재화(ctx.이름), [키]: 적은값(`${ctx.이름} g-${키}`, i.value) }); ctx.다시(); 알림([Number(i.value) < 0 ? 음수글 : '', ...[...document.querySelectorAll('#goods-now .what')].map((e) => e.textContent)].filter(Boolean).join(' ')); });
+    i.addEventListener('change', () => { 저장.재화쓰기(ctx.이름, { ...저장.재화(ctx.이름), [키]: 적은값(`${ctx.이름} g-${키}`, i.value) }); ctx.다시(); 알림([Number(i.value) < 0 ? 음수글 : '', [...document.querySelectorAll('#goods-now .what')].map((e) => e.textContent).join('. ')].filter(Boolean).join(' ')); });
     return h('p', { class: 'field' }, h('label', { for: 'g-' + 키, text: 말 }), i);
   };
   const 메 = 셈.메소셈(메소차례[ctx.목표id], 재.메소), 다음 = 메.find((x) => x.됨 === false), 살 = 메.filter((x) => x.됨);
@@ -383,16 +383,18 @@ export function 재화칸(ctx) {
 
 // ── 성장판: 계획 레벨(점선)과 내가 온 길(실선), 13주 ──
 export function 성장그림(ctx, 길 = []) {
-  const W = 640, H = 260, x = (일) => 40 + (일 - 1) / 90 * (W - 56), y = (lv) => 16 + (286 - lv) / 26 * (H - 48);
   const 선 = [[1, 260], ...셈.첫주표(ctx.s).날.map((d) => [d.일차, d.레벨]), ...셈.시간줄(ctx.목표id).map((w) => [w.주 * 7, w.레벨])];
   const 점들 = 길.filter((p) => p.일차 >= 1 && p.레벨 >= 260).map((p) => [p.일차, p.레벨 + (p.경험치 || 0) / 100]);
+  // 위 끝은 계획에 맞춘 286레벨. 내 레벨이 더 높으면 거기까지 늘리고, 눈금 글은 겹치지 않게 띄운다
+  const 위 = Math.max(286, ...점들.map((p) => p[1])), 눈금 = 위 === 286 ? [260, 270, 280, 285] : Array.from({ length: 10 }, (_, i) => 260 + i * (위 > 330 ? 20 : 10)).filter((lv) => lv <= 위);
+  const W = 640, H = 260, x = (일) => 40 + (일 - 1) / 90 * (W - 56), y = (lv) => 16 + (위 - lv) / (위 - 260) * (H - 48);
   const 꺾 = (a) => a.map(([일, lv], i) => `${i ? 'L' : 'M'}${x(일).toFixed(1)} ${y(lv).toFixed(1)}`).join('');
   const 끝 = 점들[점들.length - 1];
   const 말 = 끝 ? `${끝[0]}일차에 ${Math.floor(끝[1])}레벨` : '아직 온 길이 없어요';
   return [
     h('p', { class: 'basis', text: `점선은 계획 레벨, 실선은 내 레벨. ${말}.` }),
     그림('svg', { class: 'grow', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `13주 레벨 그림. ${말}` },
-      ...[260, 270, 280, 285].map((lv) => 그림('text', { x: 4, y: y(lv) + 5, text: lv })),
+      ...눈금.map((lv) => 그림('text', { x: 4, y: y(lv) + 5, text: lv })),
       ...[1, 5, 9, 13].map((w) => 그림('text', { x: x((w - 1) * 7 + 1), y: H - 6, text: `${w}주` })),
       그림('path', { class: 'plan', d: 꺾(선) }),
       점들.length ? 그림('path', { class: 'mine', d: 꺾(점들) }) : null,

@@ -29,6 +29,25 @@ export const 세줄 = (무엇, 까닭, 출처) => [h('span', { class: 'what', te
 // 화면 낭독기에게 한 줄 알린다. 다시 그려도 남는 칸(#live)에 적어야 읽힌다
 export const 알림 = (말) => { const e = document.getElementById('live'); if (e) e.textContent = 말; };
 
+// 칸 속을 새로 채운다. 날이 바뀌어 다시 그리는 동안에는, 쓰던 칸이 든 묶음은 그대로 둔다
+let 쓰던칸 = null;
+export const 두는곳 = (e) => !!쓰던칸 && !!e?.contains?.(쓰던칸);
+export const 채움 = (e, 것) => { if (!두는곳(e)) e.replaceChildren(...것.flat().filter(Boolean)); };
+// 열어 둔 채 0시가 지나면 다시 그린다. 칸에 쓰던 중이면 그 묶음만 두고 그리고, 그 묶음은 칸을 나간 뒤에 그린다
+export function 날지킴(오늘, 다시) {
+  let 본날 = 오늘(), 밀림 = false;
+  const 보기 = () => {
+    const 날 = 오늘(), 지금칸 = document.activeElement, 칸 = 지금칸?.matches?.('input:not([type="checkbox"]), select') ? 지금칸 : null;
+    if (날 === 본날 && !(밀림 && !칸)) return;
+    본날 = 날;
+    밀림 = !!칸;
+    쓰던칸 = 칸;
+    try { 다시(); } finally { 쓰던칸 = null; }
+  };
+  document.addEventListener('visibilitychange', 보기);
+  setInterval(보기, 60000);
+}
+
 // 다시 그려도 키보드 자리를 지킨다
 export function 그대로(그리기) {
   const f = document.activeElement?.getAttribute?.('data-f');

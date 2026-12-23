@@ -2,7 +2,7 @@
 //   한 펼침 칸(details)마다 낱말 하나에 한 번만. 누를 수 있는 것(summary · label · a) 안에는 넣지 않고 그 뒤(summary는 펼친 안)에 붙인다.
 //   칸 속을 새로 그린 다음에 부른다. 이미 훑은 마디는 다시 건드리지 않는다.
 import { 낱말찾기 } from '/lib/words.js';
-import { h, 링크 } from '/view.js';
+import { h, 링크, 두는곳 } from '/view.js';
 
 const 펼친 = new Set();
 const 지난 = new WeakSet(); // 이미 훑은 마디. 다시 그려도 그대로 남는 칸(강화 기록)에 「?」가 겹치지 않게
@@ -77,7 +77,7 @@ function 펼침칸(d, 키) {
 
 // 뿌리 = 새로 그린 칸. 키 = 그 칸의 이름(펼쳐 둔 풀이를 다시 그려도 기억). 머리 = 칸 밖 제목의 글(그 낱말은 칸 맨 위 줄에)
 export function 풀이달기(뿌리, 키, 머리 = '') {
-  if (!뿌리?.childNodes) return; // 시험의 흉내 화면에는 글 마디가 없다
+  if (!뿌리?.childNodes || 두는곳(뿌리)) return; // 시험의 흉내 화면에는 글 마디가 없다. 새로 그리지 않은 묶음에는 이미 붙어 있다
   const 본 = new Set(), 찾음 = 낱말찾기(머리, 본);
   걷기(뿌리, 본, 키);
   if (찾음.length) 뿌리.insertBefore(머리줄(찾음, 키), 뿌리.firstChild);

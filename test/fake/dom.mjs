@@ -13,6 +13,8 @@ export class 칸 {
   replaceChildren(...a) { this.kids = []; this.글 = ''; this.append(...a); }
   addEventListener(이름, f) { this.on[이름] = f; }
   focus() {}
+  contains(e) { return this.모두((x) => x === e).length > 0; }
+  matches() { return (this.tag === 'input' && this.attrs.type !== 'checkbox') || this.tag === 'select'; } // 화면이 묻는 말은 「쓰는 칸인가」 하나뿐이다
   모두(고름) { return [this, ...this.kids.filter((c) => c instanceof 칸).flatMap((c) => c.모두(() => true))].filter(고름); }
   querySelectorAll(q) { return q === 'input' ? this.모두((e) => e.tag === 'input') : []; }
   querySelector() { return null; }

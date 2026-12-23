@@ -1,4 +1,4 @@
-// 누르는 곳이 서로 가리지 않나: 진짜 크롬으로 링크 글자의 위아래 20% · 50% · 80% 자리를 짚어 본다.
+// 누르는 곳이 서로 가리지 않나: 진짜 크롬으로 링크 글자의 맨 위 5%부터 맨 아래 95%까지 짚어 본다.
 //   크롬이 있어야 하므로 자리를 알려 줄 때만 돈다. 예: CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node --test test/tap-area.test.js
 //   가짜 자료로 이 컴퓨터 안에서만 열고, 바깥 주소는 모두 막는다.
 import { test } from 'node:test';
@@ -25,7 +25,7 @@ async function 크롬(길) {
   return { 보냄, 끔: async () => { const 끝 = new Promise((r) => p.once('exit', r)); await 보냄('Browser.close').catch(() => p.kill()); await Promise.race([끝, 잠깐(5000)]); try { fs.rmSync(방, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* 임시 폴더는 남아도 된다 */ } } };
 }
 
-// 쪽 안에서 도는 셈. 링크 글자의 줄마다 세 자리, 「?」는 가운데 한 자리
+// 쪽 안에서 도는 셈. 링크 글자의 줄마다 일곱 자리, 「?」는 가운데 한 자리
 const 재기 = `(async () => {
   const 가림 = [], 열기 = (열) => document.querySelectorAll('button.q').forEach((q) => { if (q.checkVisibility() && (q.getAttribute('aria-expanded') === 'true') !== 열) q.click(); });
   const 짚기 = (e, 줄, 자리들, 풀이) => { scrollTo(0, scrollY + 줄().top - 300); const r = 줄(); for (const f of 자리들) { const 맞 = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * f); if (맞 && !e.contains(맞) && 맞.closest('a, button, summary, input')) 가림.push([풀이, Math.round(f * 100) + '%', (e.getAttribute('aria-label') || e.textContent).trim().slice(0, 24), '←', (맞.closest('a, button, summary, input').getAttribute('aria-label') || 맞.textContent).trim().slice(0, 24)].join(' ')); } };
@@ -33,7 +33,7 @@ const 재기 = `(async () => {
   document.querySelectorAll('details').forEach((d) => { d.open = true; });
   for (const 열 of [false, true]) {
     열기(열); await new Promise((r) => setTimeout(r, 100));
-    for (const a of document.querySelectorAll('main a')) { if (!a.checkVisibility()) continue; const g = document.createRange(); g.selectNodeContents(a); const n = g.getClientRects().length; for (let i = 0; i < n; i += 1) { 수 += 1; 짚기(a, () => g.getClientRects()[i], [0.2, 0.5, 0.8], 열 ? '풀이 펼침' : '풀이 접음'); } }
+    for (const a of document.querySelectorAll('main a')) { if (!a.checkVisibility()) continue; const g = document.createRange(); g.selectNodeContents(a); const n = g.getClientRects().length; for (let i = 0; i < n; i += 1) { 수 += 1; 짚기(a, () => g.getClientRects()[i], [0.05, 0.1, 0.2, 0.5, 0.8, 0.9, 0.95], 열 ? '풀이 펼침' : '풀이 접음'); } }
     for (const q of document.querySelectorAll('main button.q')) if (q.checkVisibility()) { 수 += 1; 짚기(q, () => q.getBoundingClientRect(), [0.5], 열 ? '풀이 펼침' : '풀이 접음'); }
   }
   let 넘침 = 0; for (const e of document.querySelectorAll('main *')) { const r = e.getBoundingClientRect(); if (e.checkVisibility() && r.width && !e.closest('.scroll, .sr, svg') && (r.right > innerWidth + 1 || r.left < -1)) 넘침 += 1; }

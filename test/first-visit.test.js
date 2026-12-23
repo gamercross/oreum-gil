@@ -73,6 +73,45 @@ test('이름: 가운데가 떨어져 있으면 한 사람인지 둘인지에 맞
   for (const 글 of ['', '  ', '-1', ' ㄱㄴ ', '나쁜 이름!']) assert.equal(share.이름말(글), '이름은 한글 · 영문 · 숫자로 12자까지예요.');
 });
 
+test('이름: 끝에 붙은 쉼표는 떼고 받고, 전각 쉼표는 보통 쉼표와 같게 본다', () => {
+  for (const 글 of ['눈사람, ', '눈사람,', '눈사람，', ' 눈사람 , ,']) assert.deepEqual(share.이름_더하기([], 글), { 이름들: ['눈사람'], 까닭: null }, 글);
+  assert.equal(share.이름_더하기([], '눈사람，토끼').까닭, '꼴');
+  assert.equal(share.이름말('눈사람，토끼'), '한 번에 한 사람씩 적어 주세요.');
+  assert.equal(share.이름말('가짜 눈사람，'), share.이름말('가짜 눈사람'));
+  for (const 글 of [',', '，', ', ,']) assert.equal(share.이름말(글), '이름은 한글 · 영문 · 숫자로 12자까지예요.', 글);
+});
+
+test('재화 칸: 화면 낭독기에는 항목 사이를 마침표로 끊어 알린다', () => {
+  창고.clear();
+  const 원래 = [document.querySelectorAll, document.getElementById], 줄 = {};
+  document.querySelectorAll = (q) => (q === '#goods-now .what' ? ['다음에 살 것', 'HEXA 다음'].map((textContent) => ({ textContent })) : []);
+  document.getElementById = (id) => (id === 'live' ? 줄 : null);
+  try {
+    const i = 찾기(화면(묶음.재화칸({ 이름: '다', s: 셈.상태(null), 목표id: 'gm', 읽기만: false, 다시() {} })), 'id', 'g-메소');
+    i.value = '5'; i.on.change();
+    assert.equal(줄.textContent, '다음에 살 것. HEXA 다음');
+    i.value = '-5'; i.on.change();
+    assert.equal(줄.textContent, '0보다 작은 수는 빼고 셈했어요. 다음에 살 것. HEXA 다음');
+  } finally { [document.querySelectorAll, document.getElementById] = 원래; }
+});
+
+test('성장 그림: 350레벨까지 점이 그림 안에 있고 눈금 글이 겹치지 않는다', () => {
+  const 그림 = (lv) => 화면(묶음.성장그림({ s: 셈.상태(null), 목표id: 'gm' }, [{ 일차: 1, 레벨: 260, 경험치: 0 }, { 일차: 50, 레벨: lv, 경험치: 50 }]));
+  for (const lv of [270, 286, 287, 289, 300, 329, 330, 350]) {
+    const e = 그림(lv), 점 = Number(e.모두((x) => x.tag === 'circle')[0].attrs.cy), 눈금 = e.모두((x) => x.tag === 'text' && x.attrs.x === '4').map((x) => Number(x.attrs.y));
+    assert.ok(점 >= 8 && 점 <= 240, `${lv}레벨 점 ${점}`);
+    // 폰에서는 글자가 26이다. 286까지의 눈금(280 · 285)은 예전 그대로 둔다
+    if (lv > 286) 눈금.slice(1).forEach((y, i) => assert.ok(눈금[i] - y >= 26, `${lv}레벨 눈금 ${눈금}`));
+  }
+  assert.equal(그림(280).모두((x) => x.tag === 'circle')[0].attrs.cy, String(16 + 5.5 / 26 * 212)); // 286까지는 예전과 같은 자리
+});
+
+test('첫 주 할 일의 단추에는 루트 고르기의 이름표를 달지 않는다(그림표가 #ways .pickroute 첫 번째를 짚는다)', () => {
+  const e = 화면(묶음.갈래칸({ 이름: '라', s: 셈.상태(null), 목표id: 'gm', 읽기만: false, 다시() {} }));
+  assert.equal(e.모두((x) => /^start /.test(x.attrs['data-f'] ?? '')).length, 2);
+  assert.equal(e.모두((x) => /pickroute/.test(x.attrs.class ?? '')).length, 0);
+});
+
 test('Green: 뜻을 짧게 적고 뜻이 있는 공식 글로 잇는다', () => {
   const x = 셈.다음할것(셈.상태(null)).find((t) => t.id === '그린');
   assert.match(x.왜, /10개보다 적으면 저절로 Green/);

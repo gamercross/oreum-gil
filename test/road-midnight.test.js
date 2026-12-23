@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { 켜기 } from './fake/dom.mjs';
+import { 켜기, 찾기 } from './fake/dom.mjs';
 
 const { 곳, 문서일 } = 켜기({ pathname: '/road' });
 const 원래 = { now: Date.now, setInterval: globalThis.setInterval, fetch: globalThis.fetch };
@@ -28,7 +28,8 @@ test('자정이 지나면 「오늘」이 옮겨 간다', () => {
 test('칸에 쓰던 중이면 그 칸은 두고 「오늘」만 옮긴다. 칸을 나가면 나머지도 따라온다', () => {
   const 전 = 해방();
   assert.ok(전);
-  document.activeElement = { matches: () => true, getAttribute: () => null };
+  document.activeElement = 찾기(곳('#sec-genesis .body'), 'id', 'gn-have');
+  assert.ok(document.activeElement);
   때맞춤('2026-12-22T00:00:30+09:00');
   assert.deepEqual(오늘(), ['6']);
   assert.equal(해방(), 전);

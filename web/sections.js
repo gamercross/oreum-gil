@@ -215,6 +215,7 @@ export function 맞춤칸(ctx) {
     r.상태 === '없음' ? h('p', { class: 'muted', text: '억지로 권하지 않아요. 모자란 만큼은 아래에 있어요.' }) : null,
     권 ? h('p', { class: 'big', id: 'fit-say', text: `「${권.이름}」 길을 권해요` }) : null,
     권 ? h('ul', { class: 'steps', id: 'fit-why' }, ...까닭(r).map(줄)) : null,
+    권 ? 경고줄(권, { id: 'fit-warn' }) : null,
     권 ? h('p', { class: 'muted', id: 'fit-note', text: `영상의 말을 줄인 것이고 확인한 사실이 아니에요.${끝 ? ` 이 영상은 시즌 ${끝}일차까지의 안내이고, 오늘은 시즌 ${오늘}일차예요.` : ''}` }) : null,
     권 ? 고르기(권, 'fit-go') : null,
     다른.length ? h('p', { class: 'what', text: '다른 길' }) : null,
@@ -224,10 +225,12 @@ export function 맞춤칸(ctx) {
   ];
 }
 
+// 영상이 한 경고(카드의 「경고」): 권한 길의 까닭 아래와 루트 카드 속이 같은 줄을 쓴다. 경고가 없는 카드에는 아무것도 안 나온다
+const 경고줄 = (c, 속 = {}) => (c.경고?.length ? h('ul', { class: 'items', ...속 }, ...c.경고.map((w) => h('li', {}, h('p', { class: 'wins' }, h('strong', { text: w.말 + ' ' }), 링크(근거(c, w.시각)))))) : null);
 const 시각줄 = (카드, 말, 시각) => h('li', {}, h('span', { text: 말 + ' ' }), 시각 ? 링크(근거(카드, 시각)) : null);
 const 카드속 = (c) => [
   h('p', { class: 'basis', text: `${c.유튜버} · 「${c.제목}」 · ${c.올린날} 올림` }),
-  c.경고 ? h('ul', { class: 'items' }, ...c.경고.map((w) => h('li', {}, h('p', { class: 'wins' }, h('strong', { text: w.말 + ' ' }), 링크(근거(c, w.시각)))))) : null,
+  경고줄(c),
   h('ul', { class: 'items' }, ...[['하루 시간', c.전제.하루시간], ['메소', c.전제.메소], ['돈 · 패스', c.전제.돈]].map(([k, v]) => 시각줄(c, `${k} · ${v.말}`, v.시각))),
   c.매일.length ? h('h3', { text: '날마다' }) : null, c.매일.length ? h('ul', { class: 'steps' }, ...c.매일.map((x) => 시각줄(c, x.말, x.시각))) : null,
   h('h3', { text: '할 것 차례' }), h('ol', { class: 'steps' }, ...c.할것.map((x, i) => 시각줄(c, x.때 ? `${때말(x.때, i)} · ${x.말}` : x.말, x.시각))),

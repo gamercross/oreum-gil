@@ -321,6 +321,32 @@ test('내게 맞는 길: 하루 시간 · 메소 두 칸을 적으면 길 하나
   assert.equal(글('fit-others'), '지명 · 챌린저: 메소 300억 필요(안 적음)');
 });
 
+test('내게 맞는 길: 권한 길의 영상이 한 경고가 까닭 바로 아래에 그 자리 링크와 함께 나오고, 경고가 없는 길에는 빈 줄도 없다', () => {
+  창고.clear();
+  const 보기 = (분, 억, 길들 = 루트들) => { 저장.하루쓰기(답.이름, 분); 저장.재화쓰기(답.이름, { 메소: 억 }); return 화면(묶음.맞춤칸({ ...맥락(), 루트들: 길들, 루트: null })); };
+  const 링크들 = (e) => e.모두((x) => x.tag === 'a').map((a) => [a.textContent, a.attrs.href]);
+
+  // 120분 · 300억: 챌린저 길을 권하고, 까닭 바로 다음이 경고 한 줄
+  const 챌 = 보기('120', '300'), 경고 = 찾기(챌, 'id', 'fit-warn');
+  assert.equal(찾기(챌, 'id', 'fit-say').textContent, '「지명 · 챌린저」 길을 권해요');
+  assert.equal(경고.kids.length, 1);
+  assert.match(경고.textContent, /300억으로도 1주차 필수 장비를 다 사기 어렵다고 해요/);
+  assert.deepEqual(링크들(경고), [['영상 9:13', 'https://youtu.be/4Oeew0rcJOU?t=553']]);
+  assert.equal(챌.kids.indexOf(경고), 챌.kids.indexOf(찾기(챌, 'id', 'fit-why')) + 1);
+
+  // 경고가 없는 길(그랜드마스터) · 권함이 없을 때 · 경고가 빈 목록일 때: 칸이 아예 없다
+  const 그 = 보기('60', '0');
+  assert.equal(찾기(그, 'id', 'fit-say').textContent, '「지명 · 그랜드마스터」 길을 권해요');
+  assert.equal(찾기(그, 'id', 'fit-warn'), undefined);
+  assert.equal(그.kids[그.kids.indexOf(찾기(그, 'id', 'fit-why')) + 1].attrs.id, 'fit-note');
+  assert.equal(찾기(보기('30', '0'), 'id', 'fit-warn'), undefined);
+  assert.equal(찾기(보기('120', '300', 루트들.map((c) => ({ ...c, 경고: [] }))), 'id', 'fit-warn'), undefined);
+
+  // 카드 데이터로 나온다: 다른 카드에 경고가 생기면 같은 자리에 나온다
+  const 더한 = 루트들.map((c) => (c.id === 'jimyeong-gm' ? { ...c, 경고: [{ 말: '지어낸 경고', 시각: '1:00' }] } : c));
+  assert.match(찾기(보기('60', '0', 더한), 'id', 'fit-warn').textContent, /지어낸 경고/);
+});
+
 test('내게 맞는 길: 읽기만 하는 쪽과 카드를 못 받은 때에는 나오지 않고, 적은 것은 캐릭터마다 따로 남는다', () => {
   창고.clear();
   assert.deepEqual(묶음.맞춤칸({ ...맥락(), 루트들, 루트: null, 읽기만: true }), []);

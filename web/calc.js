@@ -50,13 +50,17 @@ function 재화() {
     const 이름 = 답?.이름 ?? '', s = 셈.상태(답, 이름 ? 깬보스(이름) : []);
     // 받아 온 코어 레벨이 있으면 거기서부터, 없으면(챌린저스가 아니거나 6차 전, 못 받음) 처음부터 센다
     const 받은헥사 = 답?.헥사?.length ? { 직업: 답.직업, 헥사: 답.헥사, 헥사스탯: 답.헥사스탯 ?? null } : {};
-    채움($('#goods'), 묶음.재화칸({ get 이름() { return 답?.이름 ?? ''; }, s, 목표id: 저장.목표(), 다시: 재화, 시험: !!(시험 || 답?.가짜), ...받은헥사 }));
+    채움($('#goods'), 묶음.재화칸({ 이름, s, 목표id: 저장.목표(), 다시: 재화, 시험: !!(시험 || 답?.가짜), ...받은헥사 }));
     풀이달기($('#goods'), 'goods', $('#h-goods').textContent);
   });
 }
 폼.addEventListener('input', 셈하기);
 폼.addEventListener('submit', (e) => e.preventDefault());
 $('#lv').addEventListener('change', 하이퍼);
+// 마지막에 부른 것의 답만 쓴다. 그 답을 기다리는 동안 사람이 고친 칸은 늦게 온 값으로 덮지 않는다
+let 차례 = 0;
+const 고친 = new Set();
+for (const i of [...폼.querySelectorAll('input'), $('#lv')]) i.addEventListener('input', () => 고친.add(i));
 $('#use').addEventListener('change', 하이퍼);
 if (시험) $('#name').value = 시험이름;
 $('#load').addEventListener('submit', async (e) => {
@@ -66,9 +70,10 @@ $('#load').addEventListener('submit', async (e) => {
   칸.removeAttribute('aria-invalid');
   if (까닭) { $('#say').textContent = 이름말($('#name').value); 칸.setAttribute('aria-invalid', 'true'); 칸.focus(); return; }
   $('#say').textContent = '받아 오는 중이에요.';
-  // 받는 동안 고쳐 적은 칸은 늦게 온 값으로 덮지 않는다
-  const 앞값 = new Map([...폼.querySelectorAll('input'), $('#lv')].map((i) => [i, i.value])), 넣기 = (i, v) => { if (i.value === 앞값.get(i)) i.value = v; };
+  const 이번 = ++차례, 넣기 = (i, v) => { if (!고친.has(i)) i.value = v; };
+  고친.clear();
   const r = await 받기(이름들[0], '헥사');
+  if (이번 !== 차례) return;
   if (!r.답) { $('#say').textContent = r.오류; return; }
   답 = r.답;
   for (const i of 폼.querySelectorAll('input')) 넣기(i, 답.능력치?.final_stat.find((x) => x.stat_name === i.dataset.k)?.stat_value ?? '');

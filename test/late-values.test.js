@@ -77,6 +77,54 @@ test('해방: 때가 없는 옛 저장값은 예전처럼 센다(체크한 보�
   assert.equal(주(), 11);
 });
 
+test('해방: 적은 뒤에 체크해 더한 보스는 이름과 되돌리는 법을 말하고, 누르면 뺀 셈으로 돌아온다', () => {
+  const 줄 = () => 찾기(해방화면(), 'id', 'gn-added')?.textContent;
+  const 누르기 = (id) => { const c = 찾기(해방화면(), 'id', id); c.checked = true; c.on.change(); };
+  const 처음 = (보스) => { 창고.clear(); 시각 = 때('2026-12-24T10:00:00'); 저장.해방쓰기('시험', { 보스 }); };
+  const 뒤 = () => { 시각 += 60000; };
+  const 끄기 = (키) => 저장.잡은쓰기('시험', 체크({ 키, 켬: false, 때: 시각, 적힌: 저장.잡은('시험') }).적힌);
+  const 보기 = {
+    '껐다 켬': () => { 잡기(); 뒤(); 가진적기('1410'); assert.equal(줄(), undefined); 뒤(); for (const [이, 난] of Object.entries(고른)) 끄기(`${난} ${이}`); 잡기(); },
+    '먼저 적고 체크': () => { 가진적기('1410'); 뒤(); 잡기(); },
+    '노멀을 하드로': () => { 잡기({ '스우': '노멀', '데미안': '노멀', '루시드': '노멀', '윌': '노멀' }); 뒤(); 가진적기('1410'); 뒤(); 잡기(); },
+  };
+  for (const [말, 하기] of Object.entries(보기)) {
+    처음(고른); 하기();
+    assert.equal(주(), 9, 말);
+    assert.match(줄() ?? '', /스우 · 데미안 · 루시드 · 윌.*이미 가진 흔적에 들었으면 「이번 주 보스는 돌았어요」를 누르세요/, 말);
+    누르기('gn-돈주');
+    assert.deepEqual([주(), 줄()], [10, undefined], 말);
+  }
+  // 검은 마법사는 달마다라 누를 칸이 다르다
+  처음({ ...고른, '검은 마법사': '하드' });
+  가진적기('3210'); 뒤(); 잡기({ ...고른, '검은 마법사': '하드' });
+  const 전 = 주();
+  assert.match(줄(), /검은 마법사.*「이번 주 보스는 돌았어요」 · 「이번 달 검은 마법사는 잡았어요」를 누르세요/);
+  누르기('gn-돈주');
+  assert.match(줄(), /체크한 검은 마법사: .*들었으면 「이번 달 검은 마법사는 잡았어요」를 누르세요/);
+  누르기('gn-돈달');
+  assert.deepEqual([전, 주(), 줄()], [3, 5, undefined]);
+});
+test('해방: 주가 바뀌면 지난주에 적은 값이라고 말하고, 같은 수라도 다시 적으면 사라진다', () => {
+  창고.clear();
+  const 줄 = () => 찾기(해방화면(), 'id', 'gn-old')?.textContent;
+  저장.해방쓰기('시험', { 보스: 고른, 가진: '705' });
+  시각 = 때('2026-12-31T10:00:00');
+  assert.equal(줄(), undefined); // 언제 적었는지 모르는 옛 저장값
+  시각 = 때('2026-12-30T23:59:00'); 가진적기('705');
+  assert.equal(줄(), undefined);
+  시각 = 때('2026-12-31T00:00:30');
+  assert.match(줄() ?? '', /가진 흔적은 지난주에 적은 값이에요/);
+  const i = 찾기(해방화면(), 'id', 'gn-have');
+  i.on.blur(); // 들렀다 나가기만 한 것은 적은 것이 아니다
+  assert.match(줄(), /지난주/);
+  적기(i, '70'); 적기(i, '705'); i.on.blur(); // 같은 수라 브라우저가 change를 내지 않는다
+  assert.equal(줄(), undefined);
+  assert.equal(저장.해방('시험').가진, '705');
+  시각 = 때('2027-01-14T10:00:00');
+  assert.match(줄(), /2주 전에 적은 값/);
+});
+
 // ── 글과 눈금 ──
 test('도전자 장비 5단계: 듄켈 · 265레벨 · 문장 1,750개를 다 말하고 단계표와 같다', async () => {
   const { 첫주, 도전자 } = await import('../lib/plan.js');
@@ -139,25 +187,61 @@ test('상태: 지금을 넘기지 않으면 받은 때로, 시즌 앞이면 시�
   assert.equal(셈.상태({ ...r, 시즌: { ...r.시즌, 때: '전' } }, [], 때('2026-12-16T12:00:00')).지금, 셈.시즌첫때);
   assert.equal(셈.상태(null, [], 때('2027-01-20T12:00:00')).지금, 셈.시즌첫때); // 캐릭터 값이 없으면 1일차부터의 계획
 });
-test('계산판: 받는 동안 적은 수는 늦게 온 능력치가 덮거나 지우지 않는다', async () => {
-  창고.clear();
-  document.activeElement = null;
-  곳('#lv').value = '270'; 곳('#use').value = '보스';
+
+// ── 계산판: 잇달아 부르기 ──
+const 능력답 = (이, 레벨, STR) => ({ ...캐릭터답(시각), 이름: 이, 레벨, 능력치: { final_stat: [{ stat_name: 'STR', stat_value: STR }, { stat_name: 'DEX', stat_value: 200 }] } });
+const 눈사람 = 능력답(이름, 268, 100), 등산가 = 능력답('TestClimber', 281, 999);
+const 능력 = () => 곳('#stats').querySelectorAll('input');
+const 부르기 = async (이) => { 곳('#name').value = 이; const 끝 = 곳('#load').on.submit({ preventDefault() {} }); await 쉼(); return { 끝, 옴: 기다린.캐릭터.shift() }; };
+const 적기 = (칸, v) => { 칸.value = v; 칸.on.input?.(); };
+const 보이는 = () => [곳('#say').textContent.split('의 ')[0], String(곳('#lv').value), String(능력()[0].value)];
+const 계산판 = async () => {
+  창고.clear(); document.activeElement = null;
+  곳('#use').value = '보스';
   await import('../web/calc.js');
-  const 능력 = 곳('#stats').querySelectorAll('input');
-  곳('#name').value = 이름;
-  const 끝남 = 곳('#load').on.submit({ preventDefault() {} });
-  await 쉼();
-  const 메소 = 찾기(곳('#goods'), 'id', 'g-메소');
-  메소.value = '77'; document.activeElement = 메소;
-  곳('#lv').value = '281'; 능력[0].value = '55555';
-  기다린.캐릭터.shift()({ ...캐릭터답(시각), 능력치: { final_stat: [{ stat_name: 'STR', stat_value: 100 }, { stat_name: 'DEX', stat_value: 200 }] } });
-  await 끝남;
-  assert.deepEqual([능력[0].value, String(능력[1].value), 곳('#lv').value], ['55555', '200', '281']);
-  assert.equal(찾기(곳('#goods'), 'id', 'g-메소'), 메소);
-  assert.equal(메소.value, '77');
+  곳('#lv').value = '270';
+};
+const 메소칸 = () => 찾기(곳('#goods'), 'id', 'g-메소');
+// 먼저 부른 이의 재화를 보고 있는 데까지
+const 눈사람보기 = async () => { await 계산판(); 저장.재화쓰기(이름, { 메소: '5' }); 저장.재화쓰기('TestClimber', { 메소: '900' }); const a = await 부르기(이름); a.옴(눈사람); await a.끝; assert.equal(메소칸().value, '5'); };
+
+test('계산판: 잇달아 두 이름을 부르면 어느 답이 먼저 와도 말과 수가 마지막에 부른 캐릭터의 것이다', async () => {
+  for (const 거꾸로 of [false, true]) {
+    await 계산판();
+    const a = await 부르기(이름), b = await 부르기('TestClimber');
+    const 차례 = [() => a.옴(눈사람), () => b.옴(등산가)];
+    for (const f of 거꾸로 ? 차례.reverse() : 차례) { f(); await 쉼(); }
+    await Promise.all([a.끝, b.끝]);
+    assert.deepEqual(보이는(), ['TestClimber', '281', '999'], `거꾸로 ${거꾸로}`);
+  }
+});
+test('계산판: 답을 기다리는 동안 사람이 고친 칸은 덮지 않는다. 같은 수로 고쳐도 고친 것이다', async () => {
+  await 계산판();
+  const a = await 부르기(이름);
+  적기(곳('#lv'), '270'); 적기(능력()[0], '55555'); // 레벨은 처음과 같은 수
+  a.옴(눈사람); await a.끝;
+  assert.deepEqual([능력()[0].value, String(능력()[1].value), 곳('#lv').value], ['55555', '200', '270']);
+  const b = await 부르기('TestClimber'); // 다시 부르면 다시 채운다
+  b.옴(등산가); await b.끝;
+  assert.deepEqual(보이는(), ['TestClimber', '281', '999']);
+});
+test('계산판 재화: 고치던 수는 그때 보이던 캐릭터의 것으로 남고, 뒤 캐릭터의 수를 건드리지 않는다', async () => {
+  await 눈사람보기();
+  const b = await 부르기('TestClimber'), 칸 = 메소칸();
+  document.activeElement = 칸; 적기(칸, '57');
+  b.옴(등산가); await b.끝;
+  assert.equal(메소칸(), 칸); // 쓰는 동안에는 칸을 바꾸지 않는다
   document.activeElement = null;
-  메소.on.change();
-  assert.equal(저장.재화(이름).메소, '77'); // 받아 온 캐릭터의 것으로 남는다
-  assert.equal(찾기(곳('#goods'), 'id', 'g-메소').value, '77');
+  칸.on.change();
+  assert.deepEqual([저장.재화(이름).메소, 저장.재화('TestClimber').메소, 메소칸().value], ['57', '900', '900']);
+});
+test('계산판 재화: 57로 고쳤다가 5로 되돌리고 나가도 뒤 캐릭터의 900이 나온다', async () => {
+  await 눈사람보기();
+  const b = await 부르기('TestClimber'), 칸 = 메소칸();
+  document.activeElement = 칸; 적기(칸, '57');
+  b.옴(등산가); await b.끝;
+  적기(칸, '5'); // 처음 수와 같아 브라우저가 change를 내지 않는다
+  document.activeElement = null;
+  칸.on.focusout?.();
+  assert.deepEqual([저장.재화(이름).메소, 저장.재화('TestClimber').메소, 메소칸().value], ['5', '900', '900']);
 });

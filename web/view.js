@@ -49,10 +49,12 @@ export function 날지킴(오늘, 다시) {
 }
 
 // 늦게 온 값(캐릭터 · 루트 · 통계)으로 다시 그릴 때: 적었지만 아직 저장되지 않은 수가 있으면 그 묶음은 그대로 둔다.
-//   그 칸을 나갈 때 change가 저장하고 다시 그리므로 늦게 온 값도 그때 들어온다. 키 칸(password)은 다시 만들지 않아 지킬 것이 없다
+//   그 칸을 나갈 때 change가 저장하고 다시 그리므로 늦게 온 값도 그때 들어온다. 처음 수로 되돌리고 나가면 change가 없어서 여기서 다시 그린다.
+//   키 칸(password)은 다시 만들지 않아 지킬 것이 없다. 적던 = 같은 수라도 다시 적은 칸(web/genesis.js)
 export function 늦게그림(다시) {
-  const 칸 = document.activeElement;
-  쓰던칸 = 칸?.matches?.('input:not([type="checkbox"])') && 칸.getAttribute('type') !== 'password' && 칸.value !== (칸.getAttribute('value') ?? '') ? 칸 : null;
+  const 칸 = document.activeElement, 그대로임 = () => 칸.value === (칸.getAttribute('value') ?? '');
+  쓰던칸 = 칸?.matches?.('input:not([type="checkbox"])') && 칸.getAttribute('type') !== 'password' && (칸.적던 || !그대로임()) ? 칸 : null;
+  if (쓰던칸) 칸.addEventListener('focusout', () => { if (칸.isConnected !== false && 그대로임()) 다시(); });
   try { 다시(); } finally { 쓰던칸 = null; }
 }
 

@@ -39,7 +39,7 @@ test('열쇠: 날은 한국 0시, 주는 목요일 0시에 바뀐다', () => {
     ['2026-12-17', '2026-12-17', '2026-12-24', '2026-12-24', '2027-01-07']);
 });
 
-test('날마다 넷 · 주간 몫 여섯은 계획 데이터 그대로. 첫날은 일일 보스만, 시즌 밖이면 없다', () => {
+test('날마다 여섯 · 주간 몫 여섯은 계획 데이터 그대로. 첫날은 일일 보스만, 시즌 밖이면 없다', () => {
   const r = 셈.되풀이(때('2026-12-21T12:00:00'));
   assert.deepEqual(말들(r.오늘), 첫주.날마다.map((x) => x.말));
   assert.deepEqual(말들(r.주), ['레벨 범위 몬스터 1만 마리', '심볼 일일 퀘스트 12번', '주간 보스 12번', '몬스터파크 6번', '에픽 던전 1번', 'HEXA 버닝 광산 4번 5만 마리']);
@@ -51,7 +51,7 @@ test('날마다 넷 · 주간 몫 여섯은 계획 데이터 그대로. 첫날�
 test('체크는 0시에 날마다 것만, 목요일 0시에 주간 것까지 다시 빈다', () => {
   const 적힌 = 다(셈.되풀이(때('2026-12-23T22:00:00'))); // 수요일 밤에 다 체크
   const 됨 = (t) => { const r = 셈.되풀이(때(t), 적힌); return [r.오늘.filter((x) => x.됨).length, r.주.filter((x) => x.됨).length]; };
-  assert.deepEqual(됨('2026-12-23T23:59:59'), [4, 6]);
+  assert.deepEqual(됨('2026-12-23T23:59:59'), [6, 6]);
   assert.deepEqual(됨('2026-12-24T00:00:00'), [0, 0]); // 목요일 0시
   const 금 = 다(셈.되풀이(때('2026-12-25T10:00:00')));
   const r = 셈.되풀이(때('2026-12-26T00:00:00'), 금);
@@ -66,18 +66,18 @@ const 체크 = (뿌리) => 뿌리.모두((e) => e.tag === 'input' && e.attrs.typ
 test('화면: 남은 수와 체크 상자. 누르면 브라우저에 남고 서버에는 묻지 않는다', () => {
   창고.clear(); 서버부름 = 0;
   const 보기 = (t = '2026-12-21T12:00:00') => 화면(맥락(t));
-  assert.match(보기().textContent, /오늘 남은 것 4 \/ 4 .*이번 주 남은 것 6 \/ 6 .*목요일 0시/);
-  assert.equal(체크(보기()).length, 10);
+  assert.match(보기().textContent, /오늘 남은 것 6 \/ 6 .*이번 주 남은 것 6 \/ 6 .*목요일 0시/);
+  assert.equal(체크(보기()).length, 12);
   const 한칸 = (t, id) => 체크(보기(t)).find((c) => c.attrs.id === id);
   const 누르기 = (id, 값) => { const c = 한칸(undefined, id); c.checked = 값; c.on.change(); };
   누르기('repeat 날 일보', true);
   누르기('repeat 주 주간 보스', true);
-  assert.match(보기().textContent, /오늘 남은 것 3 \/ 4 .*이번 주 남은 것 5 \/ 6/);
+  assert.match(보기().textContent, /오늘 남은 것 5 \/ 6 .*이번 주 남은 것 5 \/ 6/);
   assert.equal(한칸(undefined, 'repeat 날 일보').checked, true);
   assert.deepEqual(JSON.parse(창고.get('oreum:repeat:v1'))[이름], { '날 일보': '2026-12-21', '주 주간 보스': '2026-12-17' });
-  assert.match(보기('2026-12-22T00:00:00').textContent, /오늘 남은 것 4 \/ 4 .*이번 주 남은 것 5 \/ 6/);
+  assert.match(보기('2026-12-22T00:00:00').textContent, /오늘 남은 것 6 \/ 6 .*이번 주 남은 것 5 \/ 6/);
   누르기('repeat 날 일보', false);
-  assert.match(보기().textContent, /오늘 남은 것 4 \/ 4/);
+  assert.match(보기().textContent, /오늘 남은 것 6 \/ 6/);
   assert.equal(서버부름, 0);
 });
 

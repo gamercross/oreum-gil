@@ -2,7 +2,8 @@
 import { h, 수, 월일, 링크, 출처줄, 접기, 세줄, 저장, 알림, 적은값, 음수말 } from '/view.js';
 import { 근거 } from '/lib/routes.js';
 import { 흔적값, 흔적출처, 월간, 필요, 끝주, 해방셈, 챌길, 장부길, 기본보기, 결과말, 빈주예, 주날 } from '/lib/genesis.js';
-import { 주차 } from '/lib/next.js';
+import { 주차, 날열쇠 } from '/lib/next.js';
+import { 잡음 } from '/lib/boss.js';
 
 export const 해방카드 = (루트들) => (루트들 || []).find((c) => c.흔적표) ?? null;
 
@@ -32,19 +33,25 @@ const 설명 = {
 
 // 내 보스로: 이번 주부터 매주 도는 보스와 비는 주
 function 내셈(ctx) {
-  const 이번 = 주차(ctx.s.지금.slice(0, 10));
+  const 오늘 = ctx.때 === undefined ? ctx.s.지금.slice(0, 10) : 날열쇠(ctx.때), 이번 = 주차(오늘), 이주 = 주날(이번), 이달 = 오늘.slice(0, 7);
   const 있던 = 저장.해방(ctx.이름);
   // 보스를 직접 고른 적이 없으면 보스 장부를 따른다(장부도 비었으면 챌린저 길). 직접 고른 뒤에는 그 고름만 쓴다
   const 장부 = 있던?.보스 ? [] : 장부길(ctx.s.깬);
   const 값 = { 보스: Object.fromEntries((장부.length ? 장부 : 챌길(이번)).map((b) => [b.이름, b.난이도])), 빈주: [], 가진: '', 패스: true, ...있던 };
   if (Number(값.가진) < 0) 값.가진 = ''; // 0보다 작은 수는 안 적은 것으로 본다
+  // 가진 흔적을 적었으면, 이번 주(검은 마법사는 이번 달)에 벌써 잡은 보스의 몫은 그 안에 들어 있다. 보스 장부의 체크와 아래 두 칸으로 안다
+  const 장부잡은 = ctx.때 === undefined ? [] : 잡음(ctx.때, 저장.잡은(ctx.이름)).filter((x) => x.흔적).map((x) => x.이름);
+  const 셈하기 = (값) => 해방셈({
+    보스: Object.entries(값.보스).filter(([, d]) => d).map(([이름, 난이도]) => ({ 이름, 난이도 })), 시작주: 이번, 오늘, 빈주: 값.빈주, 가진: 값.가진, 패스: 값.패스,
+    이미: !(Number(값.가진) > 0) ? [] : [...장부잡은, ...(값.돈주 === 이주 ? Object.keys(흔적값).filter((이름) => 이름 !== 월간) : []), ...(값.돈달 === 이달 ? [월간] : [])],
+  });
   const 쓰기 = (바꿈) => {
     const 새 = { ...값, ...바꿈 };
     저장.해방쓰기(ctx.이름, { ...있던, ...바꿈 });
     ctx.다시();
-    알림(결과말(셈하기(새, 이번)));
+    알림(결과말(셈하기(새)));
   };
-  const r = 셈하기(값, 이번);
+  const r = 셈하기(값);
   const 보스칸 = Object.entries(흔적값).map(([이름, 난이도들]) => {
     const id = 'gn-' + 이름.replaceAll(' ', '');
     const s = h('select', { id, 'data-f': id }, h('option', { value: '', text: '안 함' }),
@@ -59,21 +66,30 @@ function 내셈(ctx) {
   });
   const 가진 = h('input', { type: 'number', min: 0, max: 필요, inputmode: 'numeric', placeholder: '0', id: 'gn-have', 'data-f': 'gn-have', value: 값.가진 });
   가진.addEventListener('change', () => 쓰기({ 가진: 적은값(`${ctx.이름} gn-have`, 가진.value) }));
+  // 돈주 · 돈달 = 체크한 주의 목요일 · 체크한 달. 주나 달이 바뀌면 저절로 풀린다
+  const 돈칸 = (키, 열쇠, 말) => {
+    const c = h('input', { type: 'checkbox', id: 'gn-' + 키, 'data-f': 'gn-' + 키, checked: 값[키] === 열쇠 });
+    c.addEventListener('change', () => 쓰기({ [키]: c.checked ? 열쇠 : null }));
+    return h('p', {}, h('label', { class: 'keep' }, c, h('span', { text: 말 })));
+  };
+  const 적음 = Number(값.가진) > 0, 뺀 = 적음 ? 장부잡은.filter((이름) => 값.보스[이름]) : [];
   const 패스 = h('input', { type: 'checkbox', id: 'gn-pass', 'data-f': 'gn-pass', checked: 값.패스 });
   패스.addEventListener('change', () => 쓰기({ 패스: 패스.checked }));
   return [
     h('h3', { text: '내 보스로 셈하기' }),
     h('p', { class: 'muted', text: `${이번}주차부터 매주 혼자 깨는 보스를 골라요(숫자는 패스 전 흔적). 고른 보스를 13주까지 그대로 돈다고 쳐요. 더 센 보스를 깨게 되면 다시 고르세요. 이 브라우저에만 남아요.` }),
     장부.length ? h('p', { class: 'muted', id: 'gn-from', text: '보스 장부 · 「했어요」에서 잡았다고 누른 보스를 먼저 골라 뒀어요.' }) : null,
-    h('div', { class: 'fields' }, ...보스칸, h('p', { class: 'field' }, h('label', { for: 'gn-have', text: '지금 가진 흔적' }), 가진)),
+    h('div', { class: 'fields' }, ...보스칸, h('p', { class: 'field' }, h('label', { for: 'gn-have', text: '지금 가진 흔적(처음부터 모은 누적)' }), 가진)),
     음수말(`${ctx.이름} gn-have`),
+    뺀.length ? h('p', { class: 'muted', id: 'gn-already', text: `보스 장부에 잡았다고 누른 ${뺀.join(' · ')}: 가진 흔적에 든 것으로 보고 다시 더하지 않았어요. 가진 흔적은 지금 값으로 적어 주세요.` }) : null,
+    적음 ? 돈칸('돈주', 이주, '이번 주 보스는 돌았어요') : null,
+    적음 && 값.보스[월간] ? 돈칸('돈달', 이달, `이번 달 ${월간}는 잡았어요`) : null,
     h('p', {}, h('label', { class: 'keep' }, 패스, h('span', { text: '제네시스 패스(흔적 3배)' }))),
     h('fieldset', { class: 'weeks' }, h('legend', { text: '보스를 못 도는 주' }), ...주칸),
     h('p', { class: 'big', id: 'gn-result', text: 결과말(r) }),
     r.줄.length ? 접기('gen mine', [h('span', { class: 'what', text: '내 주차표' })], [주차표(r, '내 보스')]) : null,
   ];
 }
-const 셈하기 = (값, 이번) => 해방셈({ 보스: Object.entries(값.보스).filter(([, d]) => d).map(([이름, 난이도]) => ({ 이름, 난이도 })), 시작주: 이번, 빈주: 값.빈주, 가진: 값.가진, 패스: 값.패스 });
 
 export function 해방칸(ctx) {
   const c = 해방카드(ctx.루트들);

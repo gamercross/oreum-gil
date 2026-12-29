@@ -111,7 +111,7 @@ test('자동화의 서비스 표는 상태 길만 연다', async () => {
   assert.equal((await 부르기(worker, env, '/api/status', 남의것)).status, 403);
 });
 
-test('둘째 안(Access를 안 쓸 때): 20자 넘는 비밀번호만 연다', async () => {
+test('긴 비밀번호(고른 길): 20자 넘는 비밀번호만 연다', async () => {
   const 비번 = 'p'.repeat(24), env = await 채운env({ BOARD_PASSWORD: 비번 }), worker = createWorker(잠금());
   const 머리 = (pw) => ({ authorization: 'Basic ' + Buffer.from('me:' + pw).toString('base64') });
   await 모두잠김(await 채운env({ BOARD_PASSWORD: 비번 }), {}, 401);
@@ -120,6 +120,97 @@ test('둘째 안(Access를 안 쓸 때): 20자 넘는 비밀번호만 연다', a
   assert.doesNotMatch(await 틀림.text(), /\d/);
   assert.match(틀림.headers.get('www-authenticate'), /^Basic /);
   assert.equal((await 부르기(worker, env, '/', 머리(비번))).status, 200);
+});
+
+// ── 긴 비밀번호 길(2026-12-22 고름): 비밀번호 없이는 자료가 한 글자도 안 나간다 ──
+// 시험 때마다 새로 만든 값이라 어디에도 적히지 않는다
+const 새비번 = () => Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64');
+const 기본 = (pw, 이름 = 'me') => 'Basic ' + Buffer.from(이름 + ':' + pw).toString('base64');
+const 방법들 = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+const 잠긴머리 = ['cache-control', 'content-type', 'strict-transport-security', 'www-authenticate', 'x-content-type-options'];
+
+test('비밀번호 없이는 어느 길 · 어느 방법으로도 한 글자도 안 나가고, 쌓는 곳에 묻지도 않는다', async () => {
+  const env = await 채운env({ BOARD_PASSWORD: 새비번() }), worker = createWorker(잠금());
+  for (const 방법 of 방법들) for (const 길 of 길들) {
+    const res = await 부르기(worker, env, 길, {}, 방법);
+    assert.equal(res.status, 401, 방법 + ' ' + 길);
+    assert.equal(await res.text(), '잠겨 있어요.', 방법 + ' ' + 길);
+    assert.deepEqual([...res.headers.keys()].sort(), 잠긴머리, 방법 + ' ' + 길);
+  }
+  assert.deepEqual(env.간곳, []);
+});
+
+test('잠긴 답은 쌓인 것과 상관없이 글자 하나 다르지 않다: 숫자가 찬 상황판과, 건드리면 터지는 빈 상황판', async () => {
+  const 비번 = 새비번(), 찬 = await 채운env({ BOARD_PASSWORD: 비번 });
+  const 빈 = { BOARD_PASSWORD: 비번, BOARD: { idFromName: () => { throw new Error('잠긴 채로 쌓는 곳을 찾음'); }, get: () => { throw new Error('잠긴 채로 쌓는 곳을 부름'); } } };
+  const 꼴 = async (env, 길, headers) => { const r = await 부르기(createWorker(잠금()), env, 길, headers); return JSON.stringify([r.status, [...r.headers].sort(), await r.text()]); };
+  for (const headers of [{}, { authorization: 기본(비번 + 'x') }, { authorization: 'Bearer ' + 비번 }, { cookie: 'pw=' + 비번 }]) for (const 길 of 길들) assert.equal(await 꼴(찬, 길, headers), await 꼴(빈, 길, headers), 길);
+  // 열린 답에는 숫자가 있다(견줄 것이 비어 있지 않다는 것)
+  assert.match(await (await 부르기(createWorker(잠금()), 찬, '/api/board', { authorization: 기본(비번) })).text(), /\d/);
+});
+
+test('비슷한 비밀번호 · 엉뚱한 꼴은 모두 잠긴다. 이름 칸은 아무거나, 비밀번호에 쌍점이 있어도 된다', async () => {
+  const 비번 = 'ab:' + 새비번(), env = await 채운env({ BOARD_PASSWORD: 비번 });
+  const 틀린것 = {
+    한글자모자람: 기본(비번.slice(0, -1)), 앞글자빠짐: 기본(비번.slice(1)), 뒤에빈칸: 기본(비번 + ' '), 앞에빈칸: 기본(' ' + 비번), 대문자로: 기본(비번.toUpperCase()), 두번이어: 기본(비번 + 비번),
+    빈것: 기본(''), 이름칸에넣음: 기본('', 비번.replaceAll(':', '')), 소문자방식: 기본(비번).replace('Basic', 'basic'), 다른방식: 'Bearer ' + 비번, 풀리지않는글: 'Basic %%%', 날것: 'Basic ' + 비번,
+  };
+  for (const [이름, authorization] of Object.entries(틀린것)) {
+    const res = await 부르기(createWorker(잠금()), env, '/api/board', { authorization });
+    assert.equal(res.status, 401, 이름);
+    assert.equal(await res.text(), '잠겨 있어요.', 이름);
+  }
+  assert.deepEqual(env.간곳, []);
+  for (const 이름 of ['me', '', '재엽', 'a b']) assert.equal((await 부르기(createWorker(잠금()), env, '/', { authorization: 기본(비번, 이름) })).status, 200, 이름);
+});
+
+test('틀린 비밀번호: 한 주소에서 10분에 열 번 틀리면 그 10분이 끝날 때까지 맞는 비밀번호도 안 받는다', async () => {
+  let 때 = 처음;
+  const 비번 = 새비번(), env = await 채운env({ BOARD_PASSWORD: 비번 }), worker = createWorker(createLock({ now: () => 때 }));
+  const 부름 = (pw, 주소 = '203.0.113.7') => 부르기(worker, env, '/api/status', { ...(pw === null ? {} : { authorization: 기본(pw) }), 'cf-connecting-ip': 주소 });
+  // 비밀번호 없이 온 부름(브라우저가 창을 띄우기 전의 첫 부름)과 맞게 연 것은 세지 않는다
+  for (let i = 0; i < 30; i++) assert.equal((await 부름(null)).status, 401);
+  for (let i = 0; i < 30; i++) assert.equal((await 부름(비번)).status, 200);
+  for (let i = 0; i < 10; i++) { 때 += 1000; assert.equal((await 부름('틀린 비밀번호 ' + i)).status, 401); }
+  const 막힌 = await 부름(비번);
+  assert.equal(막힌.status, 429);
+  assert.equal(await 막힌.text(), '잠겨 있어요.');
+  assert.equal(막힌.headers.get('www-authenticate'), null); // 창을 다시 띄우지 않는다
+  assert.equal((await 부름(null)).status, 429);
+  assert.equal((await 부름(비번, '198.51.100.9')).status, 200); // 다른 주소는 그대로
+  때 = 처음 + 1000 + 10 * 분 - 1; // 처음 틀린 때부터 10분이 되기 바로 앞
+  assert.equal((await 부름(비번)).status, 429);
+  때 += 1;
+  assert.equal((await 부름(비번)).status, 200);
+  // 풀린 뒤에는 처음부터 다시 센다
+  for (let i = 0; i < 9; i++) assert.equal((await 부름('또 틀림 ' + i)).status, 401);
+  assert.equal((await 부름(비번)).status, 200);
+});
+
+test('틀린 주소는 500개까지만 기억한다(기억이 끝없이 늘지 않는다)', async () => {
+  const 때 = 처음, 비번 = 새비번(), env = await 채운env({ BOARD_PASSWORD: 비번 }), 잠 = createLock({ now: () => 때 });
+  const 부름 = (pw, 주소) => 잠(new Request('https://board.test/', { headers: { authorization: 기본(pw), 'cf-connecting-ip': 주소 } }), env);
+  for (let i = 0; i < 9; i++) await 부름('틀림', '203.0.113.1');
+  for (let i = 0; i < 500; i++) await 부름('틀림', '198.18.' + (i >> 8) + '.' + (i & 255)); // 다른 주소 500개가 밀어낸다
+  await 부름('틀림', '203.0.113.1'); // 잊혔으므로 열 번째가 아니라 첫 번째
+  assert.equal((await 부름(비번, '203.0.113.1')).ok, true);
+});
+
+test('https가 아니면 비밀번호를 묻지도 받지도 않는다. 열린 답과 잠긴 답 모두 https만 쓰라고 알린다', async () => {
+  const 비번 = 새비번(), env = await 채운env({ BOARD_PASSWORD: 비번 });
+  const 평문 = (잠, headers = {}) => createWorker(잠).fetch(new Request('http://board.test/', { headers }), env);
+  for (const headers of [{}, { authorization: 기본(비번) }]) {
+    const res = await 평문(잠금(), headers);
+    assert.equal(res.status, 403);
+    assert.equal(res.headers.get('www-authenticate'), null);
+    assert.equal(await res.text(), '잠겨 있어요.');
+  }
+  assert.deepEqual(env.간곳, []);
+  // 이 컴퓨터에서 볼 때(ops/local.mjs --잠금)만 평문을 받는다
+  assert.equal((await 평문(createLock({ 평문도: true }), { authorization: 기본(비번) })).status, 200);
+  assert.equal((await 평문(createLock({ 평문도: true }))).status, 401);
+  const 잠긴 = await 부르기(createWorker(잠금()), env, '/'), 열린 = await 부르기(createWorker(잠금()), env, '/', { authorization: 기본(비번) });
+  for (const res of [잠긴, 열린]) assert.equal(res.headers.get('strict-transport-security'), 'max-age=31536000');
 });
 
 test('쌓는 곳이 무너져도 우리 말 502, 5분 깨우기는 안쪽 tick만 부른다', async () => {

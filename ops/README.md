@@ -5,8 +5,8 @@
 ## 쉬운 말 세 줄
 
 - **무엇이 어디에:** 작은 Worker 하나가 5분마다 깨어나 오름길을 불러 보고, 배포 목록과 통계를 읽어 자기 저장 장치(Durable Object)에 쌓는다.
-- **누가 무엇을:** 보는 것은 잠금을 연 주인과, 상태 한 줄만 읽는 자동화뿐이다. 상황판은 읽기만 되는 토큰을 써서 오름길을 바꾸지 못한다.
-- **무엇이 깨질 수 있나:** 잠금 설정이 틀리면 주인도 못 본다(아무것도 안 나간다). 토큰이 끝나면 확인만 돌고 배포 · 통계가 멈춘다. 그때 화면은 지금 상태 바로 아래에 「토큰이 끝났거나 권한이 없어요 · …까지 본 값」이라고 적는다(「토큰 없음」 화면은 토큰을 아예 넣지 않았을 때만 나온다).
+- **누가 무엇을:** 보는 것은 긴 비밀번호를 아는 주인뿐이다(2026-12-22 고름). 비밀번호 없이는 어느 길로도 「잠겨 있어요.」 한 줄만 나간다. 상황판은 읽기만 되는 토큰을 써서 오름길을 바꾸지 못한다.
+- **무엇이 깨질 수 있나:** 비밀번호를 안 넣었거나 20자가 안 되면 주인도 못 본다(아무것도 안 나간다). 비밀번호가 새면 그 사람도 본다: 누가 열었는지는 기록하지 않으니 샜다 싶으면 바로 바꾼다. 토큰이 끝나면 확인만 돌고 배포 · 통계가 멈춘다. 그때 화면은 지금 상태 바로 아래에 「토큰이 끝났거나 권한이 없어요 · …까지 본 값」이라고 적는다(「토큰 없음」 화면은 토큰을 아예 넣지 않았을 때만 나온다).
 
 ## 길
 
@@ -90,10 +90,20 @@
 
 **잠금 · 읽기 토큰 · 올리기 「예」** 셋이 다 되기 전에는 올리지 않는다.
 
-### 1. 잠금 고르기
+### 1. 잠금: 긴 비밀번호 (2026-12-22 고름)
 
-- **첫째: Cloudflare Access.** Zero Trust를 처음 켤 때 무료 요금제라도 **결제 수단을 넣어야 한다**(돈은 안 나감. [문서](https://developers.cloudflare.com/cloudflare-one/setup/)).
-- **둘째(카드를 안 넣을 때): 비밀번호.** `ACCESS_*`를 하나도 안 넣었을 때만 쓴다. 20자보다 짧으면 잠긴 채다. `openssl rand -base64 24`로 만들어 `wrangler secret put BOARD_PASSWORD`. 여러 번 틀려도 막는 것은 없으니 꼭 만든 값을 쓴다.
+Cloudflare Access는 무료 요금제라도 처음 켤 때 **결제 수단을 넣어야 해서**([문서](https://developers.cloudflare.com/cloudflare-one/setup/)) 쓰지 않기로 했다. 그 길은 아래 「다른 길: Cloudflare Access」에 남겨 둔다.
+
+비밀번호는 사람이 짓지 않고 기계가 만든다(32글자). 값은 키체인에만 두고 화면 · 저장소 · 채팅 어디에도 적지 않는다. `wrangler secret put`은 넘겨받은 값 끝의 줄바꿈을 떼고 넣는다(wrangler 4.173.1의 코드를 봄).
+
+```sh
+security add-generic-password -U -a "$USER" -s oreum-gil-board-password -w "$(openssl rand -base64 24)"   # 만들어서 키체인에 넣는다(화면에 안 나옴)
+```
+
+- **20자보다 짧으면 잠긴 채다.** 맞는 비밀번호를 쳐도 안 열린다(창도 안 뜬다).
+- **`ACCESS_*`를 하나라도 넣으면 비밀번호로는 안 열린다.** 비밀번호 길에서는 넷 다 비워 둔다.
+- **https로만 받는다.** `http://`로 오면 비밀번호를 묻지 않고 잠근다.
+- **틀리면:** 한 주소에서 10분에 열 번 틀리면 그 10분이 끝날 때까지 맞는 비밀번호도 안 받는다(「잠겨 있어요.」만 나오고 창이 안 뜬다. 10분 기다린다). 세는 것은 Worker의 기억에만 있어서 Worker가 새로 뜨면 다시 센다. 어림으로 늦추는 것이고, 막는 힘은 비밀번호의 길이에서 나온다. 그래서 꼭 위에서 만든 값을 쓴다.
 
 ### 2. 읽기만 되는 토큰
 
@@ -110,11 +120,34 @@ security add-generic-password -U -a "$USER" -s oreum-gil-board-read -w   # 물�
 ```sh
 cd ops
 wrangler deploy
+security find-generic-password -s oreum-gil-board-password -w | wrangler secret put BOARD_PASSWORD   # 이 줄 뒤부터 비밀번호로 열린다
 security find-generic-password -s oreum-gil-board-read -w | wrangler secret put CF_API_TOKEN
 wrangler secret put CF_ACCOUNT_ID    # 물으면 Workers & Pages 화면의 Account ID
 ```
 
-### 4. Access 걸기
+올린 뒤 볼 것 셋(1분): ① 시크릿 창으로 주소를 열어 **취소**를 누르면 「잠겨 있어요.」만 보인다 ② 비밀번호를 넣으면 화면이 뜬다 ③ 폰에서도 ① ②가 같다.
+
+### 4. 비밀번호 쓰는 법 · 샜을 때
+
+- **여는 법:** 주소를 열면 브라우저가 이름 · 비밀번호 창을 띄운다. 이름 칸은 아무거나(`me`), 비밀번호 칸에 붙여 넣는다. Mac에서 꺼내기: `security find-generic-password -s oreum-gil-board-password -w | tr -d '\n' | pbcopy` (붙여 넣은 뒤 다른 것을 한 번 복사해 지운다).
+- **폰:** Mac에서 복사하면 같은 Apple 계정의 아이폰에 붙여 넣을 수 있다(공통 클립보드, 핸드오프가 켜져 있을 때). 메신저 · 메모로 보내지 않는다.
+- **새는 길 셋과 막는 법**
+  - 주소에 넣기(`https://이름:비밀번호@…`): 방문 기록과 공유한 링크에 남는다. **쓰지 않는다.**
+  - 브라우저에 저장하기: 저장하면 그 기기를 여는 사람이 상황판도 연다. 저장할 거면 내 기기에만, 남과 같이 쓰는 기기에서는 「저장 안 함」.
+  - 기기가 늘수록 새는 곳도 는다. 폰 하나 · 컴퓨터 하나까지만 쓴다.
+- **닫는 법:** 로그아웃 단추는 없다. 브라우저를 완전히 끄면(시크릿 창이면 그 창을 닫으면) 다시 묻는다.
+- **샜다 싶으면 · 기기를 잃어버렸으면 바로 바꾼다.** 아래 두 줄을 치면 새 값이 올라가고 옛 비밀번호는 안 열린다(올린 적이 없어 바뀌는 데 걸리는 시간은 못 쟀다). 누가 열었는지는 기록하지 않아서 알 수 없다.
+
+```sh
+security add-generic-password -U -a "$USER" -s oreum-gil-board-password -w "$(openssl rand -base64 24)"
+cd ops && security find-generic-password -s oreum-gil-board-password -w | wrangler secret put BOARD_PASSWORD
+```
+
+- **자동화는 상태를 못 읽는다.** 비밀번호 길에는 「상태 길만 여는 표」가 없다(비밀번호를 주면 모든 길이 열린다). 오름길이 멈췄는지는 지금처럼 `.github/workflows/watch.yml`이 오름길을 직접 확인한다.
+
+### 다른 길: Cloudflare Access (쓰지 않기로 함)
+
+결제 수단을 넣어도 될 때의 길이다. 이 길을 쓰면 비밀번호로는 안 열린다(`BOARD_PASSWORD`를 지운다: `wrangler secret delete BOARD_PASSWORD`).
 
 1. **Workers & Pages** → `oreum-gil-board` → **Access** 탭 → **Protect this Worker behind Access** → **All traffic** → 정책에 내 메일 하나 → **Apply Access**
 2. **Zero Trust** → **Access controls** → **Applications** → 그 앱 **Edit** → **Additional settings** → **Application Audience (AUD) Tag** 복사
@@ -127,9 +160,7 @@ wrangler secret put ACCESS_AUD
 wrangler secret put ACCESS_EMAIL
 ```
 
-### 5. 자동화가 상태를 읽게 (필요할 때)
-
-**Zero Trust** → **Access controls** → **Service credentials** → **Service Tokens**에서 만들고, 위 앱의 정책에 **Service Auth**로 더한다. Client ID를 `wrangler secret put ACCESS_SERVICE_ID`. 이 표로는 `/api/status`만 열린다. 부를 때 머리글 `CF-Access-Client-Id` · `CF-Access-Client-Secret`.
+**자동화가 상태를 읽게 (Access를 쓸 때만):** **Zero Trust** → **Access controls** → **Service credentials** → **Service Tokens**에서 만들고, 위 앱의 정책에 **Service Auth**로 더한다. Client ID를 `wrangler secret put ACCESS_SERVICE_ID`. 이 표로는 `/api/status`만 열린다. 부를 때 머리글 `CF-Access-Client-Id` · `CF-Access-Client-Secret`.
 
 ## 토큰이 끝났을 때
 
@@ -154,7 +185,10 @@ node ops/local.mjs --꾸밈=멈춤                             # 상태를 골�
 node server/local.mjs &                                    # 가짜 자료 오름길
 node ops/local.mjs --대상=http://127.0.0.1:8787 --주기=5    # 그것을 진짜로 확인
 cd ops && wrangler dev --local --test-scheduled            # Workers 그대로(잠겨 있다)
+BOARD_PASSWORD="$(security find-generic-password -s oreum-gil-board-password -w)" node ops/local.mjs --꾸밈 --잠금   # 올린 곳과 같은 잠금을 거쳐서(비밀번호 창을 미리 본다)
 ```
+
+`--잠금`은 올린 곳의 들머리(`src/worker.js`)를 그대로 거친다. 이 컴퓨터는 https가 아니라서 여기서만 평문을 받는다. 비밀번호를 안 넘기면 올린 곳처럼 모두 잠긴다.
 
 ## 아직 못 본 것
 
@@ -164,5 +198,8 @@ cd ops && wrangler dev --local --test-scheduled            # Workers 그대로(�
 - 통계의 초와 상황판 시계가 맞아 확인 부름이 빠지는지(안 맞으면 날 줄에 「속도를 믿기 어려움」이 뜬다).
 - `global_fetch_strictly_public`로 같은 계정의 `workers.dev`를 부르는 것(이 설정은 이 컴퓨터에서는 아무 일도 안 한다). 안 되면 처음부터 `멈춤`이다.
 - Access가 붙여 주는 진짜 표, 배포 · 판 API의 진짜 답.
+- **진짜 폰의 비밀번호 창.** 잠금은 이 Mac의 크롬 · WebKit(컴퓨터 · 폰 크기)으로 이 컴퓨터에서만 봤다. 아이폰 사파리 · 안드로이드 크롬이 창을 띄우고 CSV 링크까지 여는지는 올린 뒤에 본다.
+- `workers.dev`가 `http://`를 어떻게 다루는지(https로 넘기는지, 그대로 Worker에 주는지). 그대로 줘도 잠금이 비밀번호를 묻지 않고 잠근다.
+- 틀린 비밀번호를 세는 기억이 진짜 Worker에서 얼마나 오래 남는지(Worker가 새로 뜨면 다시 센다).
 - 계정에 Cron Trigger 자리가 남아 있는지.
 - 끝난 토큰에 Cloudflare가 주는 진짜 답. 401 · 403(과 GraphQL의 권한 글)이면 「토큰이 끝났거나 권한이 없어요」라고 적고, 다른 꼴로 오면 「못 읽고 있어요 · …까지 본 값」으로 적는다(어느 쪽이든 옛 값을 지금 값처럼 적지는 않는다).

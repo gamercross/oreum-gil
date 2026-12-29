@@ -390,15 +390,16 @@ const 첫줄 = (d) => d.모두((x) => x.attrs.class === 'what')[0].textContent;
 test('뭘 하면 되나: 줄마다 첫 줄은 무엇을 · 언제쯤, 몇 편 · 몇 명은 그 아래 근거, 펼치면 영상 시각 링크', () => {
   const 전체 = 화면(묶음.할일칸(루트들, 2)), 줄들 = 줄칸(전체), 셈값 = 같이할일(루트들, 2);
   assert.match(전체.textContent, /영상 4편\(유튜버 3명\)/);
+  assert.match(전체.kids[0].textContent, /내 목표와 같은 길의 때를 보세요/);
   assert.match(전체.textContent, /확인한 사실이 아니/);
   assert.match(전체.textContent, /초안이고, 아직 사람이 확인하지 않았어요/);
   assert.equal(줄들.length, 셈값.length);
   assert.ok(줄들.length > 3);
   줄들.forEach((d, i) => {
     assert.equal(첫줄(d), `${셈값[i].말} · ${셈값[i].언제}`);
-    assert.match(첫줄(d), /기 · .*(시즌 \d+|때는 안 나와요)/);
+    assert.match(첫줄(d), /기 · (\d+일차|\d+주차|때는 안 나와요|.+ 길은 .+ · .+ 길은 .+)$/);
     assert.doesNotMatch(첫줄(d), /편 가운데|유튜버/);
-    assert.match(d.모두((x) => x.attrs.class === 'why-line')[0].textContent, /^근거 · 영상 4편 가운데 \d편 · 유튜버 \d명( · 때는 \d편에만 나와요)?$/);
+    assert.match(d.모두((x) => x.attrs.class === 'why-line')[0].textContent, /^근거 · 영상 4편 가운데 \d편 · 유튜버 \d명( · 때는 .+ 길 영상에만? 나와요)?$/);
     const 링크들 = d.모두((e) => e.tag === 'a');
     assert.ok(링크들.length >= 2 && 링크들.every((a) => /^https:\/\/youtu\.be\/[\w-]{11}\?t=\d+$/.test(a.attrs.href)));
   });

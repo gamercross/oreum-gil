@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { 루트번호, 시각초, 근거, 루트할것, 루트진도, 루트비교, 할일들, 최소유튜버, 표시있나, 언제말, 같이할일 } from '../lib/routes.js';
+import { 루트번호, 시각초, 근거, 루트할것, 루트진도, 루트비교, 할일들, 최소유튜버, 표시있나, 언제말, 길이름, 같이할일 } from '../lib/routes.js';
 import { 상태 } from '../lib/next.js';
 import { 표 } from '../lib/table.js';
+import { 낱말, 낱말찾기 } from '../lib/words.js';
 
 const 곳 = new URL('../data/routes/', import.meta.url);
 const 읽기 = (f) => JSON.parse(fs.readFileSync(new URL(f, 곳), 'utf8'));
@@ -202,12 +203,40 @@ test('셈: 이른 때부터 놓고, 때를 모르는 것은 맨 뒤', () => {
   assert.deepEqual(날들, 날들.toSorted((a, b) => a - b));
 });
 
-test('때 한 마디: 모르면 모른다고, 다르면 다르다고 한다', () => {
-  assert.equal(언제말([null, null]), '때는 안 나와요');
-  assert.equal(언제말([{ 일차: 2 }, { 일차: 2 }]), '시즌 2일차');
-  assert.equal(언제말([null, { 일차: 7 }]), '시즌 7일차');
-  assert.equal(언제말([{ 주차: 13 }, { 주차: 2, 까지: 3 }]), '영상마다 때가 달라요(시즌 2 ~ 3주차 / 13주차)');
-  assert.deepEqual(같이할일(카드들, 2).filter((x) => x.모름).map((x) => [x.열쇠, x.모름]), [['hyper', 1], ['ability', 1], ['genesis-pass', 1], ['vcore', 1], ['ring-continuous', 1], ['hexa', 1]]);
+test('때 한 마디: 모르면 모른다고, 다르면 어느 길의 때인지 하나씩 붙인다', () => {
+  const z = (카드, 언제, 날) => ({ 카드, 언제, 날 });
+  assert.equal(언제말([z(그마, null, Infinity), z(대장, null, Infinity)]), '때는 안 나와요');
+  assert.equal(언제말([z(대장, null, Infinity), z(그마, '7일차', 7)]), '7일차');
+  assert.equal(언제말([z(그마, '2일차', 2), z(챌, '2일차', 2)]), '2일차');
+  assert.equal(언제말([z(해방, '13주차', 85.5), z(챌, '2 ~ 3주차', 8.5)]), '챌린저 길은 2 ~ 3주차 · 제네시스 해방 길은 13주차');
+  assert.equal(언제말([z(그마, '1일차', 1), z({ ...그마 }, '3일차', 3), z(대장, '2주차', 8.5)]), '그랜드마스터 길은 1일차 또는 3일차 · 「대장메린이 · 히어로 세팅」 길은 2주차');
+});
+
+test('때가 하나뿐인 줄은 근거에 어느 길의 때인지 있고, 때가 다른 줄은 첫 줄에 길 이름이 둘 이상 있다', () => {
+  for (const x of 같이할일(카드들, 2)) {
+    const 길들 = new Set(x.줄.filter((z) => z.언제).map((z) => 길이름(z.카드)));
+    const 다름 = new Set(x.줄.filter((z) => z.언제).map((z) => z.언제)).size > 1;
+    assert.ok(길들.size, x.열쇠);
+    for (const 길 of 길들) assert.ok((다름 ? x.언제 : x.때근거).includes(길), `${x.열쇠} ${길}`);
+    assert.equal(x.때근거 === '', 다름, x.열쇠);
+  }
+  assert.equal(같이할일(카드들, 2).find((x) => x.열쇠 === 'genesis-pass').때근거, '때는 제네시스 해방 길 영상에만 나와요');
+});
+
+test('제네시스 패스 값은 카드에 적힌 값이다', () => {
+  const 값 = 할일들['genesis-pass'][0].match(/[\d,]+ 넥슨캐시/)[0];
+  assert.ok(해방.전제.돈.말.includes(값));
+});
+
+test('낱말 풀이: 5차 코어는 HEXA 풀이로 열리지 않고, 다른 「코어」는 그대로 HEXA 풀이다', () => {
+  const 풀이 = (글) => 낱말찾기(글).map(({ w }) => w.말);
+  for (const 글 of ['5차 코어 강화', 'V매트릭스 강화 차례 맞추기', 할일들.vcore[0]]) assert.deepEqual(풀이(글), ['5차 코어'], 글);
+  for (const 글 of ['코어', '마스터리 코어부터', '강화 · 공용 코어는 1레벨만', '강화 코어']) assert.deepEqual(풀이(글), ['코어'], 글);
+  assert.deepEqual(풀이('5차 코어와 마스터리 코어'), ['5차 코어', '코어']);
+  assert.match(낱말.find((w) => w.말 === '코어').뜻, /HEXA에서 키우는 칸/);
+  const 다섯 = 낱말.find((w) => w.말 === '5차 코어');
+  assert.doesNotMatch(다섯.뜻, /HEXA/);
+  assert.match(다섯.근거.주소, /^https:\/\/maplestory\.nexon\.com\/Guide\/.*\/404$/);
 });
 
 test('할 일 이름: 게임 이름만 두지 않고 하는 말로 끝나고, 보스 이름은 점수표에 있다', () => {

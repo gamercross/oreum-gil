@@ -52,7 +52,7 @@ document.addEventListener('visibilitychange', 날바뀜);
 setInterval(날바뀜, 60000);
 루트들 = await 루트받기();
 채움($('#compare'), 묶음.비교표(루트들));
-채움($('#same'), 묶음.겹침칸(루트들));
+채움($('#same'), 묶음.할일칸(루트들));
 채움($('#cards'), 묶음.루트카드들({ 루트들, 루트: null, 읽기만: true }));
 풀이달기($('#compare'), 'compare');
 풀이달기($('#same'), 'same');

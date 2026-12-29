@@ -37,7 +37,7 @@ const 묶음 = await import('../web/sections.js');
 const { 저장 } = await import('../web/view.js');
 const 셈 = await import('../lib/next.js');
 const { 시험이름 } = await import('../lib/share.js');
-const { 루트번호 } = await import('../lib/routes.js');
+const { 루트번호, 최소유튜버, 같이할일 } = await import('../lib/routes.js');
 const 루트들 = 루트번호.map((id) => JSON.parse(fs.readFileSync(new URL(`../data/routes/${id}.json`, import.meta.url), 'utf8')));
 
 const res = await createApp().fetch(new Request('https://x.test/api/climb?demo=1&name=' + encodeURIComponent(시험이름), { headers: { 'sec-fetch-site': 'same-origin' } }), {});
@@ -385,21 +385,46 @@ test('내게 맞는 길: 읽기만 하는 쪽과 카드를 못 받은 때에는 
   assert.deepEqual(Object.keys(JSON.parse(창고.get('oreum:day:v1'))), ['가']);
 });
 
-test('여러 영상이 같이 말하는 것: 셋을 먼저, 나머지는 세팅 · 보스 두 줄로 접고, 펼치면 영상마다 시각 링크', () => {
-  const 전체 = 화면(묶음.겹침칸(루트들)), 줄들 = 전체.모두((e) => e.tag === 'details' && e.attrs.class === 'item');
+const 줄칸 = (e) => e.모두((x) => x.tag === 'details' && x.attrs.class === 'item');
+const 첫줄 = (d) => d.모두((x) => x.attrs.class === 'what')[0].textContent;
+test('뭘 하면 되나: 줄마다 첫 줄은 무엇을 · 언제쯤, 몇 편 · 몇 명은 그 아래 근거, 펼치면 영상 시각 링크', () => {
+  const 전체 = 화면(묶음.할일칸(루트들, 2)), 줄들 = 줄칸(전체), 셈값 = 같이할일(루트들, 2);
   assert.match(전체.textContent, /영상 4편\(유튜버 3명\)/);
   assert.match(전체.textContent, /확인한 사실이 아니/);
-  assert.doesNotMatch(전체.textContent, /%/);
-  assert.match(줄들[0].textContent, /HEXA\s+4편 가운데 3편 · 유튜버 2명/);
-  assert.deepEqual(전체.모두((e) => e.tag === 'details' && e.attrs.class === 'fold').map((d) => d.kids[0].textContent.trim()), ['세팅 4가지 더', '보스 5가지 더']);
-  assert.equal(줄들.length, 12);
-  for (const d of 줄들) {
+  assert.match(전체.textContent, /초안이고, 아직 사람이 확인하지 않았어요/);
+  assert.equal(줄들.length, 셈값.length);
+  assert.ok(줄들.length > 3);
+  줄들.forEach((d, i) => {
+    assert.equal(첫줄(d), `${셈값[i].말} · ${셈값[i].언제}`);
+    assert.match(첫줄(d), /기 · .*(시즌 \d+|때는 안 나와요)/);
+    assert.doesNotMatch(첫줄(d), /편 가운데|유튜버/);
+    assert.match(d.모두((x) => x.attrs.class === 'why-line')[0].textContent, /^근거 · 영상 4편 가운데 \d편 · 유튜버 \d명( · 때는 \d편에만 나와요)?$/);
     const 링크들 = d.모두((e) => e.tag === 'a');
     assert.ok(링크들.length >= 2 && 링크들.every((a) => /^https:\/\/youtu\.be\/[\w-]{11}\?t=\d+$/.test(a.attrs.href)));
-  }
+  });
+  assert.deepEqual(전체.모두((e) => e.tag === 'details' && e.attrs.class === 'fold').map((d) => d.kids[0].textContent.trim()), [`다음 할 일 ${셈값.length - 3}가지 더`]);
 });
 
-test('여러 영상이 같이 말하는 것: 카드를 못 받았을 때와 겹친 것이 없을 때를 가려 말한다', () => {
-  assert.match(화면(묶음.겹침칸([])).textContent, /받지 못했어요/);
-  assert.match(화면(묶음.겹침칸(루트들.slice(0, 2))).textContent, /같이 말하는 것이 아직 없어요/);
+test('뭘 하면 되나: 몇 명부터를 바꾸면 줄과 화면 글이 같이 바뀐다', () => {
+  assert.equal(화면(묶음.할일칸(루트들)).textContent, 화면(묶음.할일칸(루트들, 최소유튜버)).textContent);
+  const 셋 = structuredClone(루트들);
+  셋[3].표시.줄.push(structuredClone(셋[2].표시.줄.find((m) => m.할일 === 'hexa'))); // 셋째 유튜버도 말한 것으로
+  const 칸3 = 화면(묶음.할일칸(셋, 3));
+  assert.match(칸3.textContent, /유튜버 3명 이상이 같이/);
+  assert.doesNotMatch(칸3.textContent, /유튜버 2명/);
+  assert.deepEqual(줄칸(칸3).map(첫줄).map((x) => x.slice(0, 4)), ['HEXA']);
+  assert.match(화면(묶음.할일칸(루트들, 3)).textContent, /유튜버 3명 이상이 같이 하라고 한 일이 아직 없어요/);
+});
+
+test('뭘 하면 되나: 표시 없는 카드는 세지 않고 없다고 알린다. 카드를 못 받은 것과 가려 말한다', () => {
+  const 빠진 = structuredClone(루트들); delete 빠진[3].표시;
+  const 글 = 화면(묶음.할일칸(빠진, 2)).textContent;
+  assert.match(글, /세지 않은 영상 1편: 맑음 · 13주 최소컷 해방/);
+  assert.match(글, /영상 3편 가운데 2편/);
+  for (const c of 빠진) delete c.표시;
+  const 다없음 = 화면(묶음.할일칸(빠진, 2)).textContent;
+  assert.match(다없음, /세지 않은 영상 4편/);
+  assert.match(다없음, /아직 없어요/);
+  assert.match(화면(묶음.할일칸([])).textContent, /받지 못했어요/);
+  assert.doesNotMatch(화면(묶음.할일칸(루트들, 2)).textContent, /세지 않은/);
 });

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { 루트번호, 시각초, 근거, 루트할것, 루트진도, 루트비교, 루트겹침 } from '../lib/routes.js';
+import { 루트번호, 시각초, 근거, 루트할것, 루트진도, 루트비교, 할일들, 최소유튜버, 표시있나, 언제말, 같이할일 } from '../lib/routes.js';
 import { 상태 } from '../lib/next.js';
 import { 표 } from '../lib/table.js';
 
@@ -113,39 +113,113 @@ test('해방 카드: 목표 값 · 경고 둘 · 주차별 누적표(영상 최�
   assert.equal(루트진도(해방, s(272)).줄, `어둠의 흔적으로 해방하는 길이에요 · 할 것 ${해방.할것.length}개 가운데 0개 함`);
 });
 
-test('겹침: 유튜버 둘 이상이 말한 것만, 많은 것부터 「몇 편 · 몇 명」', () => {
-  // 카드 네 장을 사람이 읽고 센 값이다
-  assert.deepEqual(루트겹침(카드들).map((x) => [x.말, x.편, x.명]), [
-    ['HEXA', 3, 2], ['제네시스 패스 · 해방', 3, 2], ['루시드', 3, 2],
-    ['하이퍼 스탯', 2, 2], ['어빌리티', 2, 2], ['5차 코어(V매트릭스)', 2, 2], ['컨티뉴어스 반지', 2, 2],
-    ['스우', 2, 2], ['데미안', 2, 2], ['윌', 2, 2], ['더스크 · 듄켈', 2, 2], ['진 힐라', 2, 2],
-  ]);
+// ── 뭘 하면 되나: 카드의 「표시」 ──
+// 표시가 틀린 곳. 스키마(꼴)는 위에서 따로 본다. 여기서는 열쇠 · 근거 줄 · 시각 · 때 · 보스 · 「연습 / 하지 말라」를 카드와 맞대 본다
+function 표시탈(카드) {
+  const 탈 = [], 본 = new Set(), 줄들 = [...카드.할것, ...카드.이벤트차례, ...카드.매일];
+  for (const m of 카드.표시?.줄 ?? []) {
+    const 곳 = `${카드.id} ${m.할일}`;
+    if (!Object.hasOwn(할일들, m.할일)) { 탈.push(`${곳}: 없는 열쇠`); continue; }
+    if (본.has(m.할일)) 탈.push(`${곳}: 두 번 적음`);
+    본.add(m.할일);
+    const 줄 = 줄들.find((x) => x.말 === m.근거);
+    if (!줄) { 탈.push(`${곳}: 카드에 없는 근거 줄`); continue; }
+    if (줄.시각 !== m.시각) 탈.push(`${곳}: 시각이 다름`);
+    const { 까지, ...때 } = m.언제 ?? {};
+    if (JSON.stringify(때) !== JSON.stringify(줄.때 ?? {})) 탈.push(`${곳}: 때가 다름`);
+    if (까지 && !줄.말.includes(`${때.주차} ~ ${까지}주차`)) 탈.push(`${곳}: 끝 주차가 줄에 없음`);
+    // 괄호 속 「○○는 연습」은 그 보스만의 말이라 떼고, 남은 글이 연습 · 하지 말라면 잘못 적은 것
+    if (/연습|않기|말기|말라|마세요|금지/.test(줄.말.replace(/\([^)]*\)/g, ''))) 탈.push(`${곳}: 연습이나 하지 말라는 줄`);
+    // 카드 줄에 잡는 보스가 따로 적혀 있으면 그 안에 있어야 한다(「루시드는 연습」 줄에 루시드 잡기를 적은 것이 여기서 걸린다)
+    if (줄.보스) for (const [이름, 난이도] of 할일들[m.할일][1] ?? []) if (!줄.보스.some(([a, b]) => a === 이름 && b === 난이도)) 탈.push(`${곳}: 그 줄에서 잡는 보스가 아님 ${이름}`);
+  }
+  return 탈;
+}
+const 카드꼴 = (id, 유튜버, 할것, 표시) => ({ ...그마, id, 유튜버, 할것, 매일: [], 이벤트차례: [], 표시: 표시 && { 확인: '초안, 사람 확인 전', 줄: 표시 } });
+const 표시줄 = (할일, 언제 = null, 근거 = 'ㄱ', 시각 = '0:10') => ({ 할일, 언제, 근거, 시각 });
+
+test('표시: 카드 네 장의 표시가 카드 글과 맞다', () => {
+  for (const c of 카드들) {
+    assert.ok(표시있나(c), c.id);
+    assert.deepEqual(표시탈(c), [], c.id);
+  }
 });
 
-test('겹침: 한 사람이 영상 둘에서 말한 것은 싣지 않는다', () => {
-  assert.ok([그마, 챌].every((c) => c.할것.some((x) => x.말.includes('아케인 심볼'))));
-  assert.equal(루트겹침(카드들).some((x) => x.말 === '아케인 심볼'), false);
-  assert.deepEqual(루트겹침([그마, 챌]), []);
+test('표시: 틀린 표시는 하나하나 잡힌다', () => {
+  const 바꿈 = (할일, 덮) => { const c = structuredClone(그마); Object.assign(c.표시.줄.find((m) => m.할일 === 할일), 덮); return 표시탈(c).join(); };
+  assert.match(바꿈('hexa', { 할일: 'no-such' }), /없는 열쇠/);
+  assert.match(바꿈('hexa', { 할일: 'hyper' }), /두 번 적음/);
+  assert.match(바꿈('hexa', { 근거: 'HEXA 꼭 올리기' }), /카드에 없는 근거 줄/);
+  assert.match(바꿈('hexa', { 시각: '0:01' }), /시각이 다름/);
+  assert.match(바꿈('hexa', { 언제: { 일차: 1 } }), /때가 다름/);
+  assert.match(바꿈('genesis-pass', { 언제: { 일차: 1 } }), /때가 다름/); // 안 적힌 때를 채워 넣은 것
+  assert.match(바꿈('hexa', { 언제: { 일차: 7, 까지: 9 } }), /끝 주차가 줄에 없음/);
+  const 나쁜 = structuredClone(그마);
+  나쁜.표시.줄[0].덤 = 1; delete 나쁜.표시.줄[1].언제; 나쁜.표시.확인 = '아마 맞음';
+  assert.equal(검사(나쁜, 스키마).length, 3);
 });
 
-test('겹침: 영상마다 맨 앞 줄 하나를 카드 글 · 때 · 시각 그대로 붙인다', () => {
-  const 스우 = 루트겹침(카드들).find((x) => x.말 === '스우');
-  assert.deepEqual(스우.줄.map((z) => [z.카드.id, z.때, z.말, z.시각]), [
-    ['jimyeong-gm', '1일차', '노멀 스우 · 카오스 벨룸 (이지 루시드는 연습)', '1:52'],
-    ['malgeum-genesis', '2주차', '노멀 스우 · 데미안, 이지 루시드 · 윌', '8:55'],
-  ]);
-  // 날짜가 없는 카드는 때를 지어내지 않는다
-  assert.equal(루트겹침(카드들).find((x) => x.말 === '하이퍼 스탯').줄[1].때, null);
+test('표시: 연습이라는 줄이나 하지 말라는 줄에 적으면 잡힌다', () => {
+  const 첫 = 그마.할것.find((x) => x.id === 'boss1'), c = structuredClone(그마);
+  Object.assign(c.표시.줄.find((m) => m.할일 === 'lucid-normal'), { 근거: 첫.말, 시각: 첫.시각, 언제: 첫.때 });
+  assert.match(표시탈(c).join(), /잡는 보스가 아님 루시드/);
+  for (const 말 of ['HEXA는 연습 모드로만 보기', 'HEXA는 아직 올리지 않기', 'HEXA 올리지 말기'])
+    assert.match(표시탈(카드꼴('x', '가', [{ id: 'a', 말, 시각: '0:10' }], [표시줄('hexa', null, 말)])).join(), /연습이나 하지 말라는 줄/, 말);
 });
 
-test('겹침: 다른 유튜버의 카드를 한 장 더하면 코드를 고치지 않아도 같이 센다', () => {
-  const 새 = { ...그마, id: 'new', 유튜버: '다른 사람', 매일: [], 이벤트차례: [], 할것: [{ id: 'a', 말: '아케인 심볼 올리기', 시각: '0:10' }] };
-  const 심볼 = 루트겹침([...카드들, 새]).find((x) => x.말 === '아케인 심볼');
-  assert.deepEqual([심볼.편, 심볼.명], [3, 2]);
+test('셈: 카드 글에 낱말이 있어도 표시가 없으면 세지 않는다', () => {
+  const 글 = [{ id: 'a', 말: 'HEXA 올리기', 시각: '0:10' }, { id: 'b', 말: 'HEXA 쓰지 말기', 시각: '0:20' }, { id: 'c', 말: '이지 루시드는 연습', 시각: '0:30' }];
+  const 가 = 카드꼴('a', '가', 글, [표시줄('hexa', null, 'HEXA 올리기')]);
+  const 나 = 카드꼴('b', '나', 글, [표시줄('hyper')]);
+  assert.deepEqual(같이할일([가, 나], 2), []);
+  assert.deepEqual(같이할일([가, { ...나, 표시: 가.표시 }], 2).map((x) => [x.열쇠, x.편, x.명]), [['hexa', 2, 2]]);
+  // 진짜 카드: 연습이라고 한 날(1일차)이 아니라 잡는 날(3일차)이 근거다
+  const 루시드 = 같이할일(카드들, 2).find((x) => x.열쇠 === 'lucid-normal');
+  assert.deepEqual(루시드.줄.map((z) => [z.카드.id, z.언제, z.시각]), [['jimyeong-gm', '3일차', '9:16'], ['malgeum-genesis', '4주차', '11:01']]);
 });
 
-test('겹침: 「연습」이라고 한 보스는 건너뛰고 진짜 잡는 줄을 붙인다', () => {
-  const 그마줄 = (말) => 루트겹침(카드들).find((x) => x.말 === 말).줄.find((z) => z.카드 === 그마);
-  assert.deepEqual([그마줄('루시드').때, 그마줄('루시드').시각], ['3일차', '9:16']);
-  assert.deepEqual([그마줄('데미안').때, 그마줄('데미안').말], ['7일차', '하드 데미안']);
+test('셈: 한 사람이 영상 둘에서 말한 것은 한 명으로 센다', () => {
+  assert.ok([그마, 챌].every((c) => c.표시.줄.some((m) => m.할일 === 'arcane')));
+  assert.equal(같이할일(카드들, 2).some((x) => x.열쇠 === 'arcane'), false);
+  assert.deepEqual(같이할일([그마, 챌], 2), []);
+  assert.equal(같이할일([그마, 챌], 1).find((x) => x.열쇠 === 'arcane').편, 2);
+});
+
+test('셈: 표시 없는 카드가 섞여도 깨지지 않고 세지 않는다', () => {
+  const 없는 = structuredClone(해방); delete 없는.표시;
+  const 빈 = { ...structuredClone(대장), 표시: { 확인: '초안, 사람 확인 전', 줄: [] } };
+  assert.deepEqual(검사(없는, 스키마), []);
+  assert.deepEqual([없는, 빈].map(표시있나), [false, false]);
+  assert.deepEqual(같이할일([그마, 챌, 빈, 없는], 2), []);
+  assert.deepEqual(같이할일([그마, 챌, 대장, 없는], 2).map((x) => x.열쇠).sort(), ['ability', 'hexa', 'hyper', 'ring-continuous', 'vcore']);
+});
+
+test('셈: 이른 때부터 놓고, 때를 모르는 것은 맨 뒤', () => {
+  const 둘 = (표시) => [카드꼴('a', '가', [], 표시), 카드꼴('b', '나', [], 표시)];
+  const 순 = 같이할일(둘([표시줄('hyper'), 표시줄('ring-continuous', { 일차: 1 }), 표시줄('hexa', { 주차: 2 }), 표시줄('vcore', { 일차: 7 }), 표시줄('ability', { 주차: 1 })]), 2);
+  assert.deepEqual(순.map((x) => x.열쇠), ['ring-continuous', 'ability', 'vcore', 'hexa', 'hyper']);
+  const 날들 = 같이할일(카드들, 2).map((x) => x.날);
+  assert.deepEqual(날들, 날들.toSorted((a, b) => a - b));
+});
+
+test('때 한 마디: 모르면 모른다고, 다르면 다르다고 한다', () => {
+  assert.equal(언제말([null, null]), '때는 안 나와요');
+  assert.equal(언제말([{ 일차: 2 }, { 일차: 2 }]), '시즌 2일차');
+  assert.equal(언제말([null, { 일차: 7 }]), '시즌 7일차');
+  assert.equal(언제말([{ 주차: 13 }, { 주차: 2, 까지: 3 }]), '영상마다 때가 달라요(시즌 2 ~ 3주차 / 13주차)');
+  assert.deepEqual(같이할일(카드들, 2).filter((x) => x.모름).map((x) => [x.열쇠, x.모름]), [['hyper', 1], ['ability', 1], ['genesis-pass', 1], ['vcore', 1], ['ring-continuous', 1], ['hexa', 1]]);
+});
+
+test('할 일 이름: 게임 이름만 두지 않고 하는 말로 끝나고, 보스 이름은 점수표에 있다', () => {
+  const 보스 = new Set(표.점수표.보스.map((b) => b.난이도 + ' ' + b.이름));
+  for (const [열쇠, [말, 보스들 = []]] of Object.entries(할일들)) {
+    assert.match(말, /기$/, 열쇠);
+    assert.ok(/\(.+\)/.test(말) || 보스들.length, `${열쇠}: 풀이가 없다`);
+    for (const [이름, 난이도] of 보스들) { assert.ok(보스.has(난이도 + ' ' + 이름), 열쇠); assert.ok(말.includes(이름) && 말.includes(난이도), 열쇠); }
+  }
+});
+
+test('몇 명부터(임시): 숫자 하나가 셈의 기본값이다', () => {
+  assert.deepEqual(같이할일(카드들), 같이할일(카드들, 최소유튜버));
+  assert.ok(같이할일(카드들).every((x) => x.명 >= 최소유튜버));
 });

@@ -11,12 +11,12 @@ import { 루트주레벨 } from '/lib/stats.js';
 import { 영상셈, 결과말 } from '/lib/genesis.js';
 import { 메소말 } from '/lib/history.js';
 import { 장부, 뜻, 잡음, 체크, 결정석합, 다음보스, 주간한도, 컷출처, 초기화출처, 한도출처, 결정석출처, 흔적출처 } from '/lib/boss.js';
-import { 깼나 } from '/lib/climb.js';
+import { 깼나, 일차 } from '/lib/climb.js';
 import { 앞뒤 } from '/lib/pace.js';
 import { 가름, 갈래들 } from '/lib/start.js';
 import { 강화기록칸 } from '/history.js';
 import { 해방카드, 해방칸 } from '/genesis.js';
-import { h, s as 그림, 수, 월일, 링크, 출처줄, 단추, 접기, 세줄, 저장, 알림 } from '/view.js';
+import { h, s as 그림, 수, 월일, 링크, 출처줄, 단추, 접기, 세줄, 저장, 알림, 음수글, 적은값, 음수말 } from '/view.js';
 
 const 출처말 = (a) => a.map((x) => x.말).join(' · ');
 const 더 = (키, 머리말, 줄들) => (줄들.length ? 접기(키, [머리말], 줄들, false, 'fold') : null);
@@ -250,7 +250,9 @@ export function 서로다름() {
 
 // ── 1주차, 하루마다: 점선 길에 마디 일곱 ──
 export function 일주일(ctx) {
-  const w = 셈.첫주표(ctx.s, 저장.했음(ctx.이름)), g = 목표(ctx.목표id), 오늘 = ctx.s.레벨 === null ? 1 : w.오늘;
+  const w = 셈.첫주표(ctx.s, 저장.했음(ctx.이름)), g = 목표(ctx.목표id);
+  // 「오늘」은 진짜 오늘에만 붙인다. 캐릭터가 없으면 1일차를 펼쳐 둔다
+  const 오늘 = ctx.때 === undefined ? w.오늘 : 일차(셈.날열쇠(ctx.때), 표.시즌.시작), 펼칠 = ctx.s.레벨 === null ? 1 : Math.max(1, 오늘);
   const 할줄 = (x) => {
     const id = `week ${x.id}`, 말 = (x.누구 ? `[${x.누구}] ` : '') + x.말;
     const 칸 = !ctx.읽기만 && h('input', { type: 'checkbox', id, 'data-f': id, checked: x.됨, disabled: x.저절로, 'aria-label': `${말} 했어요` });
@@ -271,7 +273,7 @@ export function 일주일(ctx) {
       접기('day ' + d.일차, 세줄(`${d.일차}일차 ${월일(d.날)} · ${d.레벨}레벨`, d.한줄, `${d.티어 ?? '티어 전'} · ${수(d.점수)}점${d.일차 === 오늘 ? ' · 오늘' : ''}`), [
         h('ul', { class: 'checks' }, ...d.할것.map(할줄)),
         d.끝말 && h('p', { text: d.끝말 }),
-      ], d.일차 === 오늘, 'day')))),
+      ], d.일차 === 펼칠, 'day')))),
     접기('week rules', [h('span', { class: 'what', text: '날마다 하는 것 · 멈출 때' })], [
       h('ul', { class: 'items' }, ...w.날마다.map((x) => h('li', { text: `${x.말} — ${x.왜} (${x.얼마})` })), ...w.멈춤.map((t) => h('li', { text: t }))),
     ]),
@@ -311,7 +313,7 @@ export function 환산칸(ctx, 능력치) {
   const g = 목표(ctx.목표id), 재 = 저장.재화(ctx.이름), 내 = Number(재.환산) || 0;
   const 값 = 능력치 ? 환산(능력치, 3) : null, 올 = 능력치 ? 올리면(능력치, 3).slice(0, 5) : [];
   const 입력 = h('input', { type: 'number', min: 0, inputmode: 'numeric', id: 'hw', 'data-f': 'hw', value: 재.환산 ?? '' });
-  입력.addEventListener('change', () => { 저장.재화쓰기(ctx.이름, { ...저장.재화(ctx.이름), 환산: 입력.value }); ctx.다시(); 알림(document.getElementById('hw-left')?.textContent ?? ''); });
+  입력.addEventListener('change', () => { 저장.재화쓰기(ctx.이름, { ...저장.재화(ctx.이름), 환산: 적은값(`${ctx.이름} hw`, 입력.value) }); ctx.다시(); 알림([Number(입력.value) < 0 ? 음수글 : '', document.getElementById('hw-left')?.textContent].filter(Boolean).join(' ')); });
   return [
     접기('hw what', [h('span', { class: 'what', text: '환산이 뭐예요?' })], [h('p', { text: 환산풀이 })]),
     값 ? h('p', { class: 'big', text: `지금 추정 환산 ${수(Math.round(값.환산))}` }) : h('p', { text: '능력치를 받아 오면 추정 환산이 나와요.' }),
@@ -322,6 +324,7 @@ export function 환산칸(ctx, 능력치) {
     h('h3', { text: `${g.이름} 컷: 헥사 환산 ${수(g.환산문턱)}쯤` }),
     출처줄([g.환산출처], g.환산말),
     h('p', { class: 'field' }, h('label', { for: 'hw', text: '환산 사이트에서 본 내 헥사 환산' }), 입력, ' ', 링크({ 말: '환산 사이트 열기', 주소: 주소.환산사이트 })),
+    음수말(`${ctx.이름} hw`),
     h('p', { class: 'big', id: 'hw-left', text: !내 ? '내 값을 적으면 컷까지 남은 것이 나와요.' : 내 >= g.환산문턱 ? `컷을 ${수(내 - g.환산문턱)} 넘었어요.` : `컷까지 ${수(g.환산문턱 - 내)} 모자라요.` }),
   ];
 }
@@ -354,7 +357,7 @@ export function 재화칸(ctx) {
   const 재 = 저장.재화(ctx.이름);
   const 칸 = (키, 말) => {
     const i = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', id: 'g-' + 키, 'data-f': 'g-' + 키, value: 재[키] ?? '' });
-    i.addEventListener('change', () => { 저장.재화쓰기(ctx.이름, { ...저장.재화(ctx.이름), [키]: i.value }); ctx.다시(); 알림([...document.querySelectorAll('#goods-now .what')].map((e) => e.textContent).join('. ')); });
+    i.addEventListener('change', () => { 저장.재화쓰기(ctx.이름, { ...저장.재화(ctx.이름), [키]: 적은값(`${ctx.이름} g-${키}`, i.value) }); ctx.다시(); 알림([Number(i.value) < 0 ? 음수글 : '', ...[...document.querySelectorAll('#goods-now .what')].map((e) => e.textContent)].filter(Boolean).join(' ')); });
     return h('p', { class: 'field' }, h('label', { for: 'g-' + 키, text: 말 }), i);
   };
   const 메 = 셈.메소셈(메소차례[ctx.목표id], 재.메소), 다음 = 메.find((x) => x.됨 === false), 살 = 메.filter((x) => x.됨);
@@ -364,6 +367,7 @@ export function 재화칸(ctx) {
   return [
     h('p', { class: 'muted', text: '넥슨 API로 오지 않는 값이라 직접 적어요. 이 브라우저에만 남고 서버로 보내지 않아요.' }),
     h('div', { class: 'fields' }, 칸('메소', '메소 (억)'), 칸('에르다', '솔 에르다'), 칸('조각', '솔 에르다 조각'), 칸('문장', '도전자의 문장')),
+    음수말(...['메소', '에르다', '조각', '문장'].map((k) => `${ctx.이름} g-${k}`)),
     h('ul', { class: 'items', id: 'goods-now' },
       h('li', {}, 접기('goods meso', 세줄(다음 ? `다음에 살 것 · ${다음.이름}` : '값을 아는 것은 다 살 수 있어요', 다음 ? `${수(다음.모자람)}억 메소 모자라요` : '', 살.length ? `지금 살 수 있는 것 ${살.length}개` : 적음 ? '지금 살 수 있는 것 없음' : '메소를 적어 보세요'), [
         h('ol', { class: 'steps' }, ...메.map((x) => h('li', {}, h('span', { text: `${x.이름} · ${x.값 === null ? '값 모름' : 수(x.값) + '억'} · ${x.때}${x.됨 ? ' · 살 수 있음' : ''} ` }), 링크(x.출처)))),

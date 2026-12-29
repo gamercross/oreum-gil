@@ -4,7 +4,7 @@ import { 표 } from '/lib/table.js';
 import * as 셈 from '/lib/next.js';
 import { 주소, 공식, 목표, 목표들, 사람들, 다른곳, 낄템, 메소차례, 환산풀이, 환산주의 } from '/lib/guide.js';
 import { 환산, 올리면 } from '/lib/spec.js';
-import { 근거, 때말, 루트할것, 루트진도, 루트비교 } from '/lib/routes.js';
+import { 근거, 때말, 루트할것, 루트진도, 루트비교, 같이할일, 드문길, 표시있나, 최소유튜버 } from '/lib/routes.js';
 import { 낀템비교, 다음강화, 새소식, 비용출처 } from '/lib/mine.js';
 import { 헥사 } from '/lib/hexa-table.js';
 import { 루트주레벨 } from '/lib/stats.js';
@@ -254,6 +254,22 @@ export function 비교표(카드들) {
   return [h('div', { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': '루트 비교표' }, h('table', {},
     h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: '견줄 것' }), ...카드들.map((c) => h('th', { scope: 'col', text: c.이름 })))),
     h('tbody', {}, ...루트비교(카드들).map((r) => h('tr', {}, h('th', { scope: 'row' }, h('span', { text: r.항목 }), h('span', { class: 'muted', text: r.같음 ? ' 같음' : ' 다름' })), ...r.값.map((v) => h('td', { text: v })))))))];
+}
+
+// ── 뭘 하면 되나: 첫 줄은 무엇을 · 언제쯤, 몇 편 · 몇 명과 영상은 그 아래. 이른 것 셋 먼저, 나머지는 한 줄로 접는다 ──
+export function 할일칸(카드들, 몇 = 최소유튜버) {
+  if (카드들.length < 2) return [h('p', { text: '루트 카드를 받지 못했어요. 새로 고쳐 주세요.' })];
+  const 센 = 카드들.filter(표시있나), 안센 = 카드들.filter((c) => !표시있나(c)), 모두 = 같이할일(카드들, 몇), 뒤 = 모두.slice(3);
+  const 줄 = (x) => h('li', {}, 접기('same ' + x.열쇠, 세줄(`${x.말} · ${x.언제}`, `근거 · 영상 ${센.length}편 가운데 ${x.편}편 · 유튜버 ${x.명}명${x.때근거 ? ` · ${x.때근거}` : ''}${x.혼자말 ? ` · ${x.혼자말}` : ''}`, '영상 · ' + [...new Set(x.줄.map((z) => z.카드.유튜버))].join(' · ')),
+    [h('ul', { class: 'items' }, ...x.줄.map((z) => 시각줄(z.카드, [z.카드.이름, z.언제 ?? '때는 안 나와요', z.근거].join(' · '), z.시각)))]));
+  return [
+    안센.length ? h('p', { class: 'muted', text: `할 일 표시가 없어서 세지 않은 영상 ${안센.length}편: ${안센.map((c) => c.이름).join(', ')}` }) : null,
+    모두.length ? h('p', { text: ['내 목표와 같은 길의 때를 보세요. 1일차는 시즌 첫날이에요.', ...드문길(카드들, 모두)].join(' ') }) : null,
+    모두.length ? h('p', { class: 'muted', text: `영상 ${센.length}편(유튜버 ${new Set(센.map((c) => c.유튜버)).size}명)에서 유튜버 ${몇}명 이상이 같이 하라고 한 일이에요. 이른 때부터 놓았어요. 영상의 말이라 확인한 사실이 아니에요.` }) : h('p', { text: `유튜버 ${몇}명 이상이 같이 하라고 한 일이 아직 없어요.` }),
+    센.some((c) => c.표시.확인 !== '사람이 확인함') ? h('p', { class: 'muted', text: '어느 영상이 무엇을 하라고 했는지 적은 표시는 초안이고, 아직 사람이 확인하지 않았어요.' }) : null,
+    모두.length ? h('ul', { class: 'items' }, ...모두.slice(0, 3).map(줄)) : null,
+    더('same more', `다음 할 일 ${뒤.length}가지 더`, 뒤.length ? [h('ul', { class: 'items' }, ...뒤.map(줄))] : []),
+  ];
 }
 
 // ── 랭킹 상위와 유튜버 루트를 나란히 ──

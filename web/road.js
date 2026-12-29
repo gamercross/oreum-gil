@@ -6,15 +6,19 @@ import * as 묶음 from '/sections.js';
 import { 풀이달기 } from '/words.js';
 import { 루트받기, 통계받기 } from '/climb-data.js';
 
-const 지금 = 시험 ? '2026-12-21T12:00' : 셈.한국때(new Date().toISOString());
+const 이제 = () => (시험 ? Date.parse('2026-12-21T12:00:00+09:00') : Date.now());
 let 통계; // 받기 전 undefined, 못 받으면 null
 let 루트들 = [];
 const 채움 = (e, 것) => e.replaceChildren(...것.flat().filter(Boolean));
+// 때 = 진짜 지금(「오늘」을 붙이는 데만), s.지금 = 시즌 전이면 시즌 첫날(주차를 고르는 데)
+function 맥락() {
+  const 때 = 이제(), 지금 = 셈.한국때(new Date(때).toISOString());
+  return { 이름: '', s: { ...셈.상태(null), 지금: 지금 < 셈.시즌첫때 ? 셈.시즌첫때 : 지금 }, 때, 목표id: 저장.목표(), 읽기만: true, 다시, 통계 };
+}
 function 다시() {
   그대로(() => {
     묶음.목표단추($('#goals'), 다시);
-    const s = { ...셈.상태(null), 지금: 지금 < 셈.시즌첫때 ? 셈.시즌첫때 : 지금 };
-    const ctx = { 이름: '', s, 목표id: 저장.목표(), 읽기만: true, 다시, 통계 };
+    const ctx = 맥락();
     채움($('#rank'), 묶음.랭킹칸({ 통계, 루트들 }));
     채움($('#sec-week .body'), 묶음.일주일(ctx));
     채움($('#sec-time .body'), 묶음.시간줄(ctx));
@@ -30,6 +34,22 @@ function 다시() {
   });
 }
 다시();
+// 열어 둔 채 0시가 지나면 「오늘」을 옮긴다. 칸에 쓰던 중이면 적는 칸이 없는 두 곳만 먼저 그리고, 나머지는 칸을 나간 뒤에 그린다
+let 본날 = 셈.날열쇠(이제()), 밀림 = false;
+const 쓰는중 = () => !!document.activeElement?.matches?.('input:not([type="checkbox"]), select');
+function 날바뀜() {
+  const 날 = 셈.날열쇠(이제());
+  if (날 === 본날 && !(밀림 && !쓰는중())) return;
+  본날 = 날;
+  밀림 = 쓰는중();
+  if (!밀림) { 다시(); return; }
+  const ctx = 맥락();
+  채움($('#sec-week .body'), 묶음.일주일(ctx));
+  채움($('#sec-time .body'), 묶음.시간줄(ctx));
+  for (const id of ['sec-week', 'sec-time']) { const d = $('#' + id); 풀이달기($(`#${id} .body`), id, d.querySelector('summary')?.textContent ?? ''); }
+}
+document.addEventListener('visibilitychange', 날바뀜);
+setInterval(날바뀜, 60000);
 루트들 = await 루트받기();
 채움($('#compare'), 묶음.비교표(루트들));
 채움($('#cards'), 묶음.루트카드들({ 루트들, 루트: null, 읽기만: true }));

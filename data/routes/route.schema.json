@@ -24,7 +24,7 @@
     },
     "전제": {
       "type": "object", "additionalProperties": false, "required": ["하루시간", "메소", "돈"],
-      "properties": { "하루시간": { "$ref": "#/$defs/전제줄" }, "메소": { "$ref": "#/$defs/전제줄" }, "돈": { "$ref": "#/$defs/전제줄" } }
+      "properties": { "하루시간": { "$ref": "#/$defs/시간전제" }, "메소": { "$ref": "#/$defs/메소전제" }, "돈": { "$ref": "#/$defs/전제줄" } }
     },
     "경고": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["말", "시각"], "properties": { "말": { "type": "string", "maxLength": 80 }, "시각": { "$ref": "#/$defs/시각" }, "공식": { "type": "string", "pattern": "^https://maplestory\\.nexon\\.com/" } } } },
     "흔적표": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["주", "누적", "시각"], "properties": { "주": { "type": "integer", "minimum": 1, "maximum": 13 }, "누적": { "type": "integer", "minimum": 0, "maximum": 20000 }, "시각": { "$ref": "#/$defs/시각" } } } },
@@ -59,6 +59,8 @@
   "$defs": {
     "시각": { "type": "string", "pattern": "^\\d{1,2}:[0-5]\\d$" },
     "줄": { "type": "object", "additionalProperties": false, "required": ["말", "시각"], "properties": { "말": { "type": "string", "maxLength": 60 }, "시각": { "$ref": "#/$defs/시각" } } },
-    "전제줄": { "type": "object", "additionalProperties": false, "required": ["말", "시각"], "properties": { "말": { "type": "string", "maxLength": 60 }, "시각": { "type": ["string", "null"], "pattern": "^\\d{1,2}:[0-5]\\d$" } } }
+    "전제줄": { "type": "object", "additionalProperties": false, "required": ["말", "시각"], "properties": { "말": { "type": "string", "maxLength": 60 }, "시각": { "type": ["string", "null"], "pattern": "^\\d{1,2}:[0-5]\\d$" } } },
+    "시간전제": { "description": "분 = 맞춤 추천이 견주는 하루 사냥 시간(분). 영상이 숫자로 말하지 않았으면 null. 셈말 = 말에서 숫자를 어떻게 읽었나", "type": "object", "additionalProperties": false, "required": ["말", "시각", "분"], "properties": { "말": { "type": "string", "maxLength": 60 }, "시각": { "type": ["string", "null"], "pattern": "^\\d{1,2}:[0-5]\\d$" }, "분": { "type": ["integer", "null"], "minimum": 0, "maximum": 1440 }, "셈말": { "type": "string", "maxLength": 60 } } },
+    "메소전제": { "description": "억 = 맞춤 추천이 견주는 처음에 드는 메소(억). 영상이 숫자로 말하지 않았으면 null", "type": "object", "additionalProperties": false, "required": ["말", "시각", "억"], "properties": { "말": { "type": "string", "maxLength": 60 }, "시각": { "type": ["string", "null"], "pattern": "^\\d{1,2}:[0-5]\\d$" }, "억": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000 }, "셈말": { "type": "string", "maxLength": 60 } } }
   }
 }

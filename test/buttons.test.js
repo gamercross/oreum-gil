@@ -399,11 +399,22 @@ test('뭘 하면 되나: 줄마다 첫 줄은 무엇을 · 언제쯤, 몇 편 ·
     assert.equal(첫줄(d), `${셈값[i].말} · ${셈값[i].언제}`);
     assert.match(첫줄(d), /기 · (\d+일차|\d+주차|때는 안 나와요|.+ 길은 .+ · .+ 길은 .+)$/);
     assert.doesNotMatch(첫줄(d), /편 가운데|유튜버/);
-    assert.match(d.모두((x) => x.attrs.class === 'why-line')[0].textContent, /^근거 · 영상 4편 가운데 \d편 · 유튜버 \d명( · 때는 .+ 길 영상에만? 나와요)?$/);
+    assert.match(d.모두((x) => x.attrs.class === 'why-line')[0].textContent, /^근거 · 영상 4편 가운데 \d편 · 유튜버 \d명( · 때는 .+ 길 영상에만? 나와요)?( · 「.+」은 .+ 영상의 말이에요)?$/);
     const 링크들 = d.모두((e) => e.tag === 'a');
     assert.ok(링크들.length >= 2 && 링크들.every((a) => /^https:\/\/youtu\.be\/[\w-]{11}\?t=\d+$/.test(a.attrs.href)));
   });
   assert.deepEqual(전체.모두((e) => e.tag === 'details' && e.attrs.class === 'fold').map((d) => d.kids[0].textContent.trim()), [`다음 할 일 ${셈값.length - 3}가지 더`]);
+});
+
+test('뭘 하면 되나: Map.groupBy가 없는 옛 브라우저에서도 이 칸과 루트 카드가 그대로 나온다', () => {
+  const 그리기 = () => [묶음.할일칸(루트들, 2), 묶음.루트카드들({ 루트들, 루트: null, 읽기만: true })].map((x) => 화면(x).textContent);
+  const 있을때 = 그리기(), 둔것 = [[Map, Map.groupBy], [Object, Object.groupBy]];
+  try {
+    for (const [곳] of 둔것) delete 곳.groupBy;
+    assert.equal(Map.groupBy, undefined);
+    assert.deepEqual(그리기(), 있을때);
+  } finally { for (const [곳, f] of 둔것) if (f) Object.defineProperty(곳, 'groupBy', { value: f, writable: true, configurable: true }); }
+  assert.match(있을때[0], /챌린저 길의 때는 아직 「제네시스 무기 해방 끝내기」 한 줄에만 나와요/);
 });
 
 test('뭘 하면 되나: 몇 명부터를 바꾸면 줄과 화면 글이 같이 바뀐다', () => {

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { 루트번호, 시각초, 근거, 루트할것, 루트진도, 루트비교, 할일들, 최소유튜버, 표시있나, 언제말, 길이름, 같이할일 } from '../lib/routes.js';
+import { 루트번호, 시각초, 근거, 루트할것, 루트진도, 루트비교, 할일들, 최소유튜버, 표시있나, 언제말, 길이름, 같이할일, 드문길 } from '../lib/routes.js';
 import { 상태 } from '../lib/next.js';
 import { 표 } from '../lib/table.js';
 import { 낱말, 낱말찾기 } from '../lib/words.js';
@@ -221,6 +221,23 @@ test('때가 하나뿐인 줄은 근거에 어느 길의 때인지 있고, 때�
     assert.equal(x.때근거 === '', 다름, x.열쇠);
   }
   assert.equal(같이할일(카드들, 2).find((x) => x.열쇠 === 'genesis-pass').때근거, '때는 제네시스 해방 길 영상에만 나와요');
+});
+
+test('한 영상만 한 말이 첫 줄에 있으면 누구의 말인지 근거에 나오고, 그 카드의 근거 줄에 정말 있다', () => {
+  const 어빌 = 같이할일(카드들, 2).find((x) => x.열쇠 === 'ability');
+  assert.equal(어빌.혼자말, '「사냥용 · 보스용」은 메이플 대장메린이 영상의 말이에요');
+  const 줄 = 어빌.줄.find((z) => z.카드 === 대장).근거;
+  for (const 말 of ['사냥용', '보스용']) assert.ok(줄.includes(말) && 어빌.말.includes(말), 말);
+  assert.doesNotMatch(할일들.hyper[0], /사냥|보스/); // 지명 님만 한 말이라 첫 줄에 두지 않는다
+});
+
+test('드문 길: 때가 한 줄뿐이거나 없는 길만 알리고, 늘어나면 저절로 사라진다', () => {
+  assert.deepEqual(드문길(카드들, 같이할일(카드들, 2)), ['챌린저 길의 때는 아직 「제네시스 무기 해방 끝내기」 한 줄에만 나와요.']);
+  assert.deepEqual(드문길([챌], []), ['챌린저 길의 때는 아직 없어요.']);
+  const 늘린 = structuredClone(챌);
+  늘린.표시.줄.push({ 할일: 'hexa', 언제: { 주차: 1 }, 근거: 'ㄱ', 시각: '0:10' });
+  const 새 = [그마, 늘린, 대장, 해방];
+  assert.deepEqual(드문길(새, 같이할일(새, 2)), []);
 });
 
 test('제네시스 패스 값은 카드에 적힌 값이다', () => {

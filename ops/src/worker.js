@@ -1,14 +1,14 @@
 // 상황판 Worker의 들머리. 모든 길이 잠금 뒤에 있다. 5분마다 깨어나 쌓는 곳(Board)에 확인을 시킨다.
 //   GET /  화면 · /api/board  화면이 읽는 것 · /api/status  짧은 상태(자동화용) · /csv/{checks,deploys,days}.csv
 //   여기서는 잠금만 보고, 셈과 그리기는 쌓는 곳이 한다.
-import { createLock } from './lock.js';
+import { createLock, 지킴 } from './lock.js';
 import { 길들 } from './board.js';
 import { 모양 } from './view.js';
 export { Board } from './board.js';
 
 export const 머리 = {
   'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
-  'content-security-policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'x-robots-tag': 'noindex',
+  'content-security-policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'x-robots-tag': 'noindex', ...지킴,
 };
 // 화면에만 <style> 하나를 연다: 그 글의 지문(sha256)과 꼭 같을 때만 쓰인다. style 속성 · 스크립트 · 바깥 파일은 그대로 막힌다
 let 모양지문 = null;

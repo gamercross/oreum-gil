@@ -4,7 +4,7 @@ import { 표 } from '/lib/table.js';
 import * as 셈 from '/lib/next.js';
 import { 주소, 공식, 목표, 목표들, 사람들, 다른곳, 낄템, 메소차례, 환산풀이, 환산주의 } from '/lib/guide.js';
 import { 환산, 올리면 } from '/lib/spec.js';
-import { 근거, 때말, 루트할것, 루트진도, 루트비교 } from '/lib/routes.js';
+import { 근거, 때말, 루트할것, 루트진도, 루트비교, 루트겹침 } from '/lib/routes.js';
 import { 낀템비교, 다음강화, 새소식, 비용출처 } from '/lib/mine.js';
 import { 헥사 } from '/lib/hexa-table.js';
 import { 루트주레벨 } from '/lib/stats.js';
@@ -255,6 +255,21 @@ export function 비교표(카드들) {
     h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: '견줄 것' }), ...카드들.map((c) => h('th', { scope: 'col', text: c.이름 })))),
     h('tbody', {}, ...루트비교(카드들).map((r) => h('tr', {}, h('th', { scope: 'row' }, h('span', { text: r.항목 }), h('span', { class: 'muted', text: r.같음 ? ' 같음' : ' 다름' })), ...r.값.map((v) => h('td', { text: v })))))))];
 }
+
+// ── 여러 영상이 같이 말하는 것: 셋 먼저, 나머지는 갈래마다 한 줄로 접는다 ──
+export function 겹침칸(카드들) {
+  if (카드들.length < 2) return [h('p', { text: '루트 카드를 받지 못했어요. 새로 고쳐 주세요.' })];
+  const 모두 = 루트겹침(카드들), 뒤 = 모두.slice(3);
+  if (!모두.length) return [h('p', { text: '유튜버 둘 이상이 같이 말하는 것이 아직 없어요.' })];
+  const 줄 = (x) => h('li', {}, 접기('same ' + x.말, 세줄(x.말, `${카드들.length}편 가운데 ${x.편}편 · 유튜버 ${x.명}명`, '영상 · ' + [...new Set(x.줄.map((z) => z.카드.유튜버))].join(' · ')),
+    [h('ul', { class: 'items' }, ...x.줄.map((z) => 시각줄(z.카드, [z.카드.이름, z.때, z.말].filter(Boolean).join(' · '), z.시각)))]));
+  return [
+    h('p', { class: 'muted', text: `영상 ${카드들.length}편(유튜버 ${new Set(카드들.map((c) => c.유튜버)).size}명)을 줄인 카드에서 같은 낱말이 나온 것을 셌어요. 적은 수이고 영상의 말이라, 확인한 사실이 아니에요.` }),
+    h('ul', { class: 'items' }, ...모두.slice(0, 3).map(줄)),
+    ...['세팅', '보스'].map((갈래) => 뒤.filter((x) => x.갈래 === 갈래)).map((a) => (a.length ? 더('same more ' + a[0].갈래, `${a[0].갈래} ${a.length}가지 더`, [h('ul', { class: 'items' }, ...a.map(줄))]) : null)),
+  ];
+}
+
 
 // ── 랭킹 상위와 유튜버 루트를 나란히 ──
 //   ctx = { 통계(받기 전 undefined, 못 받으면 null), 루트들, 내: { 주, 레벨 } | 없음 }

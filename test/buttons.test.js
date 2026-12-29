@@ -384,3 +384,22 @@ test('내게 맞는 길: 읽기만 하는 쪽과 카드를 못 받은 때에는 
   assert.equal(저장.하루('나'), '');
   assert.deepEqual(Object.keys(JSON.parse(창고.get('oreum:day:v1'))), ['가']);
 });
+
+test('여러 영상이 같이 말하는 것: 셋을 먼저, 나머지는 세팅 · 보스 두 줄로 접고, 펼치면 영상마다 시각 링크', () => {
+  const 전체 = 화면(묶음.겹침칸(루트들)), 줄들 = 전체.모두((e) => e.tag === 'details' && e.attrs.class === 'item');
+  assert.match(전체.textContent, /영상 4편\(유튜버 3명\)/);
+  assert.match(전체.textContent, /확인한 사실이 아니/);
+  assert.doesNotMatch(전체.textContent, /%/);
+  assert.match(줄들[0].textContent, /HEXA\s+4편 가운데 3편 · 유튜버 2명/);
+  assert.deepEqual(전체.모두((e) => e.tag === 'details' && e.attrs.class === 'fold').map((d) => d.kids[0].textContent.trim()), ['세팅 4가지 더', '보스 5가지 더']);
+  assert.equal(줄들.length, 12);
+  for (const d of 줄들) {
+    const 링크들 = d.모두((e) => e.tag === 'a');
+    assert.ok(링크들.length >= 2 && 링크들.every((a) => /^https:\/\/youtu\.be\/[\w-]{11}\?t=\d+$/.test(a.attrs.href)));
+  }
+});
+
+test('여러 영상이 같이 말하는 것: 카드를 못 받았을 때와 겹친 것이 없을 때를 가려 말한다', () => {
+  assert.match(화면(묶음.겹침칸([])).textContent, /받지 못했어요/);
+  assert.match(화면(묶음.겹침칸(루트들.slice(0, 2))).textContent, /같이 말하는 것이 아직 없어요/);
+});

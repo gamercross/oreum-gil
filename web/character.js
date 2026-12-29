@@ -1,5 +1,5 @@
 // 캐릭터 쪽 /c/<이름>. 새로 고치거나 주소를 복사해 열어도 같은 쪽이 나온다. 같이 볼 이름은 # 뒤에 둔다.
-import { 이름들_읽기, 이름들_쓰기, 이름_더하기, 이름_빼기, 캐릭터주소, 주소이름 } from '/lib/share.js';
+import { 이름들_읽기, 이름들_쓰기, 이름_더하기, 이름_빼기, 이름말, 캐릭터주소, 주소이름 } from '/lib/share.js';
 import * as 셈 from '/lib/next.js';
 import { 시험 } from '/nav.js';
 import { 산 } from '/mountain.js';
@@ -15,7 +15,7 @@ const 받은 = new Map(); // 이름 → { 답 } | { 오류 } | null(받는 중)
 let 고른 = 이름;
 let 루트들 = null; // 받기 전에는 null
 let 통계; // 랭킹 통계. 받기 전 undefined, 못 받으면 null
-const 까닭말 = { 꼴: '이름은 한글 · 영문 · 숫자로 12자까지예요.', 있음: '이미 이 산에 있는 이름이에요.', 꽉참: '여섯 명까지 같이 볼 수 있어요.' };
+const 까닭말 = { 있음: '이미 이 산에 있는 이름이에요.', 꽉참: '여섯 명까지 같이 볼 수 있어요.' };
 
 const 그리기 = 산($('#peak'), (n) => { 고른 = n; 다시(); });
 const 사람들 = () => [이름, ...이름들_읽기(location.hash).filter((n) => n !== 이름)].slice(0, 6);
@@ -111,7 +111,8 @@ function 불러오기() {
 }
 
 if (!이름) {
-  $('#line').textContent = 까닭말.꼴;
+  $('#line').textContent = 이름말();
+  $('#fresh').hidden = true; // 받을 것이 없다
   $('#who-name').textContent = '없는 주소';
   document.body.classList.add('missing');
 } else {
@@ -132,14 +133,14 @@ const 칸 = $('#name'), 말 = $('#say');
 $('#ask').addEventListener('submit', (e) => {
   e.preventDefault();
   const { 이름들, 까닭 } = 이름_더하기([], 칸.value);
-  if (까닭) { 말.textContent = 까닭말[까닭]; 칸.setAttribute('aria-invalid', 'true'); 칸.focus(); return; }
+  if (까닭) { 말.textContent = 까닭말[까닭] ?? 이름말(칸.value); 칸.setAttribute('aria-invalid', 'true'); 칸.focus(); return; }
   location.assign(캐릭터주소(이름들[0], 시험));
 });
 $('#together').addEventListener('click', () => {
   if (!이름) return;
   const 더 = 이름들_읽기(location.hash).filter((n) => n !== 이름);
   const { 이름들, 까닭 } = 이름_더하기([이름, ...더], 칸.value);
-  말.textContent = 까닭 ? 까닭말[까닭] : '';
+  말.textContent = 까닭 ? 까닭말[까닭] ?? 이름말(칸.value) : '';
   if (까닭) { 칸.setAttribute('aria-invalid', 'true'); 칸.focus(); return; }
   칸.value = '';
   location.hash = 이름들_쓰기(이름들.slice(1));
